@@ -1,0 +1,33 @@
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/core/errors/failures.dart';
+import 'package:noor/features/dashboard/domain/entities/daily_plan.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
+import 'package:fpdart/fpdart.dart';
+
+/// Repository interface for all prayer logging and daily plan operations.
+abstract class PrayerRepository {
+  /// Log a single prayer with its status and how it was logged.
+  Future<Either<Failure, PrayerEntry>> logPrayer({
+    required PrayerName prayerName,
+    required PrayerStatus status,
+    required LogMethod method,
+  });
+
+  /// Get the daily plan for a given date (today's current prayer + assigned Qaza).
+  Future<Either<Failure, DailyPlan>> getDailyPlan(DateTime date);
+
+  /// Get prayer entries for the past 7 days for the weekly progress widget.
+  Future<Either<Failure, List<PrayerEntry>>> getWeeklySummary();
+
+  /// Reactive stream of today's five prayer entries — rebuilt on any DB change.
+  Stream<List<PrayerEntry>> watchTodaysPrayers();
+
+  /// Auto-mark unlogged prayers from a given date as MISSED (called by background worker).
+  Future<Either<Failure, void>> autoMarkMissed(DateTime date);
+
+  /// Allow the user to correct an auto-marked entry within the 7-day mutable window.
+  Future<Either<Failure, void>> correctPrayer(
+    int prayerLogId,
+    PrayerStatus newStatus,
+  );
+}

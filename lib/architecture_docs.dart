@@ -9,11 +9,12 @@ import 'package:noor/main.dart';
 /// Graphify parses this file locally (AST-only) to build a structured, 
 /// queryable knowledge graph of the product's concepts for other AI agents.
 abstract class NurAppArchitecture {
-  /// The root Flutter application entry point: [MyApp].
-  MyApp get appRoot;
+  /// The root Flutter application entry point: [NurApp].
+  NurApp get appRoot;
 
-  /// The main user interface dashboard: [MyHomePage].
-  MyHomePage get dashboardRoot;
+  /// The temporary splash placeholder until dashboard is built: [_SplashPlaceholder].
+  /// Will be replaced by DashboardPage in Sprint 3.
+  String get dashboardRoot;
 }
 
 // ==========================================

@@ -1,0 +1,56 @@
+/// Canonical prayer name enum used across the entire app.
+/// Prevents string typo bugs when referencing prayer names.
+enum PrayerName {
+  fajr,
+  dhuhr,
+  asr,
+  maghrib,
+  isha;
+
+  /// Display name shown in the UI (e.g. on dashboard cards).
+  String get displayName => switch (this) {
+        PrayerName.fajr => 'Fajr',
+        PrayerName.dhuhr => 'Dhuhr',
+        PrayerName.asr => 'Asr',
+        PrayerName.maghrib => 'Maghrib',
+        PrayerName.isha => 'Isha',
+      };
+
+  /// Arabic name shown alongside the English label.
+  String get arabicName => switch (this) {
+        PrayerName.fajr => 'الفجر',
+        PrayerName.dhuhr => 'الظهر',
+        PrayerName.asr => 'العصر',
+        PrayerName.maghrib => 'المغرب',
+        PrayerName.isha => 'العشاء',
+      };
+
+  /// Serialised string stored in SQLite (stable across renames).
+  String get dbValue => name.toUpperCase(); // FAJR, DHUHR, ASR, MAGHRIB, ISHA
+
+  /// Deserialise from the DB string value.
+  static PrayerName fromDb(String value) {
+    return PrayerName.values.firstWhere(
+      (e) => e.dbValue == value.toUpperCase(),
+      orElse: () => throw ArgumentError('Unknown prayer name: $value'),
+    );
+  }
+
+  /// Notification ID base offset so each prayer gets a unique ID per day.
+  int get notificationIdOffset => switch (this) {
+        PrayerName.fajr => 0,
+        PrayerName.dhuhr => 1,
+        PrayerName.asr => 2,
+        PrayerName.maghrib => 3,
+        PrayerName.isha => 4,
+      };
+}
+
+/// All five daily prayers in chronological order.
+const List<PrayerName> kDailyPrayers = [
+  PrayerName.fajr,
+  PrayerName.dhuhr,
+  PrayerName.asr,
+  PrayerName.maghrib,
+  PrayerName.isha,
+];
