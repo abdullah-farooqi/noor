@@ -74,13 +74,18 @@ class SettingsRepositoryImpl implements SettingsRepository {
       final query = _db.select(_db.settings)..where((s) => s.id.equals(1));
       final row = await query.getSingleOrNull();
 
-      final companion = SettingsCompanion(
-        id: const Value(1),
-        city: Value(row?.city ?? ''),
-        onboardingComplete: Value(complete),
-      );
-
-      await _db.into(_db.settings).insertOnConflictUpdate(companion);
+      if (row == null) {
+        // No settings row exists yet — insert a default with the flag set
+        await _db.into(_db.settings).insert(SettingsCompanion(
+              id: const Value(1),
+              onboardingComplete: Value(complete),
+            ));
+      } else {
+        // FIX #5: Use targeted update instead of full-row upsert to avoid
+        //         wiping all other columns to their defaults.
+        await (_db.update(_db.settings)..where((s) => s.id.equals(1)))
+            .write(SettingsCompanion(onboardingComplete: Value(complete)));
+      }
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to set onboarding status: $e'));

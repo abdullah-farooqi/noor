@@ -20,7 +20,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
   // Helpers
   // ---------------------------------------------------------------------------
 
-  /// Convert an epoch day (integer) + [PrayerName] to a Drift query filter value.
+  /// Compute the epoch day for a given [DateTime] (integer days since epoch, local tz).
   int _epochDay(DateTime date) =>
       date.toLocal().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
@@ -52,8 +52,9 @@ class PrayerRepositoryImpl implements PrayerRepository {
     required LogMethod method,
   }) async {
     try {
-      final today = _epochDay(DateTime.now());
+      // FIX #10: Capture DateTime.now() once to avoid midnight-boundary split.
       final now = DateTime.now();
+      final today = _epochDay(now);
       // 7-day correction deadline from the time of logging
       final deadline = now.add(const Duration(days: 7));
 
@@ -67,10 +68,21 @@ class PrayerRepositoryImpl implements PrayerRepository {
         correctionDeadline: Value(deadline.millisecondsSinceEpoch),
       );
 
-      // Upsert: if an entry for this prayer & date already exists, update it.
-      final id = await _db.into(_db.prayers).insertOnConflictUpdate(companion);
+      // FIX #2: Use DoUpdate with target to resolve conflicts on the composite unique key.
+      await _db.into(_db.prayers).insert(
+        companion,
+        onConflict: DoUpdate(
+          (old) => companion,
+          target: [_db.prayers.date, _db.prayers.prayerName],
+        ),
+      );
+
+      // Query back by the composite key (date + prayerName) instead of by id,
+      // because on conflict-update the returned id may not match the updated row.
       final row = await (_db.select(_db.prayers)
-            ..where((p) => p.id.equals(id)))
+            ..where((p) =>
+                p.date.equals(today) &
+                p.prayerName.equals(prayerName.dbValue)))
           .getSingle();
 
       return Right(_toDomainPrayer(row));
@@ -87,8 +99,13 @@ class PrayerRepositoryImpl implements PrayerRepository {
             ..where((p) => p.date.equals(epochDay)))
           .get();
 
-      final completed =
-          prayers.where((p) => p.status != PrayerStatus.notLogged.dbValue).length;
+      // FIX #6: Only count PRAYED_ON_TIME and QAZA as "completed".
+      //         MISSED is NOT a completed prayer — it means the user didn't pray.
+      final completed = prayers
+          .where((p) =>
+              p.status == PrayerStatus.prayedOnTime.dbValue ||
+              p.status == PrayerStatus.qaza.dbValue)
+          .length;
 
       // Fetch today's assigned Qaza items
       final qazaRows = await (_db.select(_db.qazaQueue)
@@ -111,7 +128,8 @@ class PrayerRepositoryImpl implements PrayerRepository {
       return Right(DailyPlan(
         qazaItems: qazaItems,
         totalItems: 5 + qazaItems.length, // 5 daily + assigned Qaza
-        completedItems: completed + qazaItems.where((q) => q.status == QazaStatus.completed).length,
+        completedItems: completed +
+            qazaItems.where((q) => q.status == QazaStatus.completed).length,
       ));
     } catch (e) {
       return Left(CacheFailure('Failed to get daily plan: $e'));
@@ -138,12 +156,18 @@ class PrayerRepositoryImpl implements PrayerRepository {
 
   @override
   Stream<List<PrayerEntry>> watchTodaysPrayers() {
-    final today = _epochDay(DateTime.now());
-    return (_db.select(_db.prayers)
-          ..where((p) => p.date.equals(today))
-          ..orderBy([(p) => OrderingTerm.asc(p.id)]))
-        .watch()
-        .map((rows) => rows.map(_toDomainPrayer).toList());
+    // FIX #7: Recalculate the epoch day inside the stream so that if the
+    //         app stays open past midnight, the stream transitions to the new day.
+    //         We use Stream.periodic to re-emit every 60 seconds and re-check.
+    return Stream.periodic(const Duration(minutes: 1), (_) => _epochDay(DateTime.now()))
+        .distinct() // Only re-query when the day actually changes
+        .asyncExpand((epochDay) {
+      return (_db.select(_db.prayers)
+            ..where((p) => p.date.equals(epochDay))
+            ..orderBy([(p) => OrderingTerm.asc(p.id)]))
+          .watch()
+          .map((rows) => rows.map(_toDomainPrayer).toList());
+    });
   }
 
   @override
@@ -187,7 +211,8 @@ class PrayerRepositoryImpl implements PrayerRepository {
           .getSingle();
 
       if (!prayer.isMutable) {
-        return Left(const CacheFailure('Prayer is no longer within the 7-day correction window.'));
+        return Left(const CacheFailure(
+            'Prayer is no longer within the 7-day correction window.'));
       }
 
       await (_db.update(_db.prayers)

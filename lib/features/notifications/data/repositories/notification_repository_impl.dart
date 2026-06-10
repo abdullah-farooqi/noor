@@ -8,14 +8,18 @@ import 'package:fpdart/fpdart.dart';
 
 @LazySingleton(as: NotificationRepository)
 class NotificationRepositoryImpl implements NotificationRepository {
-  final FlutterLocalNotificationsPlugin _notificationsPlugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _notificationsPlugin;
 
-  NotificationRepositoryImpl() {
-    _initNotifications();
-  }
+  /// Track whether plugin initialization has completed.
+  bool _isInitialized = false;
 
-  Future<void> _initNotifications() async {
+  NotificationRepositoryImpl(this._notificationsPlugin);
+
+  /// Lazily initialize the plugin on first use.
+  /// Guarded so that concurrent calls don't double-initialize.
+  Future<void> _ensureInitialized() async {
+    if (_isInitialized) return;
+
     const androidSettings =
         AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
@@ -35,22 +39,24 @@ class NotificationRepositoryImpl implements NotificationRepository {
         // Handle notification tap if needed
       },
     );
+    _isInitialized = true;
   }
 
   @override
   Future<Either<Failure, bool>> checkPermission() async {
     try {
+      await _ensureInitialized();
       if (Platform.isAndroid) {
         final androidImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>();
-        final bool? allowed = await androidImplementation?.areNotificationsEnabled();
+        final bool? allowed =
+            await androidImplementation?.areNotificationsEnabled();
         return Right(allowed ?? false);
       } else if (Platform.isIOS) {
         final iosImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
                 IOSFlutterLocalNotificationsPlugin>();
-        // Check permissions or request alert/sound/badge
         final bool? allowed = await iosImplementation?.requestPermissions(
           alert: false,
           badge: false,
@@ -67,12 +73,14 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<Either<Failure, bool>> requestPermission() async {
     try {
+      await _ensureInitialized();
       bool? allowed = false;
       if (Platform.isAndroid) {
         final androidImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>();
-        allowed = await androidImplementation?.requestNotificationsPermission();
+        allowed =
+            await androidImplementation?.requestNotificationsPermission();
       } else if (Platform.isIOS) {
         final iosImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
@@ -97,6 +105,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required String body,
   }) async {
     try {
+      await _ensureInitialized();
       final tzTime = tz.TZDateTime.from(scheduledTime, tz.local);
 
       // Don't schedule if time is in the past
@@ -144,6 +153,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   @override
   Future<Either<Failure, void>> cancelAllReminders() async {
     try {
+      await _ensureInitialized();
       await _notificationsPlugin.cancelAll();
       return const Right(null);
     } catch (e) {

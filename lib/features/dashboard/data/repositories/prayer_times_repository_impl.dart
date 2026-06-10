@@ -13,8 +13,8 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
   final AladhanApiClient _apiClient;
   final SettingsRepository _settingsRepository;
 
-  // 30 days cache TTL in milliseconds
-  static const int cacheTTL = 30 * 24 * 60 * 60 * 1000;
+  // 30 days cache TTL
+  static const Duration cacheTTL = Duration(days: 30);
 
   PrayerTimesRepositoryImpl(
     this._db,
@@ -47,7 +47,7 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
 
       if (cachedRow != null) {
         final age = DateTime.now().millisecondsSinceEpoch - cachedRow.fetchedAt;
-        if (age < cacheTTL) {
+        if (age < cacheTTL.inMilliseconds) {
           return Right(_toDomain(cachedRow));
         }
       }

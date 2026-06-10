@@ -43,7 +43,8 @@ class AladhanApiClient {
         final monthNum = int.parse(parts[1]);
         final yearNum = int.parse(parts[2]);
 
-        final dateObj = DateTime(yearNum, monthNum, day);
+        // Use UTC to get a consistent epoch day regardless of the user's timezone.
+        final dateObj = DateTime.utc(yearNum, monthNum, day);
         final epochDay = dateObj.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
         final timings = dayData['timings'] as Map<String, dynamic>;

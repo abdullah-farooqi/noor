@@ -17,6 +17,9 @@ class Prayers extends Table {
   TextColumn get method => text()(); // MANUAL, NOTIFICATION_TAP, AUTO, CORRECTION
   BoolColumn get isMutable => boolean().withDefault(const Constant(true))();
   IntColumn get correctionDeadline => integer().nullable()(); // Epoch timestamp
+
+  @override
+  List<Set<Column>> get uniqueKeys => [{date, prayerName}];
 }
 
 // qaza_queue table
@@ -70,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.executor(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 }
 
 LazyDatabase _openConnection() {

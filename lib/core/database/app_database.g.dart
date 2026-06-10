@@ -130,6 +130,10 @@ class $PrayersTable extends Prayers with TableInfo<$PrayersTable, Prayer> {
   @override
   Set<GeneratedColumn> get $primaryKey => {id};
   @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+        {date, prayerName},
+      ];
+  @override
   Prayer map(Map<String, dynamic> data, {String? tablePrefix}) {
     final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
     return Prayer(
