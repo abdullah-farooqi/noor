@@ -1,0 +1,29 @@
+# Ignore directories containing platform builds, non-code files, or config
+build/
+.dart_tool/
+.pub-cache/
+.pub/
+android/
+ios/
+macos/
+windows/
+linux/
+web/
+Requirment_Documents/
+.agents/
+
+# Ignore document and image file extensions
+*.md
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.svg
+*.txt
+*.pdf
+*.ico
+*.plist
+*.json
+*.yaml
+*.lock
+*.iml
