@@ -21,15 +21,13 @@ class AladhanApiClient {
     try {
       final response = await _dio.get(
         'https://api.aladhan.com/v1/calendarByCity/$year/$month',
-        queryParameters: {
-          'city': city,
-          'country': country,
-          'method': method,
-        },
+        queryParameters: {'city': city, 'country': country, 'method': method},
       );
 
       if (response.statusCode != 200 || response.data == null) {
-        throw Exception('Failed to fetch prayer times: Status ${response.statusCode}');
+        throw Exception(
+          'Failed to fetch prayer times: Status ${response.statusCode}',
+        );
       }
 
       final dataList = response.data['data'] as List<dynamic>;
@@ -45,7 +43,8 @@ class AladhanApiClient {
 
         // Use UTC to get a consistent epoch day regardless of the user's timezone.
         final dateObj = DateTime.utc(yearNum, monthNum, day);
-        final epochDay = dateObj.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+        final epochDay =
+            dateObj.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
         final timings = dayData['timings'] as Map<String, dynamic>;
 

@@ -16,6 +16,12 @@ abstract class PrayerRepository {
   /// Get the daily plan for a given date (today's current prayer + assigned Qaza).
   Future<Either<Failure, DailyPlan>> getDailyPlan(DateTime date);
 
+  /// Assign the oldest pending Qaza items to today's recovery plan.
+  Future<Either<Failure, void>> assignQazaToToday(int dailyGoal);
+
+  /// Mark an assigned Qaza item as completed from today's plan.
+  Future<Either<Failure, void>> completeAssignedQaza(int qazaItemId);
+
   /// Get prayer entries for the past 7 days for the weekly progress widget.
   Future<Either<Failure, List<PrayerEntry>>> getWeeklySummary();
 

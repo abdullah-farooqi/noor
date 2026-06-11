@@ -25,6 +25,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
       exactAlarmPermitted: row.exactAlarmPermitted,
       batteryWhitelistConfirmed: row.batteryWhitelistConfirmed,
       onboardingComplete: row.onboardingComplete,
+      lastGraceModeResetDate: row.lastGraceModeResetDate,
     );
   }
 
@@ -59,6 +60,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         exactAlarmPermitted: Value(settings.exactAlarmPermitted),
         batteryWhitelistConfirmed: Value(settings.batteryWhitelistConfirmed),
         onboardingComplete: Value(settings.onboardingComplete),
+        lastGraceModeResetDate: Value(settings.lastGraceModeResetDate),
       );
 
       await _db.into(_db.settings).insertOnConflictUpdate(companion);
@@ -76,15 +78,20 @@ class SettingsRepositoryImpl implements SettingsRepository {
 
       if (row == null) {
         // No settings row exists yet — insert a default with the flag set
-        await _db.into(_db.settings).insert(SettingsCompanion(
-              id: const Value(1),
-              onboardingComplete: Value(complete),
-            ));
+        await _db
+            .into(_db.settings)
+            .insert(
+              SettingsCompanion(
+                id: const Value(1),
+                onboardingComplete: Value(complete),
+              ),
+            );
       } else {
         // FIX #5: Use targeted update instead of full-row upsert to avoid
         //         wiping all other columns to their defaults.
-        await (_db.update(_db.settings)..where((s) => s.id.equals(1)))
-            .write(SettingsCompanion(onboardingComplete: Value(complete)));
+        await (_db.update(_db.settings)..where((s) => s.id.equals(1))).write(
+          SettingsCompanion(onboardingComplete: Value(complete)),
+        );
       }
       return const Right(null);
     } catch (e) {

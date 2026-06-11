@@ -3,10 +3,10 @@ import 'package:noor/main.dart';
 /// Nūr (نور) — The Duolingo of Spiritual Recovery
 ///
 /// An offline-first, compassionate prayer rebuilding companion for Muslims.
-/// This file maps the conceptual architecture, database schema, user flows, 
-/// and UX principles from the requirement documents into code. 
+/// This file maps the conceptual architecture, database schema, user flows,
+/// and UX principles from the requirement documents into code.
 ///
-/// Graphify parses this file locally (AST-only) to build a structured, 
+/// Graphify parses this file locally (AST-only) to build a structured,
 /// queryable knowledge graph of the product's concepts for other AI agents.
 abstract class NurAppArchitecture {
   /// The root Flutter application entry point: [NurApp].
@@ -71,7 +71,7 @@ abstract class MVPFeatures {
 
 /// High-Level App States and Screens.
 abstract class AppFlows {
-  /// Onboarding Flow: Welcome (Screen 1) -> Location & Calc Method (Screen 2) 
+  /// Onboarding Flow: Welcome (Screen 1) -> Location & Calc Method (Screen 2)
   /// -> Starting Point (Screen 3) -> Notification Settings (Screen 4).
   /// Target completion time: <50 seconds.
   void onboardingFlow();

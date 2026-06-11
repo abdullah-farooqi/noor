@@ -37,12 +37,15 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
   }
 
   @override
-  Future<Either<Failure, PrayerTimesEntity>> getPrayerTimesForDay(DateTime date) async {
+  Future<Either<Failure, PrayerTimesEntity>> getPrayerTimesForDay(
+    DateTime date,
+  ) async {
     try {
       final targetDay = _epochDay(date);
 
       // Check cache first
-      final query = _db.select(_db.prayerTimes)..where((t) => t.date.equals(targetDay));
+      final query = _db.select(_db.prayerTimes)
+        ..where((t) => t.date.equals(targetDay));
       final cachedRow = await query.getSingleOrNull();
 
       if (cachedRow != null) {
@@ -54,38 +57,38 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
 
       // Cache miss or expired: Fetch current settings
       final settingsResult = await _settingsRepository.getSettings();
-      return await settingsResult.fold(
-        (failure) async => Left(failure),
-        (settings) async {
-          final city = settings.city.isNotEmpty ? settings.city : 'Karachi';
-          final country = settings.country ?? 'Pakistan';
-          final method = settings.calculationMethod;
+      return await settingsResult.fold((failure) async => Left(failure), (
+        settings,
+      ) async {
+        final city = settings.city.isNotEmpty ? settings.city : 'Karachi';
+        final country = settings.country ?? 'Pakistan';
+        final method = settings.calculationMethod;
 
-          // Fetch the entire month to populate the cache
-          final cacheResult = await cacheMonthlyPrayerTimes(
-            city: city,
-            country: country,
-            method: method,
-            year: date.year,
-            month: date.month,
-          );
+        // Fetch the entire month to populate the cache
+        final cacheResult = await cacheMonthlyPrayerTimes(
+          city: city,
+          country: country,
+          method: method,
+          year: date.year,
+          month: date.month,
+        );
 
-          return await cacheResult.fold(
-            (failure) => Left(failure),
-            (_) async {
-              // Retrieve from DB again
-              final freshRow = await (_db.select(_db.prayerTimes)
-                    ..where((t) => t.date.equals(targetDay)))
-                  .getSingleOrNull();
+        return await cacheResult.fold((failure) => Left(failure), (_) async {
+          // Retrieve from DB again
+          final freshRow = await (_db.select(
+            _db.prayerTimes,
+          )..where((t) => t.date.equals(targetDay))).getSingleOrNull();
 
-              if (freshRow == null) {
-                return Left(CacheFailure('Failed to retrieve prayer times from database after fetching from API.'));
-              }
-              return Right(_toDomain(freshRow));
-            },
-          );
-        },
-      );
+          if (freshRow == null) {
+            return Left(
+              CacheFailure(
+                'Failed to retrieve prayer times from database after fetching from API.',
+              ),
+            );
+          }
+          return Right(_toDomain(freshRow));
+        });
+      });
     } catch (e) {
       return Left(CacheFailure('Failed to retrieve daily prayer times: $e'));
     }
@@ -114,7 +117,9 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
 
       return const Right(null);
     } catch (e) {
-      return Left(ServerFailure('Failed to cache monthly prayer times from API: $e'));
+      return Left(
+        ServerFailure('Failed to cache monthly prayer times from API: $e'),
+      );
     }
   }
 }

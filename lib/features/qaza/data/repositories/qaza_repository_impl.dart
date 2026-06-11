@@ -30,11 +30,15 @@ class QazaRepositoryImpl implements QazaRepository {
   @override
   Future<Either<Failure, List<QazaItem>>> getPendingQaza(int limit) async {
     try {
-      final rows = await (_db.select(_db.qazaQueue)
-            ..where((q) => q.status.equals(QazaStatus.pending.dbValue))
-            ..orderBy([(q) => OrderingTerm.asc(q.missedDate), (q) => OrderingTerm.asc(q.id)])
-            ..limit(limit))
-          .get();
+      final rows =
+          await (_db.select(_db.qazaQueue)
+                ..where((q) => q.status.equals(QazaStatus.pending.dbValue))
+                ..orderBy([
+                  (q) => OrderingTerm.asc(q.missedDate),
+                  (q) => OrderingTerm.asc(q.id),
+                ])
+                ..limit(limit))
+              .get();
       return Right(rows.map(_toDomainQaza).toList());
     } catch (e) {
       return Left(CacheFailure('Failed to get pending Qaza items: $e'));
@@ -45,11 +49,13 @@ class QazaRepositoryImpl implements QazaRepository {
   Future<Either<Failure, List<QazaItem>>> getTodaysQaza() async {
     try {
       final today = _epochDay(DateTime.now());
-      final rows = await (_db.select(_db.qazaQueue)
-            ..where((q) =>
-                q.status.equals(QazaStatus.assignedToday.dbValue) &
-                q.assignedDate.equals(today)))
-          .get();
+      final rows =
+          await (_db.select(_db.qazaQueue)..where(
+                (q) =>
+                    q.status.equals(QazaStatus.assignedToday.dbValue) &
+                    q.assignedDate.equals(today),
+              ))
+              .get();
       return Right(rows.map(_toDomainQaza).toList());
     } catch (e) {
       return Left(CacheFailure('Failed to get today\'s Qaza items: $e'));
@@ -59,11 +65,15 @@ class QazaRepositoryImpl implements QazaRepository {
   @override
   Future<Either<Failure, List<QazaItem>>> getQazaHistory(int limit) async {
     try {
-      final rows = await (_db.select(_db.qazaQueue)
-            ..where((q) => q.status.equals(QazaStatus.completed.dbValue))
-            ..orderBy([(q) => OrderingTerm.desc(q.completedDate), (q) => OrderingTerm.desc(q.id)])
-            ..limit(limit))
-          .get();
+      final rows =
+          await (_db.select(_db.qazaQueue)
+                ..where((q) => q.status.equals(QazaStatus.completed.dbValue))
+                ..orderBy([
+                  (q) => OrderingTerm.desc(q.completedDate),
+                  (q) => OrderingTerm.desc(q.id),
+                ])
+                ..limit(limit))
+              .get();
       return Right(rows.map(_toDomainQaza).toList());
     } catch (e) {
       return Left(CacheFailure('Failed to get Qaza history: $e'));
@@ -74,11 +84,14 @@ class QazaRepositoryImpl implements QazaRepository {
   Future<Either<Failure, void>> completeQazaItem(int qazaItemId) async {
     try {
       final today = _epochDay(DateTime.now());
-      await (_db.update(_db.qazaQueue)..where((q) => q.id.equals(qazaItemId)))
-          .write(QazaQueueCompanion(
-        status: Value(QazaStatus.completed.dbValue),
-        completedDate: Value(today),
-      ));
+      await (_db.update(
+        _db.qazaQueue,
+      )..where((q) => q.id.equals(qazaItemId))).write(
+        QazaQueueCompanion(
+          status: Value(QazaStatus.completed.dbValue),
+          completedDate: Value(today),
+        ),
+      );
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to complete Qaza item: $e'));
@@ -87,13 +100,19 @@ class QazaRepositoryImpl implements QazaRepository {
 
   @override
   Future<Either<Failure, void>> addQazaItem(
-      PrayerName prayerName, int missedDate) async {
+    PrayerName prayerName,
+    int missedDate,
+  ) async {
     try {
-      await _db.into(_db.qazaQueue).insert(QazaQueueCompanion(
-            prayerName: Value(prayerName.dbValue),
-            missedDate: Value(missedDate),
-            status: Value(QazaStatus.pending.dbValue),
-          ));
+      await _db
+          .into(_db.qazaQueue)
+          .insert(
+            QazaQueueCompanion(
+              prayerName: Value(prayerName.dbValue),
+              missedDate: Value(missedDate),
+              status: Value(QazaStatus.pending.dbValue),
+            ),
+          );
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to add Qaza item: $e'));
@@ -103,10 +122,11 @@ class QazaRepositoryImpl implements QazaRepository {
   @override
   Stream<List<QazaItem>> watchTodaysQaza() {
     final today = _epochDay(DateTime.now());
-    return (_db.select(_db.qazaQueue)
-          ..where((q) =>
+    return (_db.select(_db.qazaQueue)..where(
+          (q) =>
               q.status.equals(QazaStatus.assignedToday.dbValue) &
-              q.assignedDate.equals(today)))
+              q.assignedDate.equals(today),
+        ))
         .watch()
         .map((rows) => rows.map(_toDomainQaza).toList());
   }

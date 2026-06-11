@@ -6,10 +6,10 @@ enum QazaStatus {
   completed;
 
   String get dbValue => switch (this) {
-        QazaStatus.pending => 'PENDING',
-        QazaStatus.assignedToday => 'ASSIGNED_TODAY',
-        QazaStatus.completed => 'COMPLETED',
-      };
+    QazaStatus.pending => 'PENDING',
+    QazaStatus.assignedToday => 'ASSIGNED_TODAY',
+    QazaStatus.completed => 'COMPLETED',
+  };
 
   static QazaStatus fromDb(String value) {
     return QazaStatus.values.firstWhere(

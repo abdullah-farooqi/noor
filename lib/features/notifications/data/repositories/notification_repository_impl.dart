@@ -20,8 +20,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
   Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
 
-    const androidSettings =
-        AndroidInitializationSettings('@mipmap/ic_launcher');
+    const androidSettings = AndroidInitializationSettings(
+      '@mipmap/ic_launcher',
+    );
     const iosSettings = DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
@@ -49,14 +50,16 @@ class NotificationRepositoryImpl implements NotificationRepository {
       if (Platform.isAndroid) {
         final androidImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
-        final bool? allowed =
-            await androidImplementation?.areNotificationsEnabled();
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        final bool? allowed = await androidImplementation
+            ?.areNotificationsEnabled();
         return Right(allowed ?? false);
       } else if (Platform.isIOS) {
         final iosImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>();
+              IOSFlutterLocalNotificationsPlugin
+            >();
         final bool? allowed = await iosImplementation?.requestPermissions(
           alert: false,
           badge: false,
@@ -78,13 +81,14 @@ class NotificationRepositoryImpl implements NotificationRepository {
       if (Platform.isAndroid) {
         final androidImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
-                AndroidFlutterLocalNotificationsPlugin>();
-        allowed =
-            await androidImplementation?.requestNotificationsPermission();
+              AndroidFlutterLocalNotificationsPlugin
+            >();
+        allowed = await androidImplementation?.requestNotificationsPermission();
       } else if (Platform.isIOS) {
         final iosImplementation = _notificationsPlugin
             .resolvePlatformSpecificImplementation<
-                IOSFlutterLocalNotificationsPlugin>();
+              IOSFlutterLocalNotificationsPlugin
+            >();
         allowed = await iosImplementation?.requestPermissions(
           alert: true,
           badge: true,
@@ -98,11 +102,52 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<Either<Failure, bool>> canScheduleExactAlarms() async {
+    try {
+      await _ensureInitialized();
+      if (!Platform.isAndroid) return const Right(true);
+
+      final androidImplementation = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final allowed = await androidImplementation
+          ?.canScheduleExactNotifications();
+      return Right(allowed ?? false);
+    } catch (e) {
+      return Left(
+        PermissionFailure('Failed to check exact alarm permission: $e'),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, bool>> requestExactAlarmPermission() async {
+    try {
+      await _ensureInitialized();
+      if (!Platform.isAndroid) return const Right(true);
+
+      final androidImplementation = _notificationsPlugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final allowed = await androidImplementation
+          ?.requestExactAlarmsPermission();
+      return Right(allowed ?? false);
+    } catch (e) {
+      return Left(
+        PermissionFailure('Failed to request exact alarm permission: $e'),
+      );
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> schedulePrayerReminder({
     required int id,
     required String prayerName,
     required DateTime scheduledTime,
     required String body,
+    bool exact = true,
   }) async {
     try {
       await _ensureInitialized();
@@ -139,7 +184,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
         body,
         tzTime,
         notificationDetails,
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.exactAllowWhileIdle
+            : AndroidScheduleMode.inexactAllowWhileIdle,
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
       );

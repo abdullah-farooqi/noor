@@ -1,0 +1,594 @@
+import 'dart:async';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:injectable/injectable.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/core/widgets/qamar/qamar_controller.dart';
+import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
+import 'package:noor/features/dashboard/domain/entities/daily_plan.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
+import 'package:noor/features/settings/domain/entities/settings_entity.dart';
+import 'package:noor/features/settings/domain/repositories/settings_repository.dart';
+import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
+
+enum DashboardStatus { initial, loading, success, failure }
+
+class DashboardState {
+  final DashboardStatus status;
+  final List<PrayerEntry> todayPrayers;
+  final PrayerTimesEntity? todayTimes;
+  final PrayerName? activePrayer;
+  final PrayerName? nextPrayer;
+  final Duration countdown;
+  final String weeklyProgress;
+  final DailyPlan? dailyPlan;
+  final bool showResetBanner;
+  final bool showCorrectionBanner;
+  final PrayerEntry? correctionPrayer;
+  final bool showBatteryBanner;
+  final bool showExactAlarmBanner;
+  final SettingsEntity? settings;
+  final String? errorMessage;
+  final LastPrayerAction lastAction;
+  final bool isFreshStart;
+  final bool isLongAbsence;
+
+  const DashboardState({
+    this.status = DashboardStatus.initial,
+    this.todayPrayers = const [],
+    this.todayTimes,
+    this.activePrayer,
+    this.nextPrayer,
+    this.countdown = Duration.zero,
+    this.weeklyProgress = '',
+    this.dailyPlan,
+    this.showResetBanner = false,
+    this.showCorrectionBanner = false,
+    this.correctionPrayer,
+    this.showBatteryBanner = false,
+    this.showExactAlarmBanner = false,
+    this.settings,
+    this.errorMessage,
+    this.lastAction = LastPrayerAction.none,
+    this.isFreshStart = false,
+    this.isLongAbsence = false,
+  });
+
+  DashboardState copyWith({
+    DashboardStatus? status,
+    List<PrayerEntry>? todayPrayers,
+    PrayerTimesEntity? todayTimes,
+    PrayerName? activePrayer,
+    PrayerName? nextPrayer,
+    Duration? countdown,
+    String? weeklyProgress,
+    DailyPlan? dailyPlan,
+    bool? showResetBanner,
+    bool? showCorrectionBanner,
+    PrayerEntry? correctionPrayer,
+    bool? showBatteryBanner,
+    bool? showExactAlarmBanner,
+    SettingsEntity? settings,
+    String? errorMessage,
+    LastPrayerAction? lastAction,
+    bool? isFreshStart,
+    bool? isLongAbsence,
+  }) {
+    return DashboardState(
+      status: status ?? this.status,
+      todayPrayers: todayPrayers ?? this.todayPrayers,
+      todayTimes: todayTimes ?? this.todayTimes,
+      activePrayer: activePrayer ?? this.activePrayer,
+      nextPrayer: nextPrayer ?? this.nextPrayer,
+      countdown: countdown ?? this.countdown,
+      weeklyProgress: weeklyProgress ?? this.weeklyProgress,
+      dailyPlan: dailyPlan ?? this.dailyPlan,
+      showResetBanner: showResetBanner ?? this.showResetBanner,
+      showCorrectionBanner: showCorrectionBanner ?? this.showCorrectionBanner,
+      correctionPrayer: correctionPrayer ?? this.correctionPrayer,
+      showBatteryBanner: showBatteryBanner ?? this.showBatteryBanner,
+      showExactAlarmBanner: showExactAlarmBanner ?? this.showExactAlarmBanner,
+      settings: settings ?? this.settings,
+      errorMessage: errorMessage ?? this.errorMessage,
+      lastAction: lastAction ?? this.lastAction,
+      isFreshStart: isFreshStart ?? this.isFreshStart,
+      isLongAbsence: isLongAbsence ?? this.isLongAbsence,
+    );
+  }
+}
+
+abstract class DashboardEvent {}
+
+class LoadDashboard extends DashboardEvent {}
+
+class UpdateTodaysPrayers extends DashboardEvent {
+  final List<PrayerEntry> prayers;
+  UpdateTodaysPrayers(this.prayers);
+}
+
+class UpdateCountdownTick extends DashboardEvent {}
+
+class ClearLastActionEvent extends DashboardEvent {}
+
+class LogPrayerEvent extends DashboardEvent {
+  final PrayerName prayerName;
+  final PrayerStatus status;
+  LogPrayerEvent({required this.prayerName, required this.status});
+}
+
+class ConfirmCorrectionEvent extends DashboardEvent {}
+
+class RejectCorrectionEvent extends DashboardEvent {}
+
+class DismissBatteryBannerEvent extends DashboardEvent {}
+
+class ResetWeeklyStatsEvent extends DashboardEvent {}
+
+class RequestExactAlarmPermissionEvent extends DashboardEvent {}
+
+class CompleteAssignedQazaEvent extends DashboardEvent {
+  final int qazaItemId;
+  CompleteAssignedQazaEvent(this.qazaItemId);
+}
+
+@injectable
+class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
+  final PrayerRepository _prayerRepository;
+  final PrayerTimesRepository _prayerTimesRepository;
+  final SettingsRepository _settingsRepository;
+  final AppMaintenanceService _appMaintenanceService;
+  final NotificationSchedulerService _notificationScheduler;
+
+  StreamSubscription<List<PrayerEntry>>? _prayersSubscription;
+  Timer? _countdownTimer;
+  Timer? _actionTimer;
+
+  DashboardBloc(
+    this._prayerRepository,
+    this._prayerTimesRepository,
+    this._settingsRepository,
+    this._appMaintenanceService,
+    this._notificationScheduler,
+  ) : super(const DashboardState()) {
+    on<LoadDashboard>(_onLoadDashboard);
+    on<UpdateTodaysPrayers>(_onUpdateTodaysPrayers);
+    on<UpdateCountdownTick>(_onUpdateCountdownTick);
+    on<ClearLastActionEvent>(_onClearLastAction);
+    on<LogPrayerEvent>(_onLogPrayer);
+    on<ConfirmCorrectionEvent>(_onConfirmCorrection);
+    on<RejectCorrectionEvent>(_onRejectCorrection);
+    on<DismissBatteryBannerEvent>(_onDismissBatteryBanner);
+    on<ResetWeeklyStatsEvent>(_onResetWeeklyStats);
+    on<RequestExactAlarmPermissionEvent>(_onRequestExactAlarmPermission);
+    on<CompleteAssignedQazaEvent>(_onCompleteAssignedQaza);
+
+    // Start ticker
+    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      add(UpdateCountdownTick());
+    });
+  }
+
+  @override
+  Future<void> close() {
+    _prayersSubscription?.cancel();
+    _countdownTimer?.cancel();
+    _actionTimer?.cancel();
+    return super.close();
+  }
+
+  void _onClearLastAction(
+    ClearLastActionEvent event,
+    Emitter<DashboardState> emit,
+  ) {
+    emit(
+      state.copyWith(lastAction: LastPrayerAction.none, isFreshStart: false),
+    );
+  }
+
+  Future<void> _onLoadDashboard(
+    LoadDashboard event,
+    Emitter<DashboardState> emit,
+  ) async {
+    emit(state.copyWith(status: DashboardStatus.loading));
+
+    final maintenanceResult = await _appMaintenanceService
+        .runAppOpenMaintenance();
+    maintenanceResult.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) {},
+    );
+
+    final settingsResult = await _settingsRepository.getSettings();
+    await settingsResult.fold(
+      (failure) async {
+        emit(
+          state.copyWith(
+            status: DashboardStatus.failure,
+            errorMessage: 'Failed to load settings: ${failure.toString()}',
+          ),
+        );
+      },
+      (settings) async {
+        // Fetch prayer times for today
+        final now = DateTime.now();
+        final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(
+          now,
+        );
+
+        await timesResult.fold(
+          (failure) async {
+            emit(
+              state.copyWith(
+                status: DashboardStatus.failure,
+                errorMessage:
+                    'Failed to load prayer times: ${failure.toString()}',
+              ),
+            );
+          },
+          (times) async {
+            // Cancel existing subscription if any
+            await _prayersSubscription?.cancel();
+
+            // Initialize today's prayers in DB if not existing
+            // watchTodaysPrayers will emit when the DB is written to.
+
+            // Check if today's prayers are empty.
+            // We use watchTodaysPrayers first stream output to inspect.
+            final initCheckStream = _prayerRepository.watchTodaysPrayers();
+            final currentTodayPrayers = await initCheckStream.first;
+
+            if (currentTodayPrayers.isEmpty) {
+              for (final prayer in kDailyPrayers) {
+                await _prayerRepository.logPrayer(
+                  prayerName: prayer,
+                  status: PrayerStatus.notLogged,
+                  method: LogMethod.manual,
+                );
+              }
+            }
+
+            final assignmentResult = await _prayerRepository.assignQazaToToday(
+              settings.dailyQazaGoal,
+            );
+            assignmentResult.fold(
+              (failure) =>
+                  emit(state.copyWith(errorMessage: failure.toString())),
+              (_) {},
+            );
+
+            final dailyPlanResult = await _prayerRepository.getDailyPlan(now);
+            DailyPlan? dailyPlan;
+            dailyPlanResult.fold(
+              (failure) =>
+                  emit(state.copyWith(errorMessage: failure.toString())),
+              (plan) => dailyPlan = plan,
+            );
+
+            // Start listening to live updates
+            _prayersSubscription = _prayerRepository
+                .watchTodaysPrayers()
+                .listen((prayers) {
+                  add(UpdateTodaysPrayers(prayers));
+                });
+
+            // Check for recent auto-marked prayers still inside the
+            // correction window. Maintenance waits at least 24h before marking,
+            // so this may be older than yesterday.
+            PrayerEntry? correctionTarget;
+            final weeklyResult = await _prayerRepository.getWeeklySummary();
+            weeklyResult.fold((_) {}, (logs) {
+              final mutableMissed = logs.where(
+                (l) => l.status == PrayerStatus.missed && l.isMutable,
+              );
+              if (mutableMissed.isNotEmpty) {
+                correctionTarget = mutableMissed.first;
+              }
+            });
+
+            // Check if Sunday reset banner should be shown (Only on Sunday)
+            final isSunday = now.weekday == DateTime.sunday;
+            final showReset =
+                isSunday &&
+                (settings.lastGraceModeResetDate == null ||
+                    settings.lastGraceModeResetDate !=
+                        (now.toLocal().millisecondsSinceEpoch ~/ 86400000));
+
+            emit(
+              state.copyWith(
+                status: DashboardStatus.success,
+                todayTimes: times,
+                settings: settings,
+                showResetBanner: showReset,
+                showCorrectionBanner: correctionTarget != null,
+                correctionPrayer: correctionTarget,
+                showBatteryBanner: !settings.batteryWhitelistConfirmed,
+                showExactAlarmBanner:
+                    settings.notificationsEnabled &&
+                    !settings.exactAlarmPermitted,
+                dailyPlan: dailyPlan,
+              ),
+            );
+
+            _updateActiveAndNextPrayers(emit);
+            await _updateWeeklyProgress(emit);
+          },
+        );
+      },
+    );
+  }
+
+  void _onUpdateTodaysPrayers(
+    UpdateTodaysPrayers event,
+    Emitter<DashboardState> emit,
+  ) {
+    emit(state.copyWith(todayPrayers: event.prayers));
+    _updateActiveAndNextPrayers(emit);
+    _updateWeeklyProgress(emit);
+  }
+
+  void _onUpdateCountdownTick(
+    UpdateCountdownTick event,
+    Emitter<DashboardState> emit,
+  ) {
+    if (state.todayTimes == null) return;
+    _updateActiveAndNextPrayers(emit);
+  }
+
+  Future<void> _onLogPrayer(
+    LogPrayerEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    final result = await _prayerRepository.logPrayer(
+      prayerName: event.prayerName,
+      status: event.status,
+      method: LogMethod.manual,
+    );
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) => _updateWeeklyProgress(emit),
+    );
+  }
+
+  Future<void> _onConfirmCorrection(
+    ConfirmCorrectionEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.correctionPrayer == null || state.correctionPrayer!.id == null) {
+      return;
+    }
+
+    // User confirms they missed it. We set isMutable to false to finalize it.
+    final result = await _prayerRepository.correctPrayer(
+      state.correctionPrayer!.id!,
+      PrayerStatus.missed,
+    );
+
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) {
+        emit(state.copyWith(showCorrectionBanner: false));
+        _refreshDailyPlan(emit);
+      },
+    );
+  }
+
+  Future<void> _onRejectCorrection(
+    RejectCorrectionEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.correctionPrayer == null || state.correctionPrayer!.id == null) {
+      return;
+    }
+
+    // User claims they did pray it. We correct it to PRAYED_ON_TIME
+    final result = await _prayerRepository.correctPrayer(
+      state.correctionPrayer!.id!,
+      PrayerStatus.prayedOnTime,
+    );
+
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) {
+        emit(state.copyWith(showCorrectionBanner: false));
+        _refreshDailyPlan(emit);
+      },
+    );
+  }
+
+  Future<void> _onDismissBatteryBanner(
+    DismissBatteryBannerEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.settings == null) return;
+    final updatedSettings = state.settings!.copyWith(
+      batteryWhitelistConfirmed: true,
+    );
+    final result = await _settingsRepository.saveSettings(updatedSettings);
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) => emit(
+        state.copyWith(showBatteryBanner: false, settings: updatedSettings),
+      ),
+    );
+  }
+
+  Future<void> _onRequestExactAlarmPermission(
+    RequestExactAlarmPermissionEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.settings == null) return;
+
+    final notificationResult = await _notificationScheduler
+        .configureNotifications(
+          state.settings!.copyWith(notificationsEnabled: true),
+          requestPermission: true,
+        );
+
+    await notificationResult.fold(
+      (failure) async => emit(state.copyWith(errorMessage: failure.toString())),
+      (updatedSettings) async {
+        final saveResult = await _settingsRepository.saveSettings(
+          updatedSettings,
+        );
+        saveResult.fold(
+          (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+          (_) => emit(
+            state.copyWith(
+              settings: updatedSettings,
+              showExactAlarmBanner:
+                  updatedSettings.notificationsEnabled &&
+                  !updatedSettings.exactAlarmPermitted,
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _onResetWeeklyStats(
+    ResetWeeklyStatsEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.settings == null) return;
+    final todayEpoch =
+        DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000;
+    final updatedSettings = state.settings!.copyWith(
+      lastGraceModeResetDate: todayEpoch,
+    );
+    final result = await _settingsRepository.saveSettings(updatedSettings);
+
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) {
+        emit(state.copyWith(showResetBanner: false, settings: updatedSettings));
+        _updateWeeklyProgress(emit);
+      },
+    );
+  }
+
+  Future<void> _onCompleteAssignedQaza(
+    CompleteAssignedQazaEvent event,
+    Emitter<DashboardState> emit,
+  ) async {
+    final result = await _prayerRepository.completeAssignedQaza(
+      event.qazaItemId,
+    );
+    await result.fold(
+      (failure) async => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) async {
+        await _refreshDailyPlan(emit);
+        await _updateWeeklyProgress(emit);
+      },
+    );
+  }
+
+  Future<void> _refreshDailyPlan(Emitter<DashboardState> emit) async {
+    final result = await _prayerRepository.getDailyPlan(DateTime.now());
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (plan) => emit(state.copyWith(dailyPlan: plan)),
+    );
+  }
+
+  // Helper: updates active/next prayers and countdown calculation
+  void _updateActiveAndNextPrayers(Emitter<DashboardState> emit) {
+    final times = state.todayTimes;
+    if (times == null) return;
+
+    final now = DateTime.now();
+    PrayerName? active;
+    PrayerName? next;
+    Duration countdown = Duration.zero;
+
+    if (now.isBefore(times.fajr)) {
+      active = null;
+      next = PrayerName.fajr;
+      countdown = times.fajr.difference(now);
+    } else if (now.isBefore(times.dhuhr)) {
+      active = PrayerName.fajr;
+      next = PrayerName.dhuhr;
+      countdown = times.dhuhr.difference(now);
+    } else if (now.isBefore(times.asr)) {
+      active = PrayerName.dhuhr;
+      next = PrayerName.asr;
+      countdown = times.asr.difference(now);
+    } else if (now.isBefore(times.maghrib)) {
+      active = PrayerName.asr;
+      next = PrayerName.maghrib;
+      countdown = times.maghrib.difference(now);
+    } else if (now.isBefore(times.isha)) {
+      active = PrayerName.maghrib;
+      next = PrayerName.isha;
+      countdown = times.isha.difference(now);
+    } else {
+      active = PrayerName.isha;
+      next = PrayerName.fajr;
+      // Fajr of tomorrow (estimate +24h to avoid API fetch latency for tomorrow)
+      final tomorrowFajr = times.fajr.add(const Duration(days: 1));
+      countdown = tomorrowFajr.difference(now);
+    }
+
+    emit(
+      state.copyWith(
+        activePrayer: active,
+        nextPrayer: next,
+        countdown: countdown,
+      ),
+    );
+  }
+
+  // Helper: updates weekly progress string
+  Future<void> _updateWeeklyProgress(Emitter<DashboardState> emit) async {
+    final now = DateTime.now();
+
+    // Find Monday of the current week (weekday: 1 = Monday)
+    final daysToSubtract = now.weekday - 1;
+    final monday = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).subtract(Duration(days: daysToSubtract));
+    final mondayEpoch = monday.toLocal().millisecondsSinceEpoch ~/ 86400000;
+
+    // Filter lower-bound by max(monday, lastGraceModeResetDate)
+    int filterEpoch = mondayEpoch;
+    if (state.settings?.lastGraceModeResetDate != null) {
+      if (state.settings!.lastGraceModeResetDate! > filterEpoch) {
+        filterEpoch = state.settings!.lastGraceModeResetDate!;
+      }
+    }
+
+    final weeklyResult = await _prayerRepository.getWeeklySummary();
+    weeklyResult.fold(
+      (_) => emit(
+        state.copyWith(weeklyProgress: 'Keep going. Every prayer counts.'),
+      ),
+      (logs) {
+        // Count distinct days since filterEpoch where status is prayedOnTime or qaza
+        final activeLogs = logs.where(
+          (l) =>
+              l.date >= filterEpoch &&
+              (l.status == PrayerStatus.prayedOnTime ||
+                  l.status == PrayerStatus.qaza),
+        );
+
+        final distinctDays = activeLogs.map((l) => l.date).toSet().length;
+
+        String msg;
+        if (state.settings?.lastGraceModeResetDate != null &&
+            state.settings!.lastGraceModeResetDate! >= mondayEpoch) {
+          // Grace reset was triggered this week
+          msg = distinctDays == 0
+              ? 'Fresh start. One prayer at a time.'
+              : 'You prayed $distinctDays day(s) since reset. Great start.';
+        } else {
+          msg = 'You prayed $distinctDays/7 days this week. Keep going.';
+        }
+
+        emit(state.copyWith(weeklyProgress: msg));
+      },
+    );
+  }
+}

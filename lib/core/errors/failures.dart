@@ -11,11 +11,15 @@ class CacheFailure extends Failure {
 }
 
 class NetworkFailure extends Failure {
-  const NetworkFailure([super.message = 'No internet connection. Please check your network.']);
+  const NetworkFailure([
+    super.message = 'No internet connection. Please check your network.',
+  ]);
 }
 
 class ServerFailure extends Failure {
-  const ServerFailure([super.message = 'Server error occurred. Please try again later.']);
+  const ServerFailure([
+    super.message = 'Server error occurred. Please try again later.',
+  ]);
 }
 
 class PermissionFailure extends Failure {

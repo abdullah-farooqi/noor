@@ -10,6 +10,7 @@ class SettingsEntity {
   final bool exactAlarmPermitted;
   final bool batteryWhitelistConfirmed;
   final bool onboardingComplete;
+  final int? lastGraceModeResetDate; // Epoch day when weekly stats were reset
 
   const SettingsEntity({
     this.name,
@@ -23,6 +24,7 @@ class SettingsEntity {
     this.exactAlarmPermitted = false,
     this.batteryWhitelistConfirmed = false,
     this.onboardingComplete = false,
+    this.lastGraceModeResetDate,
   });
 
   SettingsEntity copyWith({
@@ -37,6 +39,7 @@ class SettingsEntity {
     bool? exactAlarmPermitted,
     bool? batteryWhitelistConfirmed,
     bool? onboardingComplete,
+    int? lastGraceModeResetDate,
   }) {
     return SettingsEntity(
       name: name ?? this.name,
@@ -48,14 +51,15 @@ class SettingsEntity {
       streaksVisible: streaksVisible ?? this.streaksVisible,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       exactAlarmPermitted: exactAlarmPermitted ?? this.exactAlarmPermitted,
-      batteryWhitelistConfirmed: batteryWhitelistConfirmed ?? this.batteryWhitelistConfirmed,
+      batteryWhitelistConfirmed:
+          batteryWhitelistConfirmed ?? this.batteryWhitelistConfirmed,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      lastGraceModeResetDate:
+          lastGraceModeResetDate ?? this.lastGraceModeResetDate,
     );
   }
 
   factory SettingsEntity.empty() {
-    return const SettingsEntity(
-      city: '',
-    );
+    return const SettingsEntity(city: '');
   }
 }

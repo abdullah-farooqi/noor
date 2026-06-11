@@ -7,19 +7,19 @@ enum PrayerStatus {
   missed;
 
   String get displayName => switch (this) {
-        PrayerStatus.notLogged => 'Not Logged',
-        PrayerStatus.prayedOnTime => 'Prayed',
-        PrayerStatus.qaza => 'Qaza',
-        PrayerStatus.missed => 'Missed',
-      };
+    PrayerStatus.notLogged => 'Not Logged',
+    PrayerStatus.prayedOnTime => 'Prayed',
+    PrayerStatus.qaza => 'Qaza',
+    PrayerStatus.missed => 'Missed',
+  };
 
   /// Serialised string for SQLite storage.
   String get dbValue => switch (this) {
-        PrayerStatus.notLogged => 'NOT_LOGGED',
-        PrayerStatus.prayedOnTime => 'PRAYED_ON_TIME',
-        PrayerStatus.qaza => 'QAZA',
-        PrayerStatus.missed => 'MISSED',
-      };
+    PrayerStatus.notLogged => 'NOT_LOGGED',
+    PrayerStatus.prayedOnTime => 'PRAYED_ON_TIME',
+    PrayerStatus.qaza => 'QAZA',
+    PrayerStatus.missed => 'MISSED',
+  };
 
   static PrayerStatus fromDb(String value) {
     return PrayerStatus.values.firstWhere(
@@ -36,11 +36,11 @@ enum LogMethod {
   correction;
 
   String get dbValue => switch (this) {
-        LogMethod.manual => 'MANUAL',
-        LogMethod.notificationTap => 'NOTIFICATION_TAP',
-        LogMethod.auto => 'AUTO',
-        LogMethod.correction => 'CORRECTION',
-      };
+    LogMethod.manual => 'MANUAL',
+    LogMethod.notificationTap => 'NOTIFICATION_TAP',
+    LogMethod.auto => 'AUTO',
+    LogMethod.correction => 'CORRECTION',
+  };
 
   static LogMethod fromDb(String value) {
     return LogMethod.values.firstWhere(

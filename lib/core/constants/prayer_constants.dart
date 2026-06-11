@@ -9,21 +9,21 @@ enum PrayerName {
 
   /// Display name shown in the UI (e.g. on dashboard cards).
   String get displayName => switch (this) {
-        PrayerName.fajr => 'Fajr',
-        PrayerName.dhuhr => 'Dhuhr',
-        PrayerName.asr => 'Asr',
-        PrayerName.maghrib => 'Maghrib',
-        PrayerName.isha => 'Isha',
-      };
+    PrayerName.fajr => 'Fajr',
+    PrayerName.dhuhr => 'Dhuhr',
+    PrayerName.asr => 'Asr',
+    PrayerName.maghrib => 'Maghrib',
+    PrayerName.isha => 'Isha',
+  };
 
   /// Arabic name shown alongside the English label.
   String get arabicName => switch (this) {
-        PrayerName.fajr => 'الفجر',
-        PrayerName.dhuhr => 'الظهر',
-        PrayerName.asr => 'العصر',
-        PrayerName.maghrib => 'المغرب',
-        PrayerName.isha => 'العشاء',
-      };
+    PrayerName.fajr => 'الفجر',
+    PrayerName.dhuhr => 'الظهر',
+    PrayerName.asr => 'العصر',
+    PrayerName.maghrib => 'المغرب',
+    PrayerName.isha => 'العشاء',
+  };
 
   /// Serialised string stored in SQLite (stable across renames).
   String get dbValue => name.toUpperCase(); // FAJR, DHUHR, ASR, MAGHRIB, ISHA
@@ -38,12 +38,12 @@ enum PrayerName {
 
   /// Notification ID base offset so each prayer gets a unique ID per day.
   int get notificationIdOffset => switch (this) {
-        PrayerName.fajr => 0,
-        PrayerName.dhuhr => 1,
-        PrayerName.asr => 2,
-        PrayerName.maghrib => 3,
-        PrayerName.isha => 4,
-      };
+    PrayerName.fajr => 0,
+    PrayerName.dhuhr => 1,
+    PrayerName.asr => 2,
+    PrayerName.maghrib => 3,
+    PrayerName.isha => 4,
+  };
 }
 
 /// All five daily prayers in chronological order.

@@ -42,40 +42,46 @@ void main() {
       expect(list.first.status, QazaStatus.pending);
     });
 
-    test('getPendingQaza returns items in FIFO order (oldest missed date first)', () async {
-      // Add items in reverse chronological order
-      await repository.addQazaItem(PrayerName.asr, 19452);
-      await repository.addQazaItem(PrayerName.fajr, 19450);
-      await repository.addQazaItem(PrayerName.dhuhr, 19451);
+    test(
+      'getPendingQaza returns items in FIFO order (oldest missed date first)',
+      () async {
+        // Add items in reverse chronological order
+        await repository.addQazaItem(PrayerName.asr, 19452);
+        await repository.addQazaItem(PrayerName.fajr, 19450);
+        await repository.addQazaItem(PrayerName.dhuhr, 19451);
 
-      final pendingResult = await repository.getPendingQaza(10);
-      final list = pendingResult.getOrElse((_) => []);
+        final pendingResult = await repository.getPendingQaza(10);
+        final list = pendingResult.getOrElse((_) => []);
 
-      expect(list.length, 3);
-      expect(list[0].prayerName, PrayerName.fajr); // 19450
-      expect(list[1].prayerName, PrayerName.dhuhr); // 19451
-      expect(list[2].prayerName, PrayerName.asr); // 19452
-    });
+        expect(list.length, 3);
+        expect(list[0].prayerName, PrayerName.fajr); // 19450
+        expect(list[1].prayerName, PrayerName.dhuhr); // 19451
+        expect(list[2].prayerName, PrayerName.asr); // 19452
+      },
+    );
 
-    test('completeQazaItem updates the item status to COMPLETED and sets date', () async {
-      await repository.addQazaItem(PrayerName.fajr, 19450);
+    test(
+      'completeQazaItem updates the item status to COMPLETED and sets date',
+      () async {
+        await repository.addQazaItem(PrayerName.fajr, 19450);
 
-      final pendingResult = await repository.getPendingQaza(1);
-      final item = pendingResult.getOrElse((_) => []).first;
+        final pendingResult = await repository.getPendingQaza(1);
+        final item = pendingResult.getOrElse((_) => []).first;
 
-      final completeResult = await repository.completeQazaItem(item.id!);
-      expect(completeResult.isRight(), true);
+        final completeResult = await repository.completeQazaItem(item.id!);
+        expect(completeResult.isRight(), true);
 
-      // Verify no longer pending
-      final pendingAfter = await repository.getPendingQaza(1);
-      expect(pendingAfter.getOrElse((_) => []).isEmpty, true);
+        // Verify no longer pending
+        final pendingAfter = await repository.getPendingQaza(1);
+        expect(pendingAfter.getOrElse((_) => []).isEmpty, true);
 
-      // Verify in history
-      final historyResult = await repository.getQazaHistory(10);
-      final history = historyResult.getOrElse((_) => []);
-      expect(history.length, 1);
-      expect(history.first.status, QazaStatus.completed);
-      expect(history.first.completedDate, isNotNull);
-    });
+        // Verify in history
+        final historyResult = await repository.getQazaHistory(10);
+        final history = historyResult.getOrElse((_) => []);
+        expect(history.length, 1);
+        expect(history.first.status, QazaStatus.completed);
+        expect(history.first.completedDate, isNotNull);
+      },
+    );
   });
 }

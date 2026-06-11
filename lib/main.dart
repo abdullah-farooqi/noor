@@ -1,8 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:timezone/data/latest.dart' as tz;
 import 'package:noor/core/di/injection.dart';
+import 'package:noor/features/background/domain/services/background_task_service.dart';
+import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/core/presentation/splash_page.dart';
+import 'package:noor/core/presentation/navigation_scaffold.dart';
+import 'package:noor/features/onboarding/presentation/bloc/onboarding_bloc.dart';
+import 'package:noor/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:noor/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:noor/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:noor/features/qaza/presentation/bloc/qaza_bloc.dart';
+import 'package:noor/features/qaza/presentation/pages/qaza_page.dart';
+import 'package:noor/features/settings/presentation/bloc/settings_bloc.dart';
+import 'package:noor/features/settings/presentation/pages/settings_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -12,6 +25,9 @@ Future<void> main() async {
 
   // Bootstrap dependency injection graph
   configureDependencies();
+
+  // Register background maintenance tasks for reminders and auto-mark repair.
+  await getIt<BackgroundTaskService>().initializeAndRegister();
 
   // Lock to portrait orientation (prayer app — no landscape needed for MVP)
   await SystemChrome.setPreferredOrientations([
@@ -30,63 +46,87 @@ class NurApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'Nūr',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: const ColorScheme.light(
-          primary: Color(0xFF2D5A4A), // Deep Forest Green
-          onPrimary: Colors.white,
-          secondary: Color(0xFFD4A373), // Warm Sand
-          onSecondary: Color(0xFF1C1C1C),
-          surface: Color(0xFFFDFCF8), // Warm White
-          error: Color(0xFFB85C5C), // Muted Red
-        ),
-      ),
+      theme: AppTheme.lightTheme,
       routerConfig: _router,
     );
   }
 }
 
-/// Placeholder router — full routing wired in Sprint 3 (Presentation Layer).
 final _router = GoRouter(
   initialLocation: '/',
   routes: [
+    GoRoute(path: '/', builder: (context, state) => const SplashPage()),
     GoRoute(
-      path: '/',
-      builder: (context, state) => const _SplashPlaceholder(),
+      path: '/onboarding',
+      builder: (context, state) => BlocProvider(
+        create: (context) => getIt<OnboardingBloc>(),
+        child: const OnboardingPage(),
+      ),
+    ),
+    ShellRoute(
+      builder: (context, state, child) => NavigationScaffold(child: child),
+      routes: [
+        GoRoute(
+          path: '/dashboard',
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: BlocProvider(
+              create: (context) => getIt<DashboardBloc>()..add(LoadDashboard()),
+              child: const DashboardPage(),
+            ),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(
+                    opacity: CurveTween(
+                      curve: Curves.easeInOut,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 300),
+          ),
+        ),
+        GoRoute(
+          path: '/qaza',
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: BlocProvider(
+              create: (context) => getIt<QazaBloc>()..add(LoadQazaQueue()),
+              child: const QazaPage(),
+            ),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(
+                    opacity: CurveTween(
+                      curve: Curves.easeInOut,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 300),
+          ),
+        ),
+        GoRoute(
+          path: '/settings',
+          pageBuilder: (context, state) => CustomTransitionPage<void>(
+            key: state.pageKey,
+            child: BlocProvider(
+              create: (context) => getIt<SettingsBloc>()..add(LoadSettings()),
+              child: const SettingsPage(),
+            ),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  return FadeTransition(
+                    opacity: CurveTween(
+                      curve: Curves.easeInOut,
+                    ).animate(animation),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 300),
+          ),
+        ),
+      ],
     ),
   ],
 );
-
-/// Temporary splash screen until the onboarding / dashboard screens are built.
-class _SplashPlaceholder extends StatelessWidget {
-  const _SplashPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFDFCF8),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              'نور',
-              style: Theme.of(context).textTheme.displayLarge?.copyWith(
-                    color: const Color(0xFF2D5A4A),
-                    fontSize: 64,
-                  ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              'Nūr',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: const Color(0xFF2D5A4A),
-                    letterSpacing: 4,
-                  ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}

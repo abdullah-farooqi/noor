@@ -2,7 +2,8 @@ import 'package:noor/features/qaza/domain/entities/qaza_item.dart';
 
 /// Domain entity representing the daily prayer and Qaza recovery plan.
 class DailyPlan {
-  final String? currentPrayer; // Display name of the current active prayer window
+  final String?
+  currentPrayer; // Display name of the current active prayer window
   final List<QazaItem> qazaItems; // Assigned Qaza items for today
   final int totalItems; // currentPrayer (1) + qazaItems.length
   final int completedItems; // How many have been logged so far today
