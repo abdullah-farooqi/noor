@@ -8,6 +8,8 @@ import 'package:noor/features/settings/domain/repositories/settings_repository.d
 
 @lazySingleton
 class AppMaintenanceService {
+  static const Duration watchdogWindow = Duration(hours: 2);
+
   final PrayerRepository _prayerRepository;
   final SettingsRepository _settingsRepository;
   final NotificationSchedulerService _notificationScheduler;
@@ -20,32 +22,77 @@ class AppMaintenanceService {
 
   Future<Either<Failure, SettingsEntity>> runAppOpenMaintenance() async {
     final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete) return Right(settings);
 
-    return await settingsResult.fold((failure) async => Left(failure), (
-      settings,
-    ) async {
-      if (!settings.onboardingComplete) {
-        return Right(settings);
+      final setupResult = await runDailySetupMaintenance();
+      if (setupResult.isLeft()) return setupResult;
+
+      final autoMark = await runAutoMarkMaintenance();
+      if (autoMark.isLeft()) return autoMark;
+
+      final heartbeat = await runHeartbeatMaintenance();
+      if (heartbeat.isLeft()) return heartbeat;
+
+      return Right(heartbeat.getOrElse((_) => settings));
+    });
+  }
+
+  Future<Either<Failure, SettingsEntity>> runDailySetupMaintenance() async {
+    final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete) return Right(settings);
+
+      final ensureResult = await _prayerRepository.ensureTodaysPrayersExist();
+      if (ensureResult.isLeft()) {
+        return ensureResult.map((_) => settings);
       }
+
+      final assignResult = await _prayerRepository.assignQazaToToday(
+        settings.dailyQazaGoal,
+      );
+      if (assignResult.isLeft()) {
+        return assignResult.map((_) => settings);
+      }
+
+      return Right(settings);
+    });
+  }
+
+  Future<Either<Failure, SettingsEntity>> runAutoMarkMaintenance() async {
+    final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete) return Right(settings);
 
       final now = DateTime.now();
-      for (var daysAgo = 2; daysAgo <= 7; daysAgo++) {
-        final markResult = await _prayerRepository.autoMarkMissed(
-          now.subtract(Duration(days: daysAgo)),
-        );
-        if (markResult.isLeft()) return markResult.map((_) => settings);
+      final results = await Future.wait(
+        List.generate(
+          6,
+          (i) => _prayerRepository.autoMarkMissed(
+            now.subtract(Duration(days: i + 2)),
+          ),
+        ),
+      );
+      for (final markResult in results) {
+        if (markResult.isLeft()) {
+          return markResult.map((_) => settings);
+        }
       }
+      return Right(settings);
+    });
+  }
 
-      if (!settings.notificationsEnabled) {
+  Future<Either<Failure, SettingsEntity>> runHeartbeatMaintenance() async {
+    final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete || !settings.notificationsEnabled) {
         return Right(settings);
       }
 
       final notificationResult = await _notificationScheduler
           .configureNotifications(settings, requestPermission: false);
 
-      return await notificationResult.fold((failure) async => Left(failure), (
-        updatedSettings,
-      ) async {
+      return notificationResult.fold(Left.new, (updatedSettings) async {
         if (_settingsChanged(settings, updatedSettings)) {
           final saveResult = await _settingsRepository.saveSettings(
             updatedSettings,
@@ -54,6 +101,52 @@ class AppMaintenanceService {
         }
         return Right(updatedSettings);
       });
+    });
+  }
+
+  Future<Either<Failure, SettingsEntity>> runWatchdogMaintenance() async {
+    final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete || !settings.notificationsEnabled) {
+        return Right(settings);
+      }
+
+      final hasUpcoming = await _notificationScheduler
+          .hasUpcomingNotificationsWithin(watchdogWindow);
+      if (hasUpcoming) return Right(settings);
+
+      final scheduleResult = await _notificationScheduler.scheduleAllReminders(
+        settings,
+      );
+      return scheduleResult.fold(
+        Left.new,
+        (_) => Right(settings),
+      );
+    });
+  }
+
+  Future<Either<Failure, SettingsEntity>> runDailyPlanMaintenance() async {
+    final settingsResult = await _settingsRepository.getSettings();
+    return settingsResult.fold(Left.new, (settings) async {
+      if (!settings.onboardingComplete) return Right(settings);
+
+      final assignResult = await _prayerRepository.assignQazaToToday(
+        settings.dailyQazaGoal,
+      );
+      if (assignResult.isLeft()) {
+        return assignResult.map((_) => settings);
+      }
+
+      if (settings.notificationsEnabled) {
+        final scheduleResult = await _notificationScheduler.scheduleQazaReminders(
+          settings,
+        );
+        if (scheduleResult.isLeft()) {
+          return scheduleResult.map((_) => settings);
+        }
+      }
+
+      return Right(settings);
     });
   }
 

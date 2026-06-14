@@ -2,22 +2,27 @@ import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
-import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
-import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
+import 'package:noor/core/services/adhan_alarm_scheduler.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
+import 'package:noor/features/notifications/domain/services/qaza_reminder_scheduler.dart';
+import 'package:noor/features/notifications/domain/services/system_reminder_scheduler.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 
 @lazySingleton
 class NotificationSchedulerService {
-  static const int scheduleAheadDays = 6;
-  static const Duration prayerReminderLead = Duration(minutes: 10);
-
   final NotificationRepository _notificationRepository;
-  final PrayerTimesRepository _prayerTimesRepository;
+  final AdhanReminderScheduler _adhanReminderScheduler;
+  final QazaReminderScheduler _qazaReminderScheduler;
+  final SystemReminderScheduler _systemReminderScheduler;
+  final AdhanAlarmScheduler _adhanAlarmScheduler;
 
   NotificationSchedulerService(
     this._notificationRepository,
-    this._prayerTimesRepository,
+    this._adhanReminderScheduler,
+    this._qazaReminderScheduler,
+    this._systemReminderScheduler,
+    this._adhanAlarmScheduler,
   );
 
   Future<Either<Failure, SettingsEntity>> configureNotifications(
@@ -26,7 +31,12 @@ class NotificationSchedulerService {
   }) async {
     if (!settings.notificationsEnabled) {
       final cancelResult = await _notificationRepository.cancelAllReminders();
-      return cancelResult.fold(Left.new, (_) => Right(settings));
+      return await cancelResult.fold(Left.new, (_) async {
+        for (final prayer in kDailyPrayers) {
+          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
+        }
+        return Right(settings);
+      });
     }
 
     final permissionResult = requestPermission
@@ -38,6 +48,9 @@ class NotificationSchedulerService {
     ) async {
       if (!notificationsAllowed) {
         await _notificationRepository.cancelAllReminders();
+        for (final prayer in kDailyPrayers) {
+          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
+        }
         return Right(settings.copyWith(notificationsEnabled: false));
       }
 
@@ -48,95 +61,84 @@ class NotificationSchedulerService {
       return await exactResult.fold((failure) async => Left(failure), (
         exactAllowed,
       ) async {
+        final adhanExactAllowed = await _adhanAlarmScheduler
+            .ensureExactAlarmPermission();
+
         final updated = settings.copyWith(
           notificationsEnabled: true,
-          exactAlarmPermitted: exactAllowed,
+          exactAlarmPermitted: exactAllowed && adhanExactAllowed,
         );
-        final scheduleResult = await schedulePrayerReminders(updated);
+        final scheduleResult = await scheduleAllReminders(updated);
         return scheduleResult.fold(Left.new, (_) => Right(updated));
       });
     });
   }
 
-  Future<Either<Failure, void>> schedulePrayerReminders(
+  Future<Either<Failure, void>> scheduleAllReminders(
     SettingsEntity settings,
   ) async {
     if (!settings.notificationsEnabled) {
-      return _notificationRepository.cancelAllReminders();
+      final cancelResult = await _notificationRepository.cancelAllReminders();
+      return await cancelResult.fold(Left.new, (_) async {
+        for (final prayer in kDailyPrayers) {
+          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
+        }
+        return const Right(null);
+      });
     }
 
     final cancelResult = await _notificationRepository.cancelAllReminders();
     if (cancelResult.isLeft()) return cancelResult;
 
-    final now = DateTime.now();
-    for (var dayOffset = 0; dayOffset < scheduleAheadDays; dayOffset++) {
-      final date = now.add(Duration(days: dayOffset));
-      final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(
-        date,
-      );
-      final failure = await timesResult.fold<Future<Failure?>>(
-        (failure) async => failure,
-        (times) async {
-          final scheduleResult = await _scheduleDay(times, settings);
-          return scheduleResult.fold((failure) => failure, (_) => null);
-        },
-      );
-      if (failure != null) return Left(failure);
-    }
+    final prayerResult = await schedulePrayerReminders(
+      settings,
+      cancelExisting: false,
+    );
+    if (prayerResult.isLeft()) return prayerResult;
 
-    return const Right(null);
+    final qazaResult = await scheduleQazaReminders(settings);
+    if (qazaResult.isLeft()) return qazaResult;
+
+    final eveningResult = await scheduleEveningSummaries(settings);
+    if (eveningResult.isLeft()) return eveningResult;
+
+    return scheduleWeeklyReset(settings);
   }
 
-  Future<Either<Failure, void>> _scheduleDay(
-    PrayerTimesEntity times,
+  Future<Either<Failure, void>> schedulePrayerReminders(
+    SettingsEntity settings, {
+    bool cancelExisting = true,
+  }) {
+    return _adhanReminderScheduler.schedulePrayerReminders(
+      settings,
+      cancelExisting: cancelExisting,
+    );
+  }
+
+  Future<Either<Failure, void>> scheduleQazaReminders(
     SettingsEntity settings,
-  ) async {
-    final reminders = <({PrayerName prayer, DateTime time, String body})>[
-      (
-        prayer: PrayerName.fajr,
-        time: times.fajr,
-        body: "Fajr is coming. Even 2 rak'ahs is a win. You've got this.",
-      ),
-      (
-        prayer: PrayerName.dhuhr,
-        time: times.dhuhr,
-        body: 'Dhuhr in 10 min. Step away for a moment. Breathe. Pray.',
-      ),
-      (
-        prayer: PrayerName.asr,
-        time: times.asr,
-        body: "Asr soon. One prayer. That's enough for today.",
-      ),
-      (
-        prayer: PrayerName.maghrib,
-        time: times.maghrib,
-        body: "Maghrib is in 10 min. Can you pray 2 rak'ahs? You've got this.",
-      ),
-      (
-        prayer: PrayerName.isha,
-        time: times.isha,
-        body: 'Isha time. End your day with peace. Start small.',
-      ),
-    ];
-
-    for (final reminder in reminders) {
-      final scheduledTime = reminder.time.subtract(prayerReminderLead);
-      if (scheduledTime.isBefore(DateTime.now())) continue;
-
-      final result = await _notificationRepository.schedulePrayerReminder(
-        id: _notificationId(times.date, reminder.prayer),
-        prayerName: reminder.prayer.displayName,
-        scheduledTime: scheduledTime,
-        body: reminder.body,
-        exact: settings.exactAlarmPermitted,
-      );
-      if (result.isLeft()) return result;
-    }
-
-    return const Right(null);
+  ) {
+    return _qazaReminderScheduler.scheduleQazaReminders(settings);
   }
 
-  int _notificationId(int epochDay, PrayerName prayer) {
-    return epochDay * 10 + prayer.notificationIdOffset;
+  Future<Either<Failure, void>> scheduleEveningSummaries(
+    SettingsEntity settings,
+  ) {
+    return _systemReminderScheduler.scheduleEveningSummaries(settings);
+  }
+
+  Future<Either<Failure, void>> scheduleWeeklyReset(
+    SettingsEntity settings,
+  ) {
+    return _systemReminderScheduler.scheduleWeeklyReset(settings);
+  }
+
+  Future<bool> hasUpcomingNotificationsWithin(Duration window) async {
+    final result = await _notificationRepository
+        .getNextScheduledNotificationTime();
+    return result.fold((_) => false, (next) {
+      if (next == null) return false;
+      return next.isBefore(DateTime.now().add(window));
+    });
   }
 }

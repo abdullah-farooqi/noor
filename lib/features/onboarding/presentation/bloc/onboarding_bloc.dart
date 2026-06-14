@@ -1,69 +1,98 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/features/background/domain/services/background_task_service.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/qaza/domain/repositories/qaza_repository.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 import 'package:noor/features/settings/domain/repositories/settings_repository.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
+import 'package:noor/features/auth/data/datasources/firebase_auth_datasource.dart';
 
 enum OnboardingAwayDuration {
   skip,
-  fewWeeks, // ~15 items (3 full days)
-  fewMonths, // ~60 items (12 full days)
-  yearOrMore, // ~100 items (20 full days)
+  fewWeeks,
+  fewMonths,
+  yearOrMore,
 }
 
 enum OnboardingStatus { initial, loading, success, failure }
 
 class OnboardingState {
-  final String name;
+  final String displayName;
   final String city;
   final String country;
   final int calculationMethod;
   final String madhab;
+  final bool graceModeEnabled;
+  final bool hasExistingQaza;
   final int dailyQazaGoal;
+  final bool enableAdhanAlerts;
+  final bool enableQazaReminders;
   final bool notificationsEnabled;
+  
   final OnboardingAwayDuration awayDuration;
+  final PrayerName? startingPrayer;
   final int currentPageIndex;
   final OnboardingStatus status;
   final String? errorMessage;
 
   const OnboardingState({
-    this.name = '',
+    this.displayName = '',
     this.city = '',
     this.country = '',
-    this.calculationMethod = 1, // Karachi default
+    this.calculationMethod = 1,
     this.madhab = 'HANAFI',
+    this.graceModeEnabled = true,
+    this.hasExistingQaza = false,
     this.dailyQazaGoal = 1,
+    this.enableAdhanAlerts = true,
+    this.enableQazaReminders = true,
     this.notificationsEnabled = true,
     this.awayDuration = OnboardingAwayDuration.skip,
+    this.startingPrayer,
     this.currentPageIndex = 0,
     this.status = OnboardingStatus.initial,
     this.errorMessage,
   });
 
   OnboardingState copyWith({
-    String? name,
+    String? displayName,
     String? city,
     String? country,
     int? calculationMethod,
     String? madhab,
+    bool? graceModeEnabled,
+    bool? hasExistingQaza,
     int? dailyQazaGoal,
+    bool? enableAdhanAlerts,
+    bool? enableQazaReminders,
     bool? notificationsEnabled,
     OnboardingAwayDuration? awayDuration,
+    PrayerName? startingPrayer,
+    bool clearStartingPrayer = false,
     int? currentPageIndex,
     OnboardingStatus? status,
     String? errorMessage,
   }) {
     return OnboardingState(
-      name: name ?? this.name,
+      displayName: displayName ?? this.displayName,
       city: city ?? this.city,
       country: country ?? this.country,
       calculationMethod: calculationMethod ?? this.calculationMethod,
       madhab: madhab ?? this.madhab,
+      graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
+      hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
       dailyQazaGoal: dailyQazaGoal ?? this.dailyQazaGoal,
+      enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
+      enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       awayDuration: awayDuration ?? this.awayDuration,
+      startingPrayer: clearStartingPrayer
+          ? null
+          : (startingPrayer ?? this.startingPrayer),
       currentPageIndex: currentPageIndex ?? this.currentPageIndex,
       status: status ?? this.status,
       errorMessage: errorMessage ?? this.errorMessage,
@@ -74,40 +103,52 @@ class OnboardingState {
 abstract class OnboardingEvent {}
 
 class OnboardingNextPage extends OnboardingEvent {}
+class OnboardingPreviousPage extends OnboardingEvent {}
 
-class OnboardingPrevPage extends OnboardingEvent {}
+class OnboardingUpdateQ1Name extends OnboardingEvent {
+  final String displayName;
+  OnboardingUpdateQ1Name(this.displayName);
+}
 
-class OnboardingUpdateProfile extends OnboardingEvent {
-  final String name;
+class OnboardingUpdateQ2Location extends OnboardingEvent {
   final String city;
   final String country;
-
-  OnboardingUpdateProfile({
-    required this.name,
+  final int calculationMethod;
+  OnboardingUpdateQ2Location({
     required this.city,
     required this.country,
-  });
-}
-
-class OnboardingUpdatePreferences extends OnboardingEvent {
-  final String madhab;
-  final int calculationMethod;
-  final int dailyQazaGoal;
-
-  OnboardingUpdatePreferences({
-    required this.madhab,
     required this.calculationMethod,
-    required this.dailyQazaGoal,
   });
 }
 
-class OnboardingUpdateNotificationSettings extends OnboardingEvent {
-  final bool notificationsEnabled;
-  final OnboardingAwayDuration awayDuration;
+class OnboardingUpdateQ3PrayerStyle extends OnboardingEvent {
+  final String madhab;
+  final bool graceModeEnabled;
+  OnboardingUpdateQ3PrayerStyle({
+    required this.madhab,
+    required this.graceModeEnabled,
+  });
+}
 
-  OnboardingUpdateNotificationSettings({
-    required this.notificationsEnabled,
+class OnboardingUpdateQ4QazaGoal extends OnboardingEvent {
+  final bool hasExistingQaza;
+  final int dailyQazaGoal;
+  final OnboardingAwayDuration awayDuration;
+  OnboardingUpdateQ4QazaGoal({
+    required this.hasExistingQaza,
+    required this.dailyQazaGoal,
     required this.awayDuration,
+  });
+}
+
+class OnboardingUpdateQ5Notifications extends OnboardingEvent {
+  final bool enableAdhanAlerts;
+  final bool enableQazaReminders;
+  final bool notificationsEnabled;
+  OnboardingUpdateQ5Notifications({
+    required this.enableAdhanAlerts,
+    required this.enableQazaReminders,
+    required this.notificationsEnabled,
   });
 }
 
@@ -117,147 +158,231 @@ class OnboardingSubmit extends OnboardingEvent {}
 class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
   final SettingsRepository _settingsRepository;
   final QazaRepository _qazaRepository;
+  final PrayerRepository _prayerRepository;
+  final PrayerTimesRepository _prayerTimesRepository;
   final NotificationSchedulerService _notificationScheduler;
+  final BackgroundTaskService _backgroundTaskService;
+  final FirebaseAuthDatasource _authDatasource;
+
+  bool _submitInProgress = false;
 
   OnboardingBloc(
     this._settingsRepository,
     this._qazaRepository,
+    this._prayerRepository,
+    this._prayerTimesRepository,
     this._notificationScheduler,
+    this._backgroundTaskService,
+    this._authDatasource,
   ) : super(const OnboardingState()) {
     on<OnboardingNextPage>((event, emit) {
       emit(state.copyWith(currentPageIndex: state.currentPageIndex + 1));
     });
 
-    on<OnboardingPrevPage>((event, emit) {
+    on<OnboardingPreviousPage>((event, emit) {
       if (state.currentPageIndex > 0) {
         emit(state.copyWith(currentPageIndex: state.currentPageIndex - 1));
       }
     });
 
-    on<OnboardingUpdateProfile>((event, emit) {
-      emit(
-        state.copyWith(
-          name: event.name,
-          city: event.city,
-          country: event.country,
-        ),
-      );
+    on<OnboardingUpdateQ1Name>((event, emit) {
+      emit(state.copyWith(displayName: event.displayName));
     });
 
-    on<OnboardingUpdatePreferences>((event, emit) {
-      emit(
-        state.copyWith(
-          madhab: event.madhab,
-          calculationMethod: event.calculationMethod,
-          dailyQazaGoal: event.dailyQazaGoal,
-        ),
-      );
+    on<OnboardingUpdateQ2Location>((event, emit) {
+      emit(state.copyWith(
+        city: event.city,
+        country: event.country,
+        calculationMethod: event.calculationMethod,
+      ));
     });
 
-    on<OnboardingUpdateNotificationSettings>((event, emit) {
-      emit(
-        state.copyWith(
-          notificationsEnabled: event.notificationsEnabled,
-          awayDuration: event.awayDuration,
-        ),
-      );
+    on<OnboardingUpdateQ3PrayerStyle>((event, emit) {
+      emit(state.copyWith(
+        madhab: event.madhab,
+        graceModeEnabled: event.graceModeEnabled,
+      ));
+    });
+
+    on<OnboardingUpdateQ4QazaGoal>((event, emit) {
+      emit(state.copyWith(
+        hasExistingQaza: event.hasExistingQaza,
+        dailyQazaGoal: event.dailyQazaGoal,
+        awayDuration: event.awayDuration,
+      ));
+    });
+
+    on<OnboardingUpdateQ5Notifications>((event, emit) {
+      emit(state.copyWith(
+        enableAdhanAlerts: event.enableAdhanAlerts,
+        enableQazaReminders: event.enableQazaReminders,
+        notificationsEnabled: event.notificationsEnabled,
+      ));
     });
 
     on<OnboardingSubmit>((event, emit) async {
-      emit(state.copyWith(status: OnboardingStatus.loading));
+      if (_submitInProgress || state.status == OnboardingStatus.loading) {
+        return;
+      }
+      _submitInProgress = true;
 
-      // 1. Save preferences
-      var settings = SettingsEntity(
-        name: state.name.trim().isEmpty ? null : state.name.trim(),
-        city: state.city.trim(),
-        country: state.country.trim().isEmpty ? null : state.country.trim(),
-        calculationMethod: state.calculationMethod,
-        madhab: state.madhab,
-        dailyQazaGoal: state.dailyQazaGoal,
-        notificationsEnabled: state.notificationsEnabled,
-        onboardingComplete: true,
-      );
+      try {
+        emit(state.copyWith(status: OnboardingStatus.loading));
 
-      if (settings.notificationsEnabled) {
-        final notificationResult = await _notificationScheduler
-            .configureNotifications(settings, requestPermission: true);
-        final failed = notificationResult.fold(
-          (failure) {
+        final fbUser = _authDatasource.currentUser;
+
+        var settings = SettingsEntity(
+          name: state.displayName.trim().isEmpty
+              ? null
+              : state.displayName.trim(),
+          city: state.city.trim(),
+          country: state.country.trim().isEmpty ? null : state.country.trim(),
+          calculationMethod: state.calculationMethod,
+          madhab: state.madhab,
+          dailyQazaGoal: state.dailyQazaGoal,
+          notificationsEnabled: state.notificationsEnabled,
+          onboardingComplete: false,
+          displayName: state.displayName.trim().isEmpty
+              ? null
+              : state.displayName.trim(),
+          firebaseUid: fbUser?.uid,
+          email: fbUser?.email,
+          isGuest: fbUser == null,
+          hasExistingQaza: state.hasExistingQaza,
+          enableAdhanAlerts: state.enableAdhanAlerts,
+          enableQazaReminders: state.enableQazaReminders,
+          graceModeEnabled: state.graceModeEnabled,
+          createdAt: DateTime.now(),
+        );
+
+        final saveDraftResult = await _settingsRepository.saveSettings(settings);
+        if (saveDraftResult.isLeft()) {
+          emit(
+            state.copyWith(
+              status: OnboardingStatus.failure,
+              errorMessage:
+                  'Failed to save settings: ${saveDraftResult.getLeft().toNullable()}',
+            ),
+          );
+          return;
+        }
+
+        final daysToSeed = _daysToSeedForAwayDuration(state.awayDuration);
+        if (daysToSeed > 0) {
+          final now = DateTime.now();
+          final todayEpoch = now.toLocal().millisecondsSinceEpoch ~/ 86400000;
+          final seedItems = <({PrayerName prayerName, int missedDate})>[];
+
+          for (var dayOffset = daysToSeed; dayOffset >= 1; dayOffset--) {
+            final targetDay = todayEpoch - dayOffset;
+            for (final prayer in kDailyPrayers) {
+              seedItems.add((prayerName: prayer, missedDate: targetDay));
+            }
+          }
+
+          final seedResult = await _qazaRepository.addQazaItemsBatch(seedItems);
+          final seedFailure = seedResult.fold((failure) => failure, (_) => null);
+          if (seedFailure != null) {
+            emit(
+              state.copyWith(
+                status: OnboardingStatus.failure,
+                errorMessage: 'Failed to seed Qaza history: $seedFailure',
+              ),
+            );
+            return;
+          }
+        }
+
+        if (state.startingPrayer != null) {
+          final logResult = await _prayerRepository.logPrayer(
+            prayerName: state.startingPrayer!,
+            status: PrayerStatus.prayedOnTime,
+            method: LogMethod.manual,
+          );
+          if (logResult.isLeft()) {
             emit(
               state.copyWith(
                 status: OnboardingStatus.failure,
                 errorMessage:
-                    'Failed to configure notifications: ${failure.toString()}',
+                    'Failed to log starting prayer: ${logResult.getLeft().toNullable()}',
               ),
             );
-            return true;
-          },
-          (updatedSettings) {
-            settings = updatedSettings;
-            return false;
-          },
+            return;
+          }
+        }
+
+        final assignResult = await _prayerRepository.assignQazaToToday(
+          settings.dailyQazaGoal,
         );
-        if (failed) return;
-      }
-
-      final saveResult = await _settingsRepository.saveSettings(settings);
-
-      await saveResult.fold(
-        (failure) async {
+        if (assignResult.isLeft()) {
           emit(
             state.copyWith(
               status: OnboardingStatus.failure,
-              errorMessage: 'Failed to save settings: ${failure.toString()}',
+              errorMessage:
+                  'Failed to assign daily qaza: ${assignResult.getLeft().toNullable()}',
             ),
           );
-        },
-        (_) async {
-          // 2. Seed Qaza items if requested
-          int daysToSeed = 0;
-          switch (state.awayDuration) {
-            case OnboardingAwayDuration.skip:
-              daysToSeed = 0;
-              break;
-            case OnboardingAwayDuration.fewWeeks:
-              daysToSeed = 3;
-              break;
-            case OnboardingAwayDuration.fewMonths:
-              daysToSeed = 12;
-              break;
-            case OnboardingAwayDuration.yearOrMore:
-              daysToSeed = 20;
-              break;
-          }
+          return;
+        }
 
-          if (daysToSeed > 0) {
-            final now = DateTime.now();
-            final todayEpoch = now.toLocal().millisecondsSinceEpoch ~/ 86400000;
-
-            // Seed full days of missed prayers spread backwards in time
-            // To ensure oldest-first FIFO order matches chronological dates
-            for (int dayOffset = daysToSeed; dayOffset >= 1; dayOffset--) {
-              final targetDay = todayEpoch - dayOffset;
-              for (final prayer in kDailyPrayers) {
-                await _qazaRepository.addQazaItem(prayer, targetDay);
-              }
-            }
-          }
-
-          // 3. Mark onboarding complete in DB
-          final onboardingResult = await _settingsRepository
-              .setOnboardingComplete(true);
-          onboardingResult.fold(
-            (failure) => emit(
-              state.copyWith(
-                status: OnboardingStatus.failure,
-                errorMessage:
-                    'Failed to complete onboarding: ${failure.toString()}',
-              ),
+        final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(
+          DateTime.now(),
+        );
+        final timesFailure = await timesResult.fold<Future<String?>>(
+          (failure) async => failure.toString(),
+          (times) async {
+            await _backgroundTaskService.scheduleDailyPlanAtFajr(times.fajr);
+            return null;
+          },
+        );
+        if (timesFailure != null) {
+          emit(
+            state.copyWith(
+              status: OnboardingStatus.failure,
+              errorMessage: 'Failed to load prayer times: $timesFailure',
             ),
-            (_) => emit(state.copyWith(status: OnboardingStatus.success)),
           );
-        },
-      );
+          return;
+        }
+
+        if (settings.notificationsEnabled) {
+          final notificationResult = await _notificationScheduler
+              .configureNotifications(settings, requestPermission: true);
+          settings = notificationResult.fold(
+            (_) => settings.copyWith(notificationsEnabled: false),
+            (updatedSettings) => updatedSettings,
+          );
+        }
+
+        final finalizeResult = await _settingsRepository.saveSettings(
+          settings.copyWith(onboardingComplete: true),
+        );
+        finalizeResult.fold(
+          (failure) => emit(
+            state.copyWith(
+              status: OnboardingStatus.failure,
+              errorMessage:
+                  'Failed to complete onboarding: ${failure.toString()}',
+            ),
+          ),
+          (_) => emit(state.copyWith(status: OnboardingStatus.success)),
+        );
+      } finally {
+        _submitInProgress = false;
+      }
     });
+  }
+
+  int _daysToSeedForAwayDuration(OnboardingAwayDuration awayDuration) {
+    switch (awayDuration) {
+      case OnboardingAwayDuration.skip:
+        return 0;
+      case OnboardingAwayDuration.fewWeeks:
+        return 3;
+      case OnboardingAwayDuration.fewMonths:
+        return 12;
+      case OnboardingAwayDuration.yearOrMore:
+        return 20;
+    }
   }
 }
