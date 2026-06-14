@@ -32,6 +32,7 @@ class OnboardingState {
   final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final bool notificationsEnabled;
+  final bool prayerGateEnabled;
   
   final OnboardingAwayDuration awayDuration;
   final PrayerName? startingPrayer;
@@ -51,6 +52,7 @@ class OnboardingState {
     this.enableAdhanAlerts = true,
     this.enableQazaReminders = true,
     this.notificationsEnabled = true,
+    this.prayerGateEnabled = false,
     this.awayDuration = OnboardingAwayDuration.skip,
     this.startingPrayer,
     this.currentPageIndex = 0,
@@ -70,6 +72,7 @@ class OnboardingState {
     bool? enableAdhanAlerts,
     bool? enableQazaReminders,
     bool? notificationsEnabled,
+    bool? prayerGateEnabled,
     OnboardingAwayDuration? awayDuration,
     PrayerName? startingPrayer,
     bool clearStartingPrayer = false,
@@ -89,6 +92,7 @@ class OnboardingState {
       enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
       enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
       awayDuration: awayDuration ?? this.awayDuration,
       startingPrayer: clearStartingPrayer
           ? null
@@ -145,10 +149,12 @@ class OnboardingUpdateQ5Notifications extends OnboardingEvent {
   final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final bool notificationsEnabled;
+  final bool prayerGateEnabled;
   OnboardingUpdateQ5Notifications({
     required this.enableAdhanAlerts,
     required this.enableQazaReminders,
     required this.notificationsEnabled,
+    required this.prayerGateEnabled,
   });
 }
 
@@ -217,6 +223,7 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
         enableAdhanAlerts: event.enableAdhanAlerts,
         enableQazaReminders: event.enableQazaReminders,
         notificationsEnabled: event.notificationsEnabled,
+        prayerGateEnabled: event.prayerGateEnabled,
       ));
     });
 
@@ -251,6 +258,7 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           hasExistingQaza: state.hasExistingQaza,
           enableAdhanAlerts: state.enableAdhanAlerts,
           enableQazaReminders: state.enableQazaReminders,
+          prayerGateEnabled: state.prayerGateEnabled,
           graceModeEnabled: state.graceModeEnabled,
           createdAt: DateTime.now(),
         );

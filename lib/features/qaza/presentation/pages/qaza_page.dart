@@ -5,8 +5,10 @@ import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/theme/animation_extensions.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/core/theme/haptics_helper.dart';
+
 import 'package:noor/features/qaza/domain/entities/qaza_item.dart';
 import 'package:noor/features/qaza/presentation/bloc/qaza_bloc.dart';
+import 'package:noor/features/qaza/presentation/widgets/qaza_calendar_view.dart';
 
 class QazaPage extends StatefulWidget {
   const QazaPage({super.key});
@@ -53,21 +55,18 @@ class _QazaPageState extends State<QazaPage> {
       ),
       builder: (sheetCtx) {
         return SafeArea(
-          // Padding adjusts for the soft keyboard if it ever appears,
-          // and replaces the fixed EdgeInsets.all so bottom inset is respected.
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-              AppSpacing.standard,
-              AppSpacing.standard,
-              AppSpacing.standard,
-              // Extra bottom padding so the sheet doesn't sit flush against
-              // the nav bar on gesture-navigation devices.
-              AppSpacing.standard + MediaQuery.of(sheetCtx).viewInsets.bottom,
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.standard,
+                AppSpacing.standard,
+                AppSpacing.standard,
+                AppSpacing.standard + MediaQuery.of(sheetCtx).viewInsets.bottom,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
                 Text(
                   'Record Missed Prayer',
                   style: Theme.of(sheetCtx).textTheme.titleLarge?.copyWith(
@@ -110,7 +109,8 @@ class _QazaPageState extends State<QazaPage> {
               ],
             ),
           ),
-        );
+        ),
+      );
       },
     );
   }
@@ -132,6 +132,31 @@ class _QazaPageState extends State<QazaPage> {
         ),
         centerTitle: false,
         actions: [
+          BlocBuilder<QazaBloc, QazaState>(
+            builder: (context, state) {
+              return IconButton(
+                tooltip: state.viewMode == QazaViewMode.list
+                    ? 'Calendar view'
+                    : 'List view',
+                icon: Icon(
+                  state.viewMode == QazaViewMode.list
+                      ? Icons.calendar_month_outlined
+                      : Icons.view_list_outlined,
+                  color: AppColors.primary,
+                ),
+                onPressed: () {
+                  HapticsHelper.selectionClick();
+                  context.read<QazaBloc>().add(
+                        ChangeQazaViewMode(
+                          state.viewMode == QazaViewMode.list
+                              ? QazaViewMode.calendar
+                              : QazaViewMode.list,
+                        ),
+                      );
+                },
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(
               Icons.add_circle,
@@ -155,7 +180,9 @@ class _QazaPageState extends State<QazaPage> {
             );
           }
 
-          if (state.pendingItems.isEmpty && state.completedHistory.isEmpty) {
+          if (state.assignedToday.isEmpty &&
+              state.completedHistory.isEmpty &&
+              state.viewMode == QazaViewMode.list) {
             return RefreshIndicator(
               color: AppColors.primary,
               onRefresh: () async {
@@ -163,11 +190,11 @@ class _QazaPageState extends State<QazaPage> {
               },
               child: ListView(
                 children: [
-                  SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+                  SizedBox(height: MediaQuery.of(context).size.height * 0.15),
                   const Icon(
                     Icons.check_circle_outline,
-                    size: 80,
                     color: AppColors.primary,
+                    size: 72,
                   ),
                   const SizedBox(height: AppSpacing.standard),
                   Text(
@@ -180,10 +207,56 @@ class _QazaPageState extends State<QazaPage> {
                   ),
                   const SizedBox(height: AppSpacing.tight),
                   const Text(
-                    'You have no pending Qaza prayers in your ledger.',
+                    'Focus on today. Your recovery plan will appear here when assigned.',
                     style: TextStyle(color: AppColors.missedState),
                     textAlign: TextAlign.center,
                   ),
+                ],
+              ),
+            );
+          }
+
+          if (state.viewMode == QazaViewMode.calendar) {
+            return RefreshIndicator(
+              color: AppColors.primary,
+              onRefresh: () async {
+                context.read<QazaBloc>().add(LoadQazaQueue());
+              },
+              child: ListView(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.screenEdge,
+                  vertical: AppSpacing.standard,
+                ),
+                children: [
+                  QazaCalendarView(
+                    visibleMonth: state.visibleMonth,
+                    summaries: state.calendarSummaries,
+                    selectedEpochDay: state.selectedEpochDay,
+                    onMonthChanged: (month) {
+                      context.read<QazaBloc>().add(ChangeQazaCalendarMonth(month));
+                    },
+                    onDaySelected: (epochDay) {
+                      HapticsHelper.selectionClick();
+                      context.read<QazaBloc>().add(SelectQazaCalendarDay(epochDay));
+                    },
+                  ),
+                  if (state.selectedDayItems.isNotEmpty) ...[
+                    const SizedBox(height: AppSpacing.section),
+                    Text(
+                      'Missed on ${_formatEpochDay(state.selectedEpochDay!)}',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.bold,
+                          ),
+                    ),
+                    const SizedBox(height: AppSpacing.tight),
+                    ...state.selectedDayItems.map(
+                      (item) => Padding(
+                        padding: const EdgeInsets.only(bottom: AppSpacing.tight),
+                        child: _buildQueueItemCard(item),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             );
@@ -200,62 +273,17 @@ class _QazaPageState extends State<QazaPage> {
                 vertical: AppSpacing.standard,
               ),
               children: [
-                // Summary Card
-                Container(
-                  padding: const EdgeInsets.all(AppSpacing.standard),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'TOTAL PENDING',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontSize: 11,
-                                color: Colors.white70,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 1.5,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              '${state.pendingItems.length} Prayers',
-                              style: const TextStyle(
-                                fontFamily: 'Rubik',
-                                fontSize: 24,
-                                color: Colors.white,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(
-                        Icons.auto_awesome,
-                        color: AppColors.secondary,
-                        size: 36,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.standard),
+                if (state.assignedToday.isNotEmpty) ...[
 
-                if (state.pendingItems.isNotEmpty) ...[
                   Text(
-                    'Recovery Queue (FIFO)',
+                    "Today's Assigned Qaza",
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.tight),
-                  ...state.pendingItems.map((item) {
+                  ...state.assignedToday.map((item) {
                     final isVisible = !_completingItemIds.contains(item.id);
                     return GracefulCollapse(
                       visible: isVisible,
@@ -272,7 +300,7 @@ class _QazaPageState extends State<QazaPage> {
 
                 if (state.completedHistory.isNotEmpty) ...[
                   Text(
-                    'Completed History',
+                    'Recent Wins (7 days)',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -310,12 +338,12 @@ class _QazaPageState extends State<QazaPage> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: AppColors.error.withValues(alpha: 0.1),
+              color: AppColors.missedState.withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.bookmark_added_outlined,
-              color: AppColors.error,
+              color: AppColors.missedState,
               size: 20,
             ),
           ),
@@ -326,13 +354,17 @@ class _QazaPageState extends State<QazaPage> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      item.prayerName.displayName,
-                      style: const TextStyle(
-                        fontFamily: 'Rubik',
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.onSecondary,
+                    Flexible(
+                      child: Text(
+                        item.prayerName.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Rubik',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.onSecondary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -369,7 +401,7 @@ class _QazaPageState extends State<QazaPage> {
             onPressed: item.id != null
                 ? () => _markAsCompleted(item.id!)
                 : null,
-          ).withQazaCompletedFeedback(context),
+          ),
         ],
       ),
     );
@@ -403,13 +435,17 @@ class _QazaPageState extends State<QazaPage> {
               children: [
                 Row(
                   children: [
-                    Text(
-                      item.prayerName.displayName,
-                      style: const TextStyle(
-                        fontFamily: 'Rubik',
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.primary,
+                    Flexible(
+                      child: Text(
+                        item.prayerName.displayName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Rubik',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 8),

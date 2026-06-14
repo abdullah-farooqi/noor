@@ -11,13 +11,23 @@ import 'package:noor/features/auth/presentation/bloc/auth_event.dart';
 
 Future<void> main() async {
   final bootstrap = await bootstrapApp();
-  runApp(NurApp(router: bootstrap.router));
+  runApp(
+    NurApp(
+      router: bootstrap.router,
+      prayerGateBloc: bootstrap.prayerGateBloc,
+    ),
+  );
 }
 
 class NurApp extends StatefulWidget {
-  const NurApp({super.key, required this.router});
+  const NurApp({
+    super.key,
+    required this.router,
+    required this.prayerGateBloc,
+  });
 
   final GoRouter router;
+  final PrayerGateBloc prayerGateBloc;
 
   @override
   State<NurApp> createState() => _NurAppState();
@@ -40,6 +50,7 @@ class _NurAppState extends State<NurApp> {
         BlocProvider<AuthBloc>(
           create: (context) => getIt<AuthBloc>()..add(AuthStarted()),
         ),
+        BlocProvider<PrayerGateBloc>.value(value: widget.prayerGateBloc),
       ],
       child: MaterialApp.router(
         title: 'Nūr',

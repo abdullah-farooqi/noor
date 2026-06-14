@@ -12,14 +12,17 @@ import 'package:noor/core/services/adhan_alarm_ring_handler.dart';
 import 'package:noor/core/utils/timezone_helper.dart';
 import 'package:noor/features/background/domain/services/background_task_service.dart';
 import 'package:noor/features/notifications/domain/services/notification_action_handler.dart';
+import 'package:noor/features/prayer_gate/presentation/bloc/prayer_gate_bloc.dart';
 import 'package:noor/firebase_options.dart';
 
 class AppBootstrapResult {
   const AppBootstrapResult({
     required this.router,
+    required this.prayerGateBloc,
   });
 
   final GoRouter router;
+  final PrayerGateBloc prayerGateBloc;
 }
 
 Future<AppBootstrapResult> bootstrapApp() async {
@@ -29,10 +32,10 @@ Future<AppBootstrapResult> bootstrapApp() async {
   await initializeLocalTimeZone();
   configureDependencies();
 
-  // Eagerly open the database so migration errors surface before navigation.
   await getIt<AppDatabase>().customSelect('SELECT 1').get();
 
-  final router = createAppRouter();
+  final prayerGateBloc = getIt<PrayerGateBloc>()..add(PrayerGateStarted());
+  final router = createAppRouter(prayerGateBloc: prayerGateBloc);
   getIt<NotificationActionHandler>().onNavigate = router.go;
 
   await Alarm.init();
@@ -45,5 +48,8 @@ Future<AppBootstrapResult> bootstrapApp() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  return AppBootstrapResult(router: router);
+  return AppBootstrapResult(
+    router: router,
+    prayerGateBloc: prayerGateBloc,
+  );
 }

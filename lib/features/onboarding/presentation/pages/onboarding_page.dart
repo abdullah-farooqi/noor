@@ -38,6 +38,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   bool _enableAdhanAlerts = true;
   bool _enableQazaReminders = true;
   bool _notificationsEnabled = true;
+  bool _prayerGateEnabled = false;
   bool _requestedLocationPermission = false;
 
   int _currentHadithIndex = 0;
@@ -146,6 +147,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         enableAdhanAlerts: _enableAdhanAlerts,
         enableQazaReminders: _enableQazaReminders,
         notificationsEnabled: _notificationsEnabled,
+        prayerGateEnabled: _prayerGateEnabled,
       ));
 
       _nextPage(state);
@@ -857,6 +859,25 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 _enableQazaReminders = val;
                 _notificationsEnabled = _enableAdhanAlerts || _enableQazaReminders;
               });
+            },
+          ),
+
+          const Divider(color: AppColors.outline),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Prayer Gate',
+              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+            ),
+            subtitle: const Text(
+              'Show a gentle in-app reminder during open prayer windows.',
+              style: TextStyle(color: AppColors.missedState),
+            ),
+            value: _prayerGateEnabled,
+            activeColor: AppColors.primary,
+            onChanged: (val) {
+              HapticsHelper.selectionClick();
+              setState(() => _prayerGateEnabled = val);
             },
           ),
 

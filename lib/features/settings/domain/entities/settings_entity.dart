@@ -10,7 +10,25 @@ class SettingsEntity {
   final bool exactAlarmPermitted;
   final bool batteryWhitelistConfirmed;
   final bool onboardingComplete;
+  final bool locationManualOverride;
   final int? lastGraceModeResetDate; // Epoch day when weekly stats were reset
+
+  // --- New fields ---
+  final String? firebaseUid;
+  final String? email;
+  final String? displayName;
+  final bool isGuest;
+  final bool hasExistingQaza;
+  final bool enableAdhanAlerts;
+  final bool enableQazaReminders;
+  final DateTime? createdAt;
+  final bool graceModeEnabled;
+  final String? prayerTimesCacheSignature;
+  final bool prayerGateEnabled;
+  final bool systemOverlayEnabled;
+  final bool systemOverlayPermissionGranted;
+  final String? lastGraceBypassed;
+  final String blockedAppPackagesJson;
 
   const SettingsEntity({
     this.name,
@@ -24,7 +42,23 @@ class SettingsEntity {
     this.exactAlarmPermitted = false,
     this.batteryWhitelistConfirmed = false,
     this.onboardingComplete = false,
+    this.locationManualOverride = false,
     this.lastGraceModeResetDate,
+    this.firebaseUid,
+    this.email,
+    this.displayName,
+    this.isGuest = false,
+    this.hasExistingQaza = false,
+    this.enableAdhanAlerts = true,
+    this.enableQazaReminders = true,
+    this.createdAt,
+    this.graceModeEnabled = true,
+    this.prayerTimesCacheSignature,
+    this.prayerGateEnabled = false,
+    this.systemOverlayEnabled = false,
+    this.systemOverlayPermissionGranted = false,
+    this.lastGraceBypassed,
+    this.blockedAppPackagesJson = '[]',
   });
 
   SettingsEntity copyWith({
@@ -39,7 +73,23 @@ class SettingsEntity {
     bool? exactAlarmPermitted,
     bool? batteryWhitelistConfirmed,
     bool? onboardingComplete,
+    bool? locationManualOverride,
     int? lastGraceModeResetDate,
+    String? firebaseUid,
+    String? email,
+    String? displayName,
+    bool? isGuest,
+    bool? hasExistingQaza,
+    bool? enableAdhanAlerts,
+    bool? enableQazaReminders,
+    DateTime? createdAt,
+    bool? graceModeEnabled,
+    String? prayerTimesCacheSignature,
+    bool? prayerGateEnabled,
+    bool? systemOverlayEnabled,
+    bool? systemOverlayPermissionGranted,
+    String? lastGraceBypassed,
+    String? blockedAppPackagesJson,
   }) {
     return SettingsEntity(
       name: name ?? this.name,
@@ -54,12 +104,32 @@ class SettingsEntity {
       batteryWhitelistConfirmed:
           batteryWhitelistConfirmed ?? this.batteryWhitelistConfirmed,
       onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+      locationManualOverride:
+          locationManualOverride ?? this.locationManualOverride,
       lastGraceModeResetDate:
           lastGraceModeResetDate ?? this.lastGraceModeResetDate,
+      firebaseUid: firebaseUid ?? this.firebaseUid,
+      email: email ?? this.email,
+      displayName: displayName ?? this.displayName,
+      isGuest: isGuest ?? this.isGuest,
+      hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
+      enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
+      enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
+      createdAt: createdAt ?? this.createdAt,
+      graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
+      prayerTimesCacheSignature:
+          prayerTimesCacheSignature ?? this.prayerTimesCacheSignature,
+      prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
+      systemOverlayEnabled: systemOverlayEnabled ?? this.systemOverlayEnabled,
+      systemOverlayPermissionGranted: systemOverlayPermissionGranted ??
+          this.systemOverlayPermissionGranted,
+      lastGraceBypassed: lastGraceBypassed ?? this.lastGraceBypassed,
+      blockedAppPackagesJson:
+          blockedAppPackagesJson ?? this.blockedAppPackagesJson,
     );
   }
 
   factory SettingsEntity.empty() {
-    return const SettingsEntity(city: '');
+    return const SettingsEntity(city: '', dailyQazaGoal: 1);
   }
 }

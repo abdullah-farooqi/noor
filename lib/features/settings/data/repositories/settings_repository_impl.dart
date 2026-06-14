@@ -25,7 +25,23 @@ class SettingsRepositoryImpl implements SettingsRepository {
       exactAlarmPermitted: row.exactAlarmPermitted,
       batteryWhitelistConfirmed: row.batteryWhitelistConfirmed,
       onboardingComplete: row.onboardingComplete,
+      locationManualOverride: row.locationManualOverride,
       lastGraceModeResetDate: row.lastGraceModeResetDate,
+      firebaseUid: row.firebaseUid,
+      email: row.email,
+      displayName: row.displayName,
+      isGuest: row.isGuest,
+      hasExistingQaza: row.hasExistingQaza,
+      enableAdhanAlerts: row.enableAdhanAlerts,
+      enableQazaReminders: row.enableQazaReminders,
+      createdAt: row.createdAt,
+      graceModeEnabled: row.graceModeEnabled,
+      prayerTimesCacheSignature: row.prayerTimesCacheSignature,
+      prayerGateEnabled: row.prayerGateEnabled,
+      systemOverlayEnabled: row.systemOverlayEnabled,
+      systemOverlayPermissionGranted: row.systemOverlayPermissionGranted,
+      lastGraceBypassed: row.lastGraceBypassed,
+      blockedAppPackagesJson: row.blockedAppPackages,
     );
   }
 
@@ -60,8 +76,28 @@ class SettingsRepositoryImpl implements SettingsRepository {
         exactAlarmPermitted: Value(settings.exactAlarmPermitted),
         batteryWhitelistConfirmed: Value(settings.batteryWhitelistConfirmed),
         onboardingComplete: Value(settings.onboardingComplete),
+        locationManualOverride: Value(settings.locationManualOverride),
         lastGraceModeResetDate: Value(settings.lastGraceModeResetDate),
+        firebaseUid: Value(settings.firebaseUid),
+        email: Value(settings.email),
+        displayName: Value(settings.displayName),
+        isGuest: Value(settings.isGuest),
+        hasExistingQaza: Value(settings.hasExistingQaza),
+        enableAdhanAlerts: Value(settings.enableAdhanAlerts),
+        enableQazaReminders: Value(settings.enableQazaReminders),
+        createdAt: Value(settings.createdAt ?? DateTime.now()),
+        graceModeEnabled: Value(settings.graceModeEnabled),
+        prayerTimesCacheSignature: const Value(null),
+        prayerGateEnabled: Value(settings.prayerGateEnabled),
+        systemOverlayEnabled: Value(settings.systemOverlayEnabled),
+        systemOverlayPermissionGranted:
+            Value(settings.systemOverlayPermissionGranted),
+        lastGraceBypassed: Value(settings.lastGraceBypassed),
+        blockedAppPackages: Value(settings.blockedAppPackagesJson),
       );
+
+      // Clear cached prayer times so that they are re-fetched for the new settings/location
+      await _db.delete(_db.prayerTimes).go();
 
       await _db.into(_db.settings).insertOnConflictUpdate(companion);
       return const Right(null);
@@ -96,6 +132,32 @@ class SettingsRepositoryImpl implements SettingsRepository {
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to set onboarding status: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> clearAllData() async {
+    try {
+      await _db.transaction(() async {
+        await _db.delete(_db.prayers).go();
+        await _db.delete(_db.qazaQueue).go();
+        await _db.delete(_db.prayerTimes).go();
+        await _db.delete(_db.adhanPreferencesTable).go();
+        await _db.delete(_db.settings).go();
+
+        final prayersList = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
+        for (final prayer in prayersList) {
+          await _db.into(_db.adhanPreferencesTable).insert(
+            AdhanPreferencesTableCompanion.insert(
+              prayerName: prayer,
+              audioVariant: Value(prayer == 'FAJR' ? 'fajr_standard' : 'standard'),
+            ),
+          );
+        }
+      });
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to clear all data: $e'));
     }
   }
 }

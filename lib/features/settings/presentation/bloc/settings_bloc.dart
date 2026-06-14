@@ -40,6 +40,8 @@ class SaveSettingsEvent extends SettingsEvent {
   SaveSettingsEvent(this.settings);
 }
 
+class ClearAllDataEvent extends SettingsEvent {}
+
 @injectable
 class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
   final SettingsRepository _settingsRepository;
@@ -49,6 +51,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     : super(const SettingsState()) {
     on<LoadSettings>(_onLoadSettings);
     on<SaveSettingsEvent>(_onSaveSettings);
+    on<ClearAllDataEvent>(_onClearAllData);
   }
 
   Future<void> _onLoadSettings(
@@ -121,6 +124,32 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
         state.copyWith(
           status: SettingsBlocStatus.success,
           settings: settingsToSave,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _onClearAllData(
+    ClearAllDataEvent event,
+    Emitter<SettingsState> emit,
+  ) async {
+    emit(state.copyWith(status: SettingsBlocStatus.loading));
+    await _notificationScheduler.configureNotifications(
+      SettingsEntity.empty().copyWith(notificationsEnabled: false),
+      requestPermission: false,
+    );
+    final result = await _settingsRepository.clearAllData();
+    result.fold(
+      (failure) => emit(
+        state.copyWith(
+          status: SettingsBlocStatus.failure,
+          errorMessage: 'Failed to clear data: ${failure.toString()}',
+        ),
+      ),
+      (_) => emit(
+        state.copyWith(
+          status: SettingsBlocStatus.success,
+          settings: null,
         ),
       ),
     );

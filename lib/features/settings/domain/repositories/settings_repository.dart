@@ -6,4 +6,5 @@ abstract class SettingsRepository {
   Future<Either<Failure, SettingsEntity>> getSettings();
   Future<Either<Failure, void>> saveSettings(SettingsEntity settings);
   Future<Either<Failure, void>> setOnboardingComplete(bool complete);
+  Future<Either<Failure, void>> clearAllData();
 }
