@@ -198,8 +198,9 @@ class QazaCalendarView extends StatelessWidget {
   }
 
   Color _backgroundColor(QazaCalendarDayKind? kind) {
-    if (kind == null || kind == QazaCalendarDayKind.none)
+    if (kind == null || kind == QazaCalendarDayKind.none) {
       return AppColors.surfaceVariant;
+    }
     return _dotColor(kind).withValues(alpha: 0.12);
   }
 
