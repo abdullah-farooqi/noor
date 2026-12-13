@@ -70,7 +70,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     Emitter<SettingsState> emit,
   ) async {
     emit(state.copyWith(status: SettingsBlocStatus.loading));
-    
+
     await emit.forEach<SettingsEntity>(
       _settingsRepository.watchSettings(),
       onData: (settings) => state.copyWith(
@@ -91,7 +91,8 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     emit(state.copyWith(status: SettingsBlocStatus.loading));
 
     // Ask for permission only when notifications are being switched on.
-    final shouldRequestPermission = event.settings.notificationsEnabled &&
+    final shouldRequestPermission =
+        event.settings.notificationsEnabled &&
         state.settings?.notificationsEnabled != true;
 
     // The scheduler reads prayer times using the stored settings, so save first.
@@ -130,9 +131,7 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     // Sync native gate alarms now rather than at the next heartbeat.
     unawaited(_prayerGateAlarmScheduler.scheduleUpcomingWindows());
-    emit(
-      state.copyWith(status: SettingsBlocStatus.success, settings: saved),
-    );
+    emit(state.copyWith(status: SettingsBlocStatus.success, settings: saved));
   }
 
   Future<void> _onClearAllData(

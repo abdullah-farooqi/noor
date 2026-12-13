@@ -63,9 +63,11 @@ class SettingsRepositoryImpl implements SettingsRepository {
 
   @override
   Stream<SettingsEntity> watchSettings() {
-    return (_db.select(_db.settings)..where((s) => s.id.equals(1)))
-        .watchSingleOrNull()
-        .map((row) => row != null ? _toDomainSettings(row) : SettingsEntity.empty());
+    return (_db.select(
+      _db.settings,
+    )..where((s) => s.id.equals(1))).watchSingleOrNull().map(
+      (row) => row != null ? _toDomainSettings(row) : SettingsEntity.empty(),
+    );
   }
 
   @override
@@ -96,8 +98,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
         graceModeEnabled: Value(settings.graceModeEnabled),
         prayerGateEnabled: Value(settings.prayerGateEnabled),
         systemOverlayEnabled: Value(settings.systemOverlayEnabled),
-        systemOverlayPermissionGranted:
-            Value(settings.systemOverlayPermissionGranted),
+        systemOverlayPermissionGranted: Value(
+          settings.systemOverlayPermissionGranted,
+        ),
         lastGraceBypassed: Value(settings.lastGraceBypassed),
         blockedAppPackages: Value(settings.blockedAppPackagesJson),
         adhanPrayers: Value(settings.adhanPrayers),
@@ -133,7 +136,9 @@ class SettingsRepositoryImpl implements SettingsRepository {
           notificationsEnabled: Value(settings.notificationsEnabled),
           exactAlarmPermitted: Value(settings.exactAlarmPermitted),
           batteryWhitelistConfirmed: Value(settings.batteryWhitelistConfirmed),
-          onboardingComplete: const Value(false), // Always false in draft phase.
+          onboardingComplete: const Value(
+            false,
+          ), // Always false in draft phase.
           locationManualOverride: Value(settings.locationManualOverride),
           lastGraceModeResetDate: Value(settings.lastGraceModeResetDate),
           firebaseUid: Value(settings.firebaseUid),
@@ -146,12 +151,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
           graceModeEnabled: Value(settings.graceModeEnabled),
           prayerGateEnabled: Value(settings.prayerGateEnabled),
           systemOverlayEnabled: Value(settings.systemOverlayEnabled),
-          systemOverlayPermissionGranted:
-              Value(settings.systemOverlayPermissionGranted),
+          systemOverlayPermissionGranted: Value(
+            settings.systemOverlayPermissionGranted,
+          ),
           lastGraceBypassed: Value(settings.lastGraceBypassed),
           blockedAppPackages: Value(settings.blockedAppPackagesJson),
-        adhanPrayers: Value(settings.adhanPrayers),
-        adhanSound: Value(settings.adhanSound),
+          adhanPrayers: Value(settings.adhanPrayers),
+          adhanSound: Value(settings.adhanSound),
           // Note: prayerTimesCacheSignature is NOT reset here — no cache exists
           // yet during onboarding. Preserving the default null is correct.
         );

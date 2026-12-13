@@ -129,8 +129,8 @@ class SettingsEntity {
           prayerTimesCacheSignature ?? this.prayerTimesCacheSignature,
       prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
       systemOverlayEnabled: systemOverlayEnabled ?? this.systemOverlayEnabled,
-      systemOverlayPermissionGranted: systemOverlayPermissionGranted ??
-          this.systemOverlayPermissionGranted,
+      systemOverlayPermissionGranted:
+          systemOverlayPermissionGranted ?? this.systemOverlayPermissionGranted,
       lastGraceBypassed: lastGraceBypassed ?? this.lastGraceBypassed,
       blockedAppPackagesJson:
           blockedAppPackagesJson ?? this.blockedAppPackagesJson,
@@ -143,11 +143,11 @@ class SettingsEntity {
       adhanPrayers.split(',').contains(prayer.dbValue);
 
   SettingsEntity withAdhan(PrayerName prayer, bool on) => copyWith(
-        adhanPrayers: [
-          for (final p in PrayerName.values)
-            if (p == prayer ? on : adhanOn(p)) p.dbValue,
-        ].join(','),
-      );
+    adhanPrayers: [
+      for (final p in PrayerName.values)
+        if (p == prayer ? on : adhanOn(p)) p.dbValue,
+    ].join(','),
+  );
 
   factory SettingsEntity.empty() {
     return const SettingsEntity(city: '', dailyQazaGoal: 1);

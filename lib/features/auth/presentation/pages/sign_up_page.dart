@@ -32,11 +32,11 @@ class _SignUpPageState extends State<SignUpPage> {
     if (_formKey.currentState!.validate()) {
       HapticsHelper.lightImpact();
       context.read<AuthBloc>().add(
-            AuthEmailSignUpRequested(
-              email: _emailController.text.trim(),
-              password: _passwordController.text,
-            ),
-          );
+        AuthEmailSignUpRequested(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
     } else {
       HapticsHelper.errorImpact();
     }
@@ -81,8 +81,9 @@ class _SignUpPageState extends State<SignUpPage> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppSpacing.screenEdge),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenEdge,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -92,16 +93,16 @@ class _SignUpPageState extends State<SignUpPage> {
                   Text(
                     'Create Account',
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.micro),
                   Text(
                     'Join Nūr to track and rebuild your prayer habits.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.missedState,
-                        ),
+                      color: AppColors.missedState,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.major),
 
@@ -113,9 +114,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         // Email Field
                         Text(
                           'Email Address',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
+                          style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -132,15 +131,16 @@ class _SignUpPageState extends State<SignUpPage> {
                           autofillHints: const [AutofillHints.email],
                           decoration: InputDecoration(
                             hintText: 'Enter your email',
-                            prefixIcon: Icon(Icons.email_outlined,
-                                color: AppColors.missedState),
+                            prefixIcon: Icon(
+                              Icons.email_outlined,
+                              color: AppColors.missedState,
+                            ),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return 'Please enter your email';
                             }
-                            final emailRegExp =
-                                RegExp(r'^[^@]+@[^@]+\.[^@]+');
+                            final emailRegExp = RegExp(r'^[^@]+@[^@]+\.[^@]+');
                             if (!emailRegExp.hasMatch(value.trim())) {
                               return 'Please enter a valid email';
                             }
@@ -152,9 +152,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         // Password Field
                         Text(
                           'Password',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
+                          style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -171,10 +169,14 @@ class _SignUpPageState extends State<SignUpPage> {
                           autofillHints: const [AutofillHints.newPassword],
                           decoration: InputDecoration(
                             hintText: 'Enter password (min 8 chars)',
-                            prefixIcon: Icon(Icons.lock_outline,
-                                color: AppColors.missedState),
+                            prefixIcon: Icon(
+                              Icons.lock_outline,
+                              color: AppColors.missedState,
+                            ),
                             suffixIcon: IconButton(
-                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
@@ -203,9 +205,7 @@ class _SignUpPageState extends State<SignUpPage> {
                         // Confirm Password Field
                         Text(
                           'Confirm Password',
-                          style: Theme.of(context)
-                              .textTheme
-                              .labelLarge
+                          style: Theme.of(context).textTheme.labelLarge
                               ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
@@ -222,10 +222,14 @@ class _SignUpPageState extends State<SignUpPage> {
                           enableSuggestions: false,
                           decoration: InputDecoration(
                             hintText: 'Confirm your password',
-                            prefixIcon: Icon(Icons.lock_outline,
-                                color: AppColors.missedState),
+                            prefixIcon: Icon(
+                              Icons.lock_outline,
+                              color: AppColors.missedState,
+                            ),
                             suffixIcon: IconButton(
-                              tooltip: _obscureConfirmPassword ? 'Show password' : 'Hide password',
+                              tooltip: _obscureConfirmPassword
+                                  ? 'Show password'
+                                  : 'Hide password',
                               icon: Icon(
                                 _obscureConfirmPassword
                                     ? Icons.visibility_off_outlined
@@ -282,10 +286,12 @@ class _SignUpPageState extends State<SignUpPage> {
                       Expanded(child: Divider(color: AppColors.outline)),
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.standard),
+                          horizontal: AppSpacing.standard,
+                        ),
                         child: Text(
                           'OR',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 color: AppColors.missedState,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -305,9 +311,9 @@ class _SignUpPageState extends State<SignUpPage> {
                             ? null
                             : () {
                                 HapticsHelper.lightImpact();
-                                context
-                                    .read<AuthBloc>()
-                                    .add(AuthGoogleSignInRequested());
+                                context.read<AuthBloc>().add(
+                                  AuthGoogleSignInRequested(),
+                                );
                               },
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: AppColors.outline),
@@ -316,20 +322,21 @@ class _SignUpPageState extends State<SignUpPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.g_mobiledata,
-                                size: 28, color: AppColors.secondary),
+                            const Icon(
+                              Icons.g_mobiledata,
+                              size: 28,
+                              color: AppColors.secondary,
+                            ),
                             const SizedBox(width: AppSpacing.tight),
                             Flexible(
                               child: Text(
-                              'Sign up with Google',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
-                            ),
+                                'Sign up with Google',
+                                style: Theme.of(context).textTheme.labelLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                    ),
+                              ),
                             ),
                           ],
                         ),
@@ -346,8 +353,8 @@ class _SignUpPageState extends State<SignUpPage> {
                       Text(
                         "Already have an account? ",
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.missedState,
-                            ),
+                          color: AppColors.missedState,
+                        ),
                       ),
                       TextButton(
                         onPressed: () {
@@ -356,7 +363,8 @@ class _SignUpPageState extends State<SignUpPage> {
                         },
                         child: Text(
                           'Sign In',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                               ),

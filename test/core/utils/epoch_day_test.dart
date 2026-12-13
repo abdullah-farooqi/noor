@@ -7,7 +7,7 @@ void main() {
     test('matches local midnight epoch day', () {
       final expected =
           DateTime.utc(2024, 6, 14).millisecondsSinceEpoch ~/
-              Duration.millisecondsPerDay;
+          Duration.millisecondsPerDay;
 
       expect(localEpochDayFromYmd(2024, 6, 14), expected);
       expect(localEpochDay(DateTime(2024, 6, 14, 15, 30)), expected);

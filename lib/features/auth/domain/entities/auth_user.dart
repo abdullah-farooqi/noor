@@ -3,9 +3,5 @@ class AuthUser {
   final String? email;
   final bool isGuest;
 
-  const AuthUser({
-    required this.uid,
-    this.email,
-    required this.isGuest,
-  });
+  const AuthUser({required this.uid, this.email, required this.isGuest});
 }

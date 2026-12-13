@@ -153,10 +153,7 @@ class AppMaintenanceService {
       final scheduleResult = await _notificationScheduler.scheduleAllReminders(
         settings,
       );
-      return scheduleResult.fold(
-        Left.new,
-        (_) => Right(settings),
-      );
+      return scheduleResult.fold(Left.new, (_) => Right(settings));
     });
   }
 
@@ -173,9 +170,8 @@ class AppMaintenanceService {
       }
 
       if (settings.notificationsEnabled) {
-        final scheduleResult = await _notificationScheduler.scheduleQazaReminders(
-          settings,
-        );
+        final scheduleResult = await _notificationScheduler
+            .scheduleQazaReminders(settings);
         if (scheduleResult.isLeft()) {
           return scheduleResult.map((_) => settings);
         }

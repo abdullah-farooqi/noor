@@ -36,11 +36,14 @@ class PrayerGateAlarmScheduler {
     // 1. Load settings — abort if Prayer Gate feature is disabled.
     final settingsResult = await _settingsRepository.getSettings();
     if (settingsResult.isLeft()) return;
-    final settings = settingsResult.getOrElse((_) => throw StateError('unreachable'));
+    final settings = settingsResult.getOrElse(
+      (_) => throw StateError('unreachable'),
+    );
 
     if (!settings.onboardingComplete ||
         !settings.prayerGateEnabled ||
-        !settings.systemOverlayEnabled) {  // Bug 5: respect the overlay toggle
+        !settings.systemOverlayEnabled) {
+      // Bug 5: respect the overlay toggle
       await cancelAll();
       return;
     }
@@ -58,8 +61,7 @@ class PrayerGateAlarmScheduler {
     final now = DateTime.now();
 
     // 4. Schedule windows for today.
-    final todayResult =
-        await _prayerTimesRepository.getPrayerTimesForDay(now);
+    final todayResult = await _prayerTimesRepository.getPrayerTimesForDay(now);
     // Before Fajr, last night's Isha window is still open and was just cancelled.
     if (todayResult.fold((_) => false, (t) => now.isBefore(t.fajr))) {
       final yesterdayResult = await _prayerTimesRepository.getPrayerTimesForDay(
@@ -89,8 +91,9 @@ class PrayerGateAlarmScheduler {
 
     // 5. Also schedule tomorrow's windows so the gate is ready for the next day.
     final tomorrow = now.add(const Duration(days: 1));
-    final tomorrowResult =
-        await _prayerTimesRepository.getPrayerTimesForDay(tomorrow);
+    final tomorrowResult = await _prayerTimesRepository.getPrayerTimesForDay(
+      tomorrow,
+    );
     await tomorrowResult.fold(
       (_) async {},
       (times) async => _scheduleWindowsForDay(
@@ -114,7 +117,7 @@ class PrayerGateAlarmScheduler {
 
   Future<void> _scheduleWindowsForDay({
     required PrayerTimesEntity times,
-    required int dayIndex,  // Bug 1: 0=today, 1=tomorrow
+    required int dayIndex, // Bug 1: 0=today, 1=tomorrow
     required List<String> blockedPackages,
     required bool graceModeEnabled,
     required DateTime now,
@@ -162,5 +165,3 @@ class PrayerGateAlarmScheduler {
     ];
   }
 }
-
-

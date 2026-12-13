@@ -48,10 +48,14 @@ void main() {
           setup: (raw) {
             schema.forEach(raw.execute);
             raw
-              ..execute("INSERT INTO prayers (prayer_name, date, status, "
-                  "method) VALUES ('FAJR', 1, 'PRAYED_ON_TIME', 'MANUAL')")
-              ..execute("INSERT INTO qaza_queue (prayer_name, missed_date, "
-                  "status) VALUES ('ISHA', 1, 'PENDING')")
+              ..execute(
+                "INSERT INTO prayers (prayer_name, date, status, "
+                "method) VALUES ('FAJR', 1, 'PRAYED_ON_TIME', 'MANUAL')",
+              )
+              ..execute(
+                "INSERT INTO qaza_queue (prayer_name, missed_date, "
+                "status) VALUES ('ISHA', 1, 'PENDING')",
+              )
               ..execute("INSERT INTO settings (id, city) VALUES (1, 'Karachi')")
               ..execute('PRAGMA user_version = $version');
           },

@@ -12,12 +12,7 @@ import 'package:noor/features/settings/domain/repositories/settings_repository.d
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
 import 'package:noor/features/auth/data/datasources/firebase_auth_datasource.dart';
 
-enum OnboardingAwayDuration {
-  skip,
-  fewWeeks,
-  fewMonths,
-  yearOrMore,
-}
+enum OnboardingAwayDuration { skip, fewWeeks, fewMonths, yearOrMore }
 
 enum OnboardingStatus { initial, loading, success, failure }
 
@@ -112,6 +107,7 @@ class OnboardingState {
 abstract class OnboardingEvent {}
 
 class OnboardingNextPage extends OnboardingEvent {}
+
 class OnboardingPreviousPage extends OnboardingEvent {}
 
 class OnboardingUpdateQ1Name extends OnboardingEvent {
@@ -203,36 +199,44 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
     });
 
     on<OnboardingUpdateQ2Location>((event, emit) {
-      emit(state.copyWith(
-        city: event.city,
-        country: event.country,
-        calculationMethod: event.calculationMethod,
-        manualLocation: event.manualLocation,
-      ));
+      emit(
+        state.copyWith(
+          city: event.city,
+          country: event.country,
+          calculationMethod: event.calculationMethod,
+          manualLocation: event.manualLocation,
+        ),
+      );
     });
 
     on<OnboardingUpdateQ3PrayerStyle>((event, emit) {
-      emit(state.copyWith(
-        madhab: event.madhab,
-        graceModeEnabled: event.graceModeEnabled,
-      ));
+      emit(
+        state.copyWith(
+          madhab: event.madhab,
+          graceModeEnabled: event.graceModeEnabled,
+        ),
+      );
     });
 
     on<OnboardingUpdateQ4QazaGoal>((event, emit) {
-      emit(state.copyWith(
-        hasExistingQaza: event.hasExistingQaza,
-        dailyQazaGoal: event.dailyQazaGoal,
-        awayDuration: event.awayDuration,
-      ));
+      emit(
+        state.copyWith(
+          hasExistingQaza: event.hasExistingQaza,
+          dailyQazaGoal: event.dailyQazaGoal,
+          awayDuration: event.awayDuration,
+        ),
+      );
     });
 
     on<OnboardingUpdateQ5Notifications>((event, emit) {
-      emit(state.copyWith(
-        enableQazaReminders: event.enableQazaReminders,
-        notificationsEnabled: event.notificationsEnabled,
-        prayerGateEnabled: event.prayerGateEnabled,
-        systemOverlayEnabled: event.systemOverlayEnabled,
-      ));
+      emit(
+        state.copyWith(
+          enableQazaReminders: event.enableQazaReminders,
+          notificationsEnabled: event.notificationsEnabled,
+          prayerGateEnabled: event.prayerGateEnabled,
+          systemOverlayEnabled: event.systemOverlayEnabled,
+        ),
+      );
     });
 
     on<OnboardingSubmit>((event, emit) async {
@@ -274,8 +278,9 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
 
         // Bug 1.10: Use transactional draft save that doesn't clear the
         // prayer_times cache and enforces onboardingComplete: false.
-        final saveDraftResult =
-            await _settingsRepository.saveOnboardingSetup(settings);
+        final saveDraftResult = await _settingsRepository.saveOnboardingSetup(
+          settings,
+        );
         if (saveDraftResult.isLeft()) {
           emit(
             state.copyWith(
@@ -303,7 +308,10 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           }
 
           final seedResult = await _qazaRepository.addQazaItemsBatch(seedItems);
-          final seedFailure = seedResult.fold((failure) => failure, (_) => null);
+          final seedFailure = seedResult.fold(
+            (failure) => failure,
+            (_) => null,
+          );
           if (seedFailure != null) {
             emit(
               state.copyWith(

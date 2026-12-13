@@ -68,7 +68,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 backgroundColor: AppColors.primary,
                 foregroundColor: AppColors.onPrimary,
                 minimumSize: const Size(100, 44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: const Text('Sign Out'),
             ),
@@ -112,15 +114,17 @@ class _SettingsPageState extends State<SettingsPage> {
             ElevatedButton(
               onPressed: () {
                 Navigator.of(dialogContext).pop();
-                context
-                    .read<SettingsBloc>()
-                    .add(ClearAllDataEvent(deleteAccount: account));
+                context.read<SettingsBloc>().add(
+                  ClearAllDataEvent(deleteAccount: account),
+                );
               },
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.error,
                 foregroundColor: AppColors.onPrimary,
                 minimumSize: const Size(100, 44),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
               ),
               child: const Text('Delete'),
             ),
@@ -148,10 +152,10 @@ class _SettingsPageState extends State<SettingsPage> {
         title: Text(
           'SETTINGS',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
-              ),
+            color: AppColors.primary,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
+          ),
         ),
         centerTitle: false,
       ),
@@ -164,547 +168,565 @@ class _SettingsPageState extends State<SettingsPage> {
           }
         },
         child: BlocConsumer<SettingsBloc, SettingsState>(
-        listener: (context, state) {
-          if (state.status == SettingsBlocStatus.cleared) {
-            // The AuthBloc listener above routes to welcome.
-            context.read<AuthBloc>().add(AuthSignOutRequested());
-          }
-          if (state.status == SettingsBlocStatus.failure) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(state.errorMessage ?? 'An error occurred'),
-                backgroundColor: AppColors.error,
-                behavior: SnackBarBehavior.floating,
+          listener: (context, state) {
+            if (state.status == SettingsBlocStatus.cleared) {
+              // The AuthBloc listener above routes to welcome.
+              context.read<AuthBloc>().add(AuthSignOutRequested());
+            }
+            if (state.status == SettingsBlocStatus.failure) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(state.errorMessage ?? 'An error occurred'),
+                  backgroundColor: AppColors.error,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          },
+          builder: (context, state) {
+            if (state.status == SettingsBlocStatus.loading &&
+                state.settings == null) {
+              return Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              );
+            }
+
+            final settings = state.settings ?? SettingsEntity.empty();
+
+            return SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screenEdge,
+                vertical: AppSpacing.standard,
               ),
-            );
-          }
-        },
-        builder: (context, state) {
-          if (state.status == SettingsBlocStatus.loading &&
-              state.settings == null) {
-            return Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            );
-          }
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 1. Profile Section Navigation Card
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, authState) {
+                      final displayName = UserProfileHelper.displayName(
+                        settings,
+                        authState,
+                      );
+                      final subtitle = UserProfileHelper.subtitle(
+                        settings,
+                        authState,
+                      );
 
-          final settings = state.settings ?? SettingsEntity.empty();
-
-          return SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.screenEdge,
-              vertical: AppSpacing.standard,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // 1. Profile Section Navigation Card
-                BlocBuilder<AuthBloc, AuthState>(
-                  builder: (context, authState) {
-                    final displayName =
-                        UserProfileHelper.displayName(settings, authState);
-                    final subtitle =
-                        UserProfileHelper.subtitle(settings, authState);
-
-                    return Card(
-                      color: AppColors.surfaceVariant,
-                      elevation: 0,
-                      shape: AppShapes.card,
-                      child: InkWell(
-                        onTap: () {
-                          HapticsHelper.selectionClick();
-                          context.push('/profile');
-                        },
-                        borderRadius: AppShapes.card.borderRadius as BorderRadius,
-                        child: Padding(
-                          padding: const EdgeInsets.all(AppSpacing.standard),
-                          child: Row(
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: AppColors.primary.withValues(alpha: 0.1),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Icon(
-                                  Icons.person_rounded,
-                                  color: AppColors.primary,
-                                  size: 24,
-                                ),
-                              ),
-                              const SizedBox(width: AppSpacing.standard),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      displayName,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleMedium
-                                          ?.copyWith(
-                                            color: AppColors.primary,
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      subtitle,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(color: AppColors.missedState),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              Icon(
-                                Icons.arrow_forward_ios_rounded,
-                                color: AppColors.missedState,
-                                size: 16,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.standard),
-
-                // 2. Calculation Settings
-                Card(
-                  color: AppColors.surfaceVariant,
-                  elevation: 0,
-                  shape: AppShapes.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.standard),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Calculation Methods',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: AppSpacing.standard),
-                        DropdownButtonFormField<String>(
-                          isExpanded: true,
-                          value: settings.madhab,
-                          decoration: const InputDecoration(
-                            labelText: 'Madhab (Asr School)',
-                          ),
-                          dropdownColor: AppColors.surface,
-                          items: const [
-                            DropdownMenuItem(
-                              value: 'HANAFI',
-                              child: Text('Hanafi (Later Asr)'),
-                            ),
-                            DropdownMenuItem(
-                              value: 'SHAFI',
-                              child: Text('Shafi / Maliki / Hanbali'),
-                            ),
-                          ],
-                          onChanged: (val) {
-                            if (val != null) {
-                              _autoSave(settings.copyWith(madhab: val));
-                            }
-                          },
-                        ),
-                        const SizedBox(height: AppSpacing.tight),
-                        DropdownButtonFormField<int>(
-                          value: settings.calculationMethod,
-                          decoration: const InputDecoration(
-                            labelText: 'Calculation Method',
-                          ),
-                          dropdownColor: AppColors.surface,
-                          isExpanded: true,
-                          items: calcMethods.entries
-                              .map(
-                                (e) => DropdownMenuItem(
-                                  value: e.key,
-                                  child: Text(
-                                    e.value,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              )
-                              .toList(),
-                          onChanged: (val) {
-                            if (val != null) {
-                              _autoSave(
-                                settings.copyWith(calculationMethod: val),
-                              );
-                            }
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.standard),
-
-                // 3. Daily Goal Slider
-                Card(
-                  color: AppColors.surfaceVariant,
-                  elevation: 0,
-                  shape: AppShapes.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.standard),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Daily Recovery Goal',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: AppSpacing.micro),
-                        Text(
-                          'Target number of Qaza prayers to complete each day.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(color: AppColors.missedState),
-                        ),
-                        const SizedBox(height: AppSpacing.standard),
-                        Slider(
-                          value: settings.dailyQazaGoal.toDouble().clamp(1.0, 5.0),
-                          min: 1,
-                          max: 5,
-                          divisions: 4,
-                          label: '${settings.dailyQazaGoal} prayer(s)',
-                          activeColor: AppColors.primary,
-                          inactiveColor: AppColors.outline.withValues(alpha: 0.3),
-                          onChanged: (val) {
+                      return Card(
+                        color: AppColors.surfaceVariant,
+                        elevation: 0,
+                        shape: AppShapes.card,
+                        child: InkWell(
+                          onTap: () {
                             HapticsHelper.selectionClick();
-                            context.read<SettingsBloc>().add(
-                                  SaveSettingsEvent(
-                                    settings.copyWith(
-                                        dailyQazaGoal: val.round()),
-                                  ),
-                                );
+                            context.push('/profile');
                           },
+                          borderRadius:
+                              AppShapes.card.borderRadius as BorderRadius,
+                          child: Padding(
+                            padding: const EdgeInsets.all(AppSpacing.standard),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.person_rounded,
+                                    color: AppColors.primary,
+                                    size: 24,
+                                  ),
+                                ),
+                                const SizedBox(width: AppSpacing.standard),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        displayName,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              color: AppColors.primary,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        subtitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: AppColors.missedState,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_forward_ios_rounded,
+                                  color: AppColors.missedState,
+                                  size: 16,
+                                ),
+                              ],
+                            ),
+                          ),
                         ),
-                        Center(
-                          child: Text(
-                            '${settings.dailyQazaGoal} prayer(s) / day',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyLarge
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.standard),
+
+                  // 2. Calculation Settings
+                  Card(
+                    color: AppColors.surfaceVariant,
+                    elevation: 0,
+                    shape: AppShapes.card,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.standard),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Calculation Methods',
+                            style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
                                 ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.standard),
-
-                // 4. Notifications & Appearance Settings
-                Card(
-                  color: AppColors.surfaceVariant,
-                  elevation: 0,
-                  shape: AppShapes.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.standard),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'Preferences',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
+                          const SizedBox(height: AppSpacing.standard),
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            value: settings.madhab,
+                            decoration: const InputDecoration(
+                              labelText: 'Madhab (Asr School)',
+                            ),
+                            dropdownColor: AppColors.surface,
+                            items: const [
+                              DropdownMenuItem(
+                                value: 'HANAFI',
+                                child: Text('Hanafi (Later Asr)'),
                               ),
-                        ),
-                        const SizedBox(height: AppSpacing.standard),
-                        SwitchListTile(
-                          title: const Text(
-                            'Enable Notifications',
-                            style: TextStyle(fontWeight: FontWeight.bold),
+                              DropdownMenuItem(
+                                value: 'SHAFI',
+                                child: Text('Shafi / Maliki / Hanbali'),
+                              ),
+                            ],
+                            onChanged: (val) {
+                              if (val != null) {
+                                _autoSave(settings.copyWith(madhab: val));
+                              }
+                            },
                           ),
-                          subtitle: const Text(
-                            'Receive reminders when it is time to pray.',
-                          ),
-                          value: settings.notificationsEnabled,
-                          activeColor: AppColors.primary,
-                          contentPadding: EdgeInsets.zero,
-                          onChanged: (val) {
-                            _autoSave(
-                              settings.copyWith(notificationsEnabled: val),
-                            );
-                          },
-                        ),
-                        SwitchListTile(
-                          title: const Text(
-                            'Qaza Reminders',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: const Text(
-                            'A morning reminder for your make-up prayers.',
-                          ),
-                          value: settings.enableQazaReminders,
-                          activeColor: AppColors.primary,
-                          contentPadding: EdgeInsets.zero,
-                          onChanged: settings.notificationsEnabled
-                              ? (val) => _autoSave(
-                                    settings.copyWith(enableQazaReminders: val),
-                                  )
-                              : null,
-                        ),
-                        SwitchListTile(
-                          title: const Text(
-                            'Show Streaks',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: const Text(
-                            'Days in a row you logged a prayer, shown on the home screen.',
-                          ),
-                          value: settings.streaksVisible,
-                          activeColor: AppColors.primary,
-                          contentPadding: EdgeInsets.zero,
-                          onChanged: (val) {
-                            _autoSave(settings.copyWith(streaksVisible: val));
-                          },
-                        ),
-                        SwitchListTile(
-                          title: const Text(
-                            'Prayer Gate',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          subtitle: const Text(
-                            'Show a gentle reminder in Nūr during an open prayer window.',
-                          ),
-                          value: settings.prayerGateEnabled,
-                          activeColor: AppColors.primary,
-                          contentPadding: EdgeInsets.zero,
-                          onChanged: (val) {
-                            _autoSave(settings.copyWith(prayerGateEnabled: val));
-                          },
-                        ),
-                        if (Platform.isAndroid && settings.prayerGateEnabled) ...[
-                          const Divider(height: 24),
-                          _PrayerGateTier3Section(
-                            settings: settings,
-                            onSave: _autoSave,
+                          const SizedBox(height: AppSpacing.tight),
+                          DropdownButtonFormField<int>(
+                            value: settings.calculationMethod,
+                            decoration: const InputDecoration(
+                              labelText: 'Calculation Method',
+                            ),
+                            dropdownColor: AppColors.surface,
+                            isExpanded: true,
+                            items: calcMethods.entries
+                                .map(
+                                  (e) => DropdownMenuItem(
+                                    value: e.key,
+                                    child: Text(
+                                      e.value,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                _autoSave(
+                                  settings.copyWith(calculationMethod: val),
+                                );
+                              }
+                            },
                           ),
                         ],
-                      ],
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.standard),
+                  const SizedBox(height: AppSpacing.standard),
 
-                _AdhanCard(settings: settings, onSave: _autoSave),
-                const SizedBox(height: AppSpacing.standard),
-
-                // Account Card
-                BlocBuilder<AuthBloc, AuthState>(
-                  builder: (context, authState) {
-                    final isGuest = authState is AuthGuest;
-                    final isAuthenticated = authState is AuthAuthenticated;
-                    final isSigningOut = authState is AuthLoading;
-
-                    if (!isGuest && !isAuthenticated && !isSigningOut) {
-                      return const SizedBox.shrink();
-                    }
-
-                    return Card(
-                      color: AppColors.surfaceVariant,
-                      elevation: 0,
-                      shape: AppShapes.card,
-                      child: Padding(
-                        padding: const EdgeInsets.all(AppSpacing.standard),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              'Account',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .titleMedium
+                  // 3. Daily Goal Slider
+                  Card(
+                    color: AppColors.surfaceVariant,
+                    elevation: 0,
+                    shape: AppShapes.card,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.standard),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Daily Recovery Goal',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.micro),
+                          Text(
+                            'Target number of Qaza prayers to complete each day.',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(color: AppColors.missedState),
+                          ),
+                          const SizedBox(height: AppSpacing.standard),
+                          Slider(
+                            value: settings.dailyQazaGoal.toDouble().clamp(
+                              1.0,
+                              5.0,
+                            ),
+                            min: 1,
+                            max: 5,
+                            divisions: 4,
+                            label: '${settings.dailyQazaGoal} prayer(s)',
+                            activeColor: AppColors.primary,
+                            inactiveColor: AppColors.outline.withValues(
+                              alpha: 0.3,
+                            ),
+                            onChanged: (val) {
+                              HapticsHelper.selectionClick();
+                              context.read<SettingsBloc>().add(
+                                SaveSettingsEvent(
+                                  settings.copyWith(dailyQazaGoal: val.round()),
+                                ),
+                              );
+                            },
+                          ),
+                          Center(
+                            child: Text(
+                              '${settings.dailyQazaGoal} prayer(s) / day',
+                              style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.bold,
                                   ),
                             ),
-                            const SizedBox(height: AppSpacing.tight),
-                            if (isGuest)
-                              Text(
-                                'You are browsing as a guest. Your prayer data stays on this phone.',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppColors.missedState),
-                              )
-                            else if (isAuthenticated) ...[
-                              Text(
-                                UserProfileHelper.accountStatusLabel(authState),
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                UserProfileHelper.accountEmail(
-                                      settings,
-                                      authState,
-                                    ) ??
-                                    'Signed in',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodySmall
-                                    ?.copyWith(color: AppColors.missedState),
-                              ),
-                            ],
-                            const SizedBox(height: AppSpacing.standard),
-                            if (isGuest)
-                              OutlinedButton.icon(
-                                onPressed: () {
-                                  HapticsHelper.lightImpact();
-                                  context.push('/auth/sign-in');
-                                },
-                                icon: const Icon(Icons.login_rounded, size: 18),
-                                label: const Text('Sign In / Create Account'),
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.primary,
-                                  side: BorderSide(color: AppColors.primary),
-                                  minimumSize: const Size(double.infinity, 48),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              )
-                            else
-                              ElevatedButton.icon(
-                                onPressed: isSigningOut ? null : _confirmSignOut,
-                                icon: isSigningOut
-                                    ? SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                          color: AppColors.onPrimary,
-                                        ),
-                                      )
-                                    : Icon(
-                                        Icons.logout_rounded,
-                                        color: AppColors.onPrimary,
-                                        size: 18,
-                                      ),
-                                label: Text(
-                                  isSigningOut ? 'Signing out...' : 'Sign Out',
-                                  style: const TextStyle(fontWeight: FontWeight.bold),
-                                ),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: AppColors.primary,
-                                  foregroundColor: AppColors.onPrimary,
-                                  minimumSize: const Size(double.infinity, 48),
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                ),
-                              ),
-                            if (isAuthenticated)
-                              TextButton(
-                                onPressed: () =>
-                                    _confirmDeleteData(account: true),
-                                style: TextButton.styleFrom(
-                                  foregroundColor: AppColors.error,
-                                  minimumSize: const Size(double.infinity, 48),
-                                ),
-                                child: const Text('Delete account'),
-                              ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSpacing.standard),
-
-                // 5. About & Disclaimer & Danger Zone
-                Card(
-                  color: AppColors.surfaceVariant,
-                  elevation: 0,
-                  shape: AppShapes.card,
-                  child: Padding(
-                    padding: const EdgeInsets.all(AppSpacing.standard),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          'About Nūr',
-                          style: Theme.of(context)
-                              .textTheme
-                              .titleMedium
-                              ?.copyWith(
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
-                        ),
-                        const SizedBox(height: AppSpacing.standard),
-                        Text(
-                          'Nūr is designed as a compassionate tool for self-reflection and establishing consistency. For formal religious rulings and details on Qaza prayers, please consult trusted scholars.',
-                          style: Theme.of(context)
-                              .textTheme
-                              .bodySmall
-                              ?.copyWith(
-                                color: AppColors.missedState,
-                                fontStyle: FontStyle.italic,
-                              ),
-                        ),
-                        const SizedBox(height: AppSpacing.standard),
-                        Divider(color: AppColors.outline),
-                        const SizedBox(height: AppSpacing.standard),
-                        ElevatedButton.icon(
-                          onPressed: _confirmDeleteData,
-                          icon: Icon(Icons.delete_forever_rounded,
-                              color: AppColors.onPrimary, size: 20),
-                          label: const Text(
-                            'Delete All Data',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.error,
-                            foregroundColor: AppColors.onPrimary,
-                            minimumSize: const Size(double.infinity, 50),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                        ),
-                      ],
                     ),
                   ),
-                ),
-                const SizedBox(height: AppSpacing.section),
-              ],
-            ),
-          );
-        },
+                  const SizedBox(height: AppSpacing.standard),
+
+                  // 4. Notifications & Appearance Settings
+                  Card(
+                    color: AppColors.surfaceVariant,
+                    elevation: 0,
+                    shape: AppShapes.card,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.standard),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'Preferences',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.standard),
+                          SwitchListTile(
+                            title: const Text(
+                              'Enable Notifications',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              'Receive reminders when it is time to pray.',
+                            ),
+                            value: settings.notificationsEnabled,
+                            activeColor: AppColors.primary,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: (val) {
+                              _autoSave(
+                                settings.copyWith(notificationsEnabled: val),
+                              );
+                            },
+                          ),
+                          SwitchListTile(
+                            title: const Text(
+                              'Qaza Reminders',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              'A morning reminder for your make-up prayers.',
+                            ),
+                            value: settings.enableQazaReminders,
+                            activeColor: AppColors.primary,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: settings.notificationsEnabled
+                                ? (val) => _autoSave(
+                                    settings.copyWith(enableQazaReminders: val),
+                                  )
+                                : null,
+                          ),
+                          SwitchListTile(
+                            title: const Text(
+                              'Show Streaks',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              'Days in a row you logged a prayer, shown on the home screen.',
+                            ),
+                            value: settings.streaksVisible,
+                            activeColor: AppColors.primary,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: (val) {
+                              _autoSave(settings.copyWith(streaksVisible: val));
+                            },
+                          ),
+                          SwitchListTile(
+                            title: const Text(
+                              'Prayer Gate',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            subtitle: const Text(
+                              'Show a gentle reminder in Nūr during an open prayer window.',
+                            ),
+                            value: settings.prayerGateEnabled,
+                            activeColor: AppColors.primary,
+                            contentPadding: EdgeInsets.zero,
+                            onChanged: (val) {
+                              _autoSave(
+                                settings.copyWith(prayerGateEnabled: val),
+                              );
+                            },
+                          ),
+                          if (Platform.isAndroid &&
+                              settings.prayerGateEnabled) ...[
+                            const Divider(height: 24),
+                            _PrayerGateTier3Section(
+                              settings: settings,
+                              onSave: _autoSave,
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.standard),
+
+                  _AdhanCard(settings: settings, onSave: _autoSave),
+                  const SizedBox(height: AppSpacing.standard),
+
+                  // Account Card
+                  BlocBuilder<AuthBloc, AuthState>(
+                    builder: (context, authState) {
+                      final isGuest = authState is AuthGuest;
+                      final isAuthenticated = authState is AuthAuthenticated;
+                      final isSigningOut = authState is AuthLoading;
+
+                      if (!isGuest && !isAuthenticated && !isSigningOut) {
+                        return const SizedBox.shrink();
+                      }
+
+                      return Card(
+                        color: AppColors.surfaceVariant,
+                        elevation: 0,
+                        shape: AppShapes.card,
+                        child: Padding(
+                          padding: const EdgeInsets.all(AppSpacing.standard),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                'Account',
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                              ),
+                              const SizedBox(height: AppSpacing.tight),
+                              if (isGuest)
+                                Text(
+                                  'You are browsing as a guest. Your prayer data stays on this phone.',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.missedState),
+                                )
+                              else if (isAuthenticated) ...[
+                                Text(
+                                  UserProfileHelper.accountStatusLabel(
+                                    authState,
+                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  UserProfileHelper.accountEmail(
+                                        settings,
+                                        authState,
+                                      ) ??
+                                      'Signed in',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(color: AppColors.missedState),
+                                ),
+                              ],
+                              const SizedBox(height: AppSpacing.standard),
+                              if (isGuest)
+                                OutlinedButton.icon(
+                                  onPressed: () {
+                                    HapticsHelper.lightImpact();
+                                    context.push('/auth/sign-in');
+                                  },
+                                  icon: const Icon(
+                                    Icons.login_rounded,
+                                    size: 18,
+                                  ),
+                                  label: const Text('Sign In / Create Account'),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary,
+                                    side: BorderSide(color: AppColors.primary),
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      48,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                )
+                              else
+                                ElevatedButton.icon(
+                                  onPressed: isSigningOut
+                                      ? null
+                                      : _confirmSignOut,
+                                  icon: isSigningOut
+                                      ? SizedBox(
+                                          width: 18,
+                                          height: 18,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                            color: AppColors.onPrimary,
+                                          ),
+                                        )
+                                      : Icon(
+                                          Icons.logout_rounded,
+                                          color: AppColors.onPrimary,
+                                          size: 18,
+                                        ),
+                                  label: Text(
+                                    isSigningOut
+                                        ? 'Signing out...'
+                                        : 'Sign Out',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppColors.primary,
+                                    foregroundColor: AppColors.onPrimary,
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      48,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                ),
+                              if (isAuthenticated)
+                                TextButton(
+                                  onPressed: () =>
+                                      _confirmDeleteData(account: true),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.error,
+                                    minimumSize: const Size(
+                                      double.infinity,
+                                      48,
+                                    ),
+                                  ),
+                                  child: const Text('Delete account'),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: AppSpacing.standard),
+
+                  // 5. About & Disclaimer & Danger Zone
+                  Card(
+                    color: AppColors.surfaceVariant,
+                    elevation: 0,
+                    shape: AppShapes.card,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.standard),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            'About Nūr',
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.standard),
+                          Text(
+                            'Nūr is designed as a compassionate tool for self-reflection and establishing consistency. For formal religious rulings and details on Qaza prayers, please consult trusted scholars.',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: AppColors.missedState,
+                                  fontStyle: FontStyle.italic,
+                                ),
+                          ),
+                          const SizedBox(height: AppSpacing.standard),
+                          Divider(color: AppColors.outline),
+                          const SizedBox(height: AppSpacing.standard),
+                          ElevatedButton.icon(
+                            onPressed: _confirmDeleteData,
+                            icon: Icon(
+                              Icons.delete_forever_rounded,
+                              color: AppColors.onPrimary,
+                              size: 20,
+                            ),
+                            label: const Text(
+                              'Delete All Data',
+                              style: TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.error,
+                              foregroundColor: AppColors.onPrimary,
+                              minimumSize: const Size(double.infinity, 50),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.section),
+                ],
+              ),
+            );
+          },
         ),
       ),
     );
@@ -715,10 +737,7 @@ class _PrayerGateTier3Section extends StatefulWidget {
   final SettingsEntity settings;
   final ValueChanged<SettingsEntity> onSave;
 
-  const _PrayerGateTier3Section({
-    required this.settings,
-    required this.onSave,
-  });
+  const _PrayerGateTier3Section({required this.settings, required this.onSave});
 
   @override
   State<_PrayerGateTier3Section> createState() =>
@@ -770,8 +789,9 @@ class _PrayerGateTier3SectionState extends State<_PrayerGateTier3Section>
 
   @override
   Widget build(BuildContext context) {
-    final blockedCount =
-        parseBlockedAppPackages(widget.settings.blockedAppPackagesJson).length;
+    final blockedCount = parseBlockedAppPackages(
+      widget.settings.blockedAppPackagesJson,
+    ).length;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -854,9 +874,9 @@ class _PermissionRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppColors.missedState,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.missedState),
             ),
           ),
           if (!granted)
@@ -906,10 +926,9 @@ class _AdhanCard extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     try {
       // Null means the user backed out; empty means the phone's default.
-      final picked = await _adhanChannel.invokeMethod<String>(
-        'pickSound',
-        {'current': settings.adhanSound},
-      );
+      final picked = await _adhanChannel.invokeMethod<String>('pickSound', {
+        'current': settings.adhanSound,
+      });
       if (picked != null) onSave(settings.copyWith(adhanSound: picked));
     } on PlatformException catch (e) {
       debugPrint('Adhan sound picker failed: $e');
@@ -934,20 +953,19 @@ class _AdhanCard extends StatelessWidget {
             Text(
               'Adhan',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: AppSpacing.micro),
             Text(
               enabled
                   ? 'Rings with your alarm sound at prayer time. Stop it from '
-                      'the notification. It ends by itself after 3 minutes.'
+                        'the notification. It ends by itself after 3 minutes.'
                   : 'Turn on notifications to use the adhan.',
-              style: Theme.of(context)
-                  .textTheme
-                  .bodySmall
-                  ?.copyWith(color: AppColors.missedState),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: AppColors.missedState),
             ),
             for (final prayer in PrayerName.values)
               SwitchListTile(
@@ -966,7 +984,7 @@ class _AdhanCard extends StatelessWidget {
                 subtitle: Text(
                   settings.adhanSound.isEmpty
                       ? 'Phone alarm sound. To use a recording, put it in the '
-                          'Alarms folder, then choose it here.'
+                            'Alarms folder, then choose it here.'
                       : 'Your chosen sound',
                 ),
                 trailing: const Icon(Icons.chevron_right),
@@ -990,7 +1008,8 @@ class _AdhanCard extends StatelessWidget {
                 trailing: const Icon(Icons.fullscreen),
                 onTap: () => getIt<FlutterLocalNotificationsPlugin>()
                     .resolvePlatformSpecificImplementation<
-                        AndroidFlutterLocalNotificationsPlugin>()
+                      AndroidFlutterLocalNotificationsPlugin
+                    >()
                     ?.requestFullScreenIntentPermission(),
               ),
             ],

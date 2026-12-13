@@ -83,8 +83,9 @@ class AdhanPage extends StatelessWidget {
                   Text(
                     'Time for ${prayer.displayName}',
                     textAlign: TextAlign.center,
-                    style: text.headlineMedium
-                        ?.copyWith(color: AppColors.primary),
+                    style: text.headlineMedium?.copyWith(
+                      color: AppColors.primary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.major),
                   ElevatedButton.icon(

@@ -22,8 +22,10 @@ class QamarInteraction {
       QamarState.celebrating ||
       QamarState.warmApproval ||
       QamarState.compassionate ||
-      QamarState.freshStart =>
-        QamarCopyLibrary.getCopy(state, rotationIndex: rotationIndex),
+      QamarState.freshStart => QamarCopyLibrary.getCopy(
+        state,
+        rotationIndex: rotationIndex,
+      ),
       _ => QamarCopyLibrary.getTapCopy(state),
     };
   }

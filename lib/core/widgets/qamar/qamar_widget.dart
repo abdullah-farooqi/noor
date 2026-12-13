@@ -101,15 +101,14 @@ class _QamarWidgetState extends State<QamarWidget>
   }
 
   static bool _reacts(QamarState state) => switch (state) {
-        QamarState.celebrating ||
-        QamarState.warmApproval ||
-        QamarState.freshStart ||
-        QamarState.welcome ||
-        QamarState.attentive ||
-        QamarState.compassionate =>
-          true,
-        _ => false,
-      };
+    QamarState.celebrating ||
+    QamarState.warmApproval ||
+    QamarState.freshStart ||
+    QamarState.welcome ||
+    QamarState.attentive ||
+    QamarState.compassionate => true,
+    _ => false,
+  };
 
   void _scheduleBlink() {
     _blinkTimer?.cancel();
@@ -170,19 +169,19 @@ class _QamarWidgetState extends State<QamarWidget>
   }
 
   static Color _moonColor(QamarState state) => switch (state) {
-        QamarState.idle => AppColors.qamarSilver,
-        QamarState.attentive => AppColors.qamarGold,
-        QamarState.celebrating => AppColors.qamarBrightGold,
-        QamarState.warmApproval => AppColors.qamarGold,
-        QamarState.compassionate => AppColors.qamarSilver,
-        QamarState.serene => AppColors.qamarDeepGold,
-        QamarState.fajrDawn => AppColors.qamarBlueWhite,
-        QamarState.daytime => const Color(0xFFECEAE3),
-        QamarState.night => AppColors.qamarGold,
-        QamarState.freshStart => AppColors.qamarFreshWhite,
-        QamarState.patient => AppColors.qamarMutedSilver,
-        QamarState.welcome => AppColors.qamarBrightGold,
-      };
+    QamarState.idle => AppColors.qamarSilver,
+    QamarState.attentive => AppColors.qamarGold,
+    QamarState.celebrating => AppColors.qamarBrightGold,
+    QamarState.warmApproval => AppColors.qamarGold,
+    QamarState.compassionate => AppColors.qamarSilver,
+    QamarState.serene => AppColors.qamarDeepGold,
+    QamarState.fajrDawn => AppColors.qamarBlueWhite,
+    QamarState.daytime => const Color(0xFFECEAE3),
+    QamarState.night => AppColors.qamarGold,
+    QamarState.freshStart => AppColors.qamarFreshWhite,
+    QamarState.patient => AppColors.qamarMutedSilver,
+    QamarState.welcome => AppColors.qamarBrightGold,
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -234,12 +233,16 @@ class _QamarWidgetState extends State<QamarWidget>
 
 class _QamarPainter extends CustomPainter {
   _QamarPainter(this.anim, this.color)
-      : state = anim.widget.state,
-        super(
-          repaint: Listenable.merge(
-            [anim._clock, anim._enter, anim._react, anim._blink, anim._gaze],
-          ),
-        );
+    : state = anim.widget.state,
+      super(
+        repaint: Listenable.merge([
+          anim._clock,
+          anim._enter,
+          anim._react,
+          anim._blink,
+          anim._gaze,
+        ]),
+      );
 
   final _QamarWidgetState anim;
   final QamarState state;
@@ -361,9 +364,8 @@ class _QamarPainter extends CustomPainter {
       QamarState.patient || QamarState.compassionate => const Color(0xFF6A6058),
       _ => const Color(0xFF4E3D20),
     };
-    final gaze = Offset.lerp(anim._gazeFrom, anim._gazeTo, anim._gaze.value)! *
-        r *
-        0.06;
+    final gaze =
+        Offset.lerp(anim._gazeFrom, anim._gazeTo, anim._gaze.value)! * r * 0.06;
     final open = 1 - anim._blink.value * 0.92;
     final line = Paint()
       ..color = ink
@@ -379,7 +381,12 @@ class _QamarPainter extends CustomPainter {
         canvas.drawPath(
           Path()
             ..moveTo(eye.dx - r * 0.12, eye.dy)
-            ..quadraticBezierTo(eye.dx, eye.dy + dip, eye.dx + r * 0.12, eye.dy),
+            ..quadraticBezierTo(
+              eye.dx,
+              eye.dy + dip,
+              eye.dx + r * 0.12,
+              eye.dy,
+            ),
           line,
         );
         continue;
@@ -403,9 +410,9 @@ class _QamarPainter extends CustomPainter {
     }
 
     final blush = Paint()
-      ..color = const Color(0xFFE08A6B).withValues(
-        alpha: _happy || state == QamarState.welcome ? 0.45 : 0.22,
-      )
+      ..color = const Color(
+        0xFFE08A6B,
+      ).withValues(alpha: _happy || state == QamarState.welcome ? 0.45 : 0.22)
       ..maskFilter = MaskFilter.blur(BlurStyle.normal, r * 0.05);
     for (final side in const [-1.0, 1.0]) {
       canvas.drawOval(
@@ -425,7 +432,11 @@ class _QamarPainter extends CustomPainter {
         Path()
           ..moveTo(mouth.dx - r * 0.22, mouth.dy)
           ..quadraticBezierTo(
-              mouth.dx, mouth.dy + r * 0.42, mouth.dx + r * 0.22, mouth.dy)
+            mouth.dx,
+            mouth.dy + r * 0.42,
+            mouth.dx + r * 0.22,
+            mouth.dy,
+          )
           ..close(),
         Paint()..color = ink,
       );
@@ -440,7 +451,11 @@ class _QamarPainter extends CustomPainter {
       Path()
         ..moveTo(mouth.dx - r * 0.18, mouth.dy)
         ..quadraticBezierTo(
-            mouth.dx, mouth.dy + curve, mouth.dx + r * 0.18, mouth.dy),
+          mouth.dx,
+          mouth.dy + curve,
+          mouth.dx + r * 0.18,
+          mouth.dy,
+        ),
       line,
     );
   }
@@ -451,7 +466,8 @@ class _QamarPainter extends CustomPainter {
       ..color = AppColors.qamarDeepGold.withValues(alpha: (1 - t).clamp(0, 1));
     for (var i = 0; i < 8; i++) {
       final angle = i * math.pi / 4 + math.pi / 8;
-      final at = center +
+      final at =
+          center +
           Offset(math.cos(angle), math.sin(angle)) * (r * (0.9 + 0.55 * out));
       final s = r * (i.isEven ? 0.13 : 0.08) * math.sin(t * math.pi);
       canvas.drawPath(

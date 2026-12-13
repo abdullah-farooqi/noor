@@ -1,10 +1,4 @@
-enum QazaCalendarDayKind {
-  none,
-  pending,
-  assigned,
-  completed,
-  mixed,
-}
+enum QazaCalendarDayKind { none, pending, assigned, completed, mixed }
 
 class QazaCalendarDaySummary {
   final int epochDay;

@@ -94,9 +94,7 @@ class NotificationSchedulerService {
     );
   }
 
-  Future<Either<Failure, void>> scheduleQazaReminders(
-    SettingsEntity settings,
-  ) {
+  Future<Either<Failure, void>> scheduleQazaReminders(SettingsEntity settings) {
     return _qazaReminderScheduler.scheduleQazaReminders(settings);
   }
 
@@ -106,9 +104,7 @@ class NotificationSchedulerService {
     return _systemReminderScheduler.scheduleEveningSummaries(settings);
   }
 
-  Future<Either<Failure, void>> scheduleWeeklyReset(
-    SettingsEntity settings,
-  ) {
+  Future<Either<Failure, void>> scheduleWeeklyReset(SettingsEntity settings) {
     return _systemReminderScheduler.scheduleWeeklyReset(settings);
   }
 

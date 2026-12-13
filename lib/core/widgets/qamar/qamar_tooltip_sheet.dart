@@ -49,9 +49,7 @@ Future<void> showQamarTooltipSheet(
                         const SizedBox(height: AppSpacing.standard),
                         Text(
                           'Qamar',
-                          style: Theme.of(sheetContext)
-                              .textTheme
-                              .titleLarge
+                          style: Theme.of(sheetContext).textTheme.titleLarge
                               ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,

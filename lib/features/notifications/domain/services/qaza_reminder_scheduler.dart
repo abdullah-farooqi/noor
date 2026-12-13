@@ -12,10 +12,7 @@ class QazaReminderScheduler {
   final NotificationRepository _notificationRepository;
   final PrayerRepository _prayerRepository;
 
-  QazaReminderScheduler(
-    this._notificationRepository,
-    this._prayerRepository,
-  );
+  QazaReminderScheduler(this._notificationRepository, this._prayerRepository);
 
   Future<Either<Failure, void>> scheduleQazaReminders(
     SettingsEntity settings,

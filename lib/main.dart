@@ -56,7 +56,7 @@ class _NurAppState extends State<NurApp> with WidgetsBindingObserver {
   void _followSystemTheme() {
     AppColors.isDark =
         WidgetsBinding.instance.platformDispatcher.platformBrightness ==
-            Brightness.dark;
+        Brightness.dark;
   }
 
   @override

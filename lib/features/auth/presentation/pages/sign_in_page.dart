@@ -31,11 +31,11 @@ class _SignInPageState extends State<SignInPage> {
     if (_formKey.currentState!.validate()) {
       HapticsHelper.lightImpact();
       context.read<AuthBloc>().add(
-            AuthEmailSignInRequested(
-              email: _emailController.text.trim(),
-              password: _passwordController.text,
-            ),
-          );
+        AuthEmailSignInRequested(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+        ),
+      );
     } else {
       HapticsHelper.errorImpact();
     }
@@ -91,8 +91,9 @@ class _SignInPageState extends State<SignInPage> {
         ),
         body: SafeArea(
           child: SingleChildScrollView(
-            padding:
-                const EdgeInsets.symmetric(horizontal: AppSpacing.screenEdge),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenEdge,
+            ),
             child: Form(
               key: _formKey,
               child: Column(
@@ -102,16 +103,16 @@ class _SignInPageState extends State<SignInPage> {
                   Text(
                     'Welcome Back',
                     style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.micro),
                   Text(
                     'Sign in to your Nūr account.',
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: AppColors.missedState,
-                        ),
+                      color: AppColors.missedState,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.major),
 
@@ -123,7 +124,8 @@ class _SignInPageState extends State<SignInPage> {
                         // Email Field
                         Text(
                           'Email Address',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                          style: Theme.of(context).textTheme.labelLarge
+                              ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -139,15 +141,16 @@ class _SignInPageState extends State<SignInPage> {
                           autofillHints: const [AutofillHints.email],
                           decoration: InputDecoration(
                             hintText: 'Enter your email',
-                            prefixIcon: Icon(Icons.email_outlined,
-                                color: AppColors.missedState),
+                            prefixIcon: Icon(
+                              Icons.email_outlined,
+                              color: AppColors.missedState,
+                            ),
                           ),
                           validator: (value) {
                             if (value == null || value.trim().isEmpty) {
                               return 'Please enter your email';
                             }
-                            final emailRegExp =
-                                RegExp(r'^[^@]+@[^@]+\.[^@]+');
+                            final emailRegExp = RegExp(r'^[^@]+@[^@]+\.[^@]+');
                             if (!emailRegExp.hasMatch(value.trim())) {
                               return 'Please enter a valid email';
                             }
@@ -162,9 +165,7 @@ class _SignInPageState extends State<SignInPage> {
                             Expanded(
                               child: Text(
                                 'Password',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .labelLarge
+                                style: Theme.of(context).textTheme.labelLarge
                                     ?.copyWith(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.bold,
@@ -175,9 +176,7 @@ class _SignInPageState extends State<SignInPage> {
                               onPressed: _showForgotPasswordBottomSheet,
                               child: Text(
                                 'Forgot Password?',
-                                style: Theme.of(context)
-                                    .textTheme
-                                    .bodyMedium
+                                style: Theme.of(context).textTheme.bodyMedium
                                     ?.copyWith(
                                       color: AppColors.primary,
                                       fontWeight: FontWeight.bold,
@@ -198,10 +197,14 @@ class _SignInPageState extends State<SignInPage> {
                           autofillHints: const [AutofillHints.password],
                           decoration: InputDecoration(
                             hintText: 'Enter your password',
-                            prefixIcon: Icon(Icons.lock_outline,
-                                color: AppColors.missedState),
+                            prefixIcon: Icon(
+                              Icons.lock_outline,
+                              color: AppColors.missedState,
+                            ),
                             suffixIcon: IconButton(
-                              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                              tooltip: _obscurePassword
+                                  ? 'Show password'
+                                  : 'Hide password',
                               icon: Icon(
                                 _obscurePassword
                                     ? Icons.visibility_off_outlined
@@ -237,9 +240,13 @@ class _SignInPageState extends State<SignInPage> {
 
                       if (isLockedOut) {
                         final remaining = state.remainingLockout;
-                        final mm = remaining.inMinutes.toString().padLeft(2, '0');
-                        final ss =
-                            (remaining.inSeconds % 60).toString().padLeft(2, '0');
+                        final mm = remaining.inMinutes.toString().padLeft(
+                          2,
+                          '0',
+                        );
+                        final ss = (remaining.inSeconds % 60)
+                            .toString()
+                            .padLeft(2, '0');
                         return Column(
                           children: [
                             Container(
@@ -293,8 +300,9 @@ class _SignInPageState extends State<SignInPage> {
                         );
                       }
 
-                      final attempts =
-                          state is AuthErrorState ? state.failedAttempts : 0;
+                      final attempts = state is AuthErrorState
+                          ? state.failedAttempts
+                          : 0;
                       final attemptsLeft = AuthBloc.maxAttempts - attempts;
 
                       return Column(
@@ -337,10 +345,12 @@ class _SignInPageState extends State<SignInPage> {
                       Expanded(child: Divider(color: AppColors.outline)),
                       Padding(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.standard),
+                          horizontal: AppSpacing.standard,
+                        ),
                         child: Text(
                           'OR',
-                          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
                                 color: AppColors.missedState,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -360,9 +370,9 @@ class _SignInPageState extends State<SignInPage> {
                             ? null
                             : () {
                                 HapticsHelper.lightImpact();
-                                context
-                                    .read<AuthBloc>()
-                                    .add(AuthGoogleSignInRequested());
+                                context.read<AuthBloc>().add(
+                                  AuthGoogleSignInRequested(),
+                                );
                               },
                         style: OutlinedButton.styleFrom(
                           side: BorderSide(color: AppColors.outline),
@@ -371,20 +381,21 @@ class _SignInPageState extends State<SignInPage> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.g_mobiledata,
-                                size: 28, color: AppColors.secondary),
+                            const Icon(
+                              Icons.g_mobiledata,
+                              size: 28,
+                              color: AppColors.secondary,
+                            ),
                             const SizedBox(width: AppSpacing.tight),
                             Flexible(
                               child: Text(
-                              'Continue with Google',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .labelLarge
-                                  ?.copyWith(
-                                    fontWeight: FontWeight.bold,
-                                    color: AppColors.primary,
-                                  ),
-                            ),
+                                'Continue with Google',
+                                style: Theme.of(context).textTheme.labelLarge
+                                    ?.copyWith(
+                                      fontWeight: FontWeight.bold,
+                                      color: AppColors.primary,
+                                    ),
+                              ),
                             ),
                           ],
                         ),
@@ -401,8 +412,8 @@ class _SignInPageState extends State<SignInPage> {
                       Text(
                         "Don't have an account? ",
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.missedState,
-                            ),
+                          color: AppColors.missedState,
+                        ),
                       ),
                       TextButton(
                         onPressed: () {
@@ -411,7 +422,8 @@ class _SignInPageState extends State<SignInPage> {
                         },
                         child: Text(
                           'Sign Up',
-                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.bold,
                               ),
@@ -525,16 +537,16 @@ class _ForgotPasswordBottomSheetState extends State<ForgotPasswordBottomSheet> {
               Text(
                 'Reset Password',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: AppSpacing.tight),
               Text(
                 'Enter your email and we\'ll send a reset link if an account exists.',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.missedState,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.missedState),
               ),
               const SizedBox(height: AppSpacing.section),
               TextFormField(
@@ -545,8 +557,10 @@ class _ForgotPasswordBottomSheetState extends State<ForgotPasswordBottomSheet> {
                 autofillHints: const [AutofillHints.email],
                 decoration: InputDecoration(
                   hintText: 'Enter your email',
-                  prefixIcon:
-                      Icon(Icons.email_outlined, color: AppColors.missedState),
+                  prefixIcon: Icon(
+                    Icons.email_outlined,
+                    color: AppColors.missedState,
+                  ),
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
@@ -593,17 +607,17 @@ class _ForgotPasswordBottomSheetState extends State<ForgotPasswordBottomSheet> {
                 'Check Your Inbox',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
-                    ),
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
               const SizedBox(height: AppSpacing.tight),
               Text(
                 'If an account with that email exists, you\'ll receive a reset link shortly.',
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.missedState,
-                    ),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodyMedium?.copyWith(color: AppColors.missedState),
               ),
               const SizedBox(height: AppSpacing.section),
             ],

@@ -39,7 +39,8 @@ class DashboardPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<DashboardBloc, DashboardState>(
-      listenWhen: (p, c) => p.errorMessage != c.errorMessage && c.errorMessage != null,
+      listenWhen: (p, c) =>
+          p.errorMessage != c.errorMessage && c.errorMessage != null,
       listener: (context, state) {
         if (state.errorMessage != null) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -71,8 +72,7 @@ class DashboardPage extends StatelessWidget {
               message:
                   'Could not load today\'s prayer times. Check your connection '
                   'and your city in Settings.',
-              onRetry: () =>
-                  context.read<DashboardBloc>().add(LoadDashboard()),
+              onRetry: () => context.read<DashboardBloc>().add(LoadDashboard()),
             ),
           );
         }
@@ -150,10 +150,7 @@ class DashboardPage extends StatelessWidget {
                       ),
                       IconButton(
                         tooltip: 'Refresh',
-                        icon: Icon(
-                          Icons.refresh,
-                          color: AppColors.primary,
-                        ),
+                        icon: Icon(Icons.refresh, color: AppColors.primary),
                         onPressed: () {
                           HapticsHelper.lightImpact();
                           context.read<DashboardBloc>().add(LoadDashboard());
@@ -276,7 +273,9 @@ class DashboardPage extends StatelessWidget {
               TextButton(
                 onPressed: () {
                   HapticsHelper.lightImpact();
-                  context.read<DashboardBloc>().add(DismissBatteryBannerEvent());
+                  context.read<DashboardBloc>().add(
+                    DismissBatteryBannerEvent(),
+                  );
                 },
                 child: const Text('Dismiss'),
               ),
@@ -284,12 +283,16 @@ class DashboardPage extends StatelessWidget {
               ElevatedButton(
                 onPressed: () {
                   HapticsHelper.lightImpact();
-                  context.read<DashboardBloc>().add(OpenBatteryOptimizationEvent());
+                  context.read<DashboardBloc>().add(
+                    OpenBatteryOptimizationEvent(),
+                  );
                 },
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(80, 36),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: const Text('Fix'),
               ),
@@ -343,7 +346,9 @@ class DashboardPage extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(80, 36),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             child: const Text('Allow'),
           ),
@@ -393,7 +398,9 @@ class DashboardPage extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               minimumSize: const Size(80, 36),
               padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
             ),
             child: const Text('Reset'),
           ),
@@ -415,10 +422,7 @@ class DashboardPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.warning_amber_rounded,
-                color: AppColors.missedState,
-              ),
+              Icon(Icons.warning_amber_rounded, color: AppColors.missedState),
               const SizedBox(width: AppSpacing.tight),
               Expanded(
                 child: Text(
@@ -454,7 +458,9 @@ class DashboardPage extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   minimumSize: const Size(100, 48),
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                 ),
                 child: const Text('I prayed it'),
               ),
@@ -500,8 +506,7 @@ class DashboardPage extends StatelessWidget {
                 ),
                 Text(
                   'Best so far: ${streak.best}',
-                  style:
-                      text.bodySmall?.copyWith(color: AppColors.missedState),
+                  style: text.bodySmall?.copyWith(color: AppColors.missedState),
                 ),
               ],
             ),
@@ -574,11 +579,7 @@ class DashboardPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(
-                Icons.auto_awesome,
-                color: AppColors.primary,
-                size: 24,
-              ),
+              Icon(Icons.auto_awesome, color: AppColors.primary, size: 24),
               const SizedBox(width: AppSpacing.tight),
               Expanded(
                 child: Column(
@@ -706,100 +707,104 @@ class DashboardPage extends StatelessWidget {
       button: true,
       checked: isLogged,
       child: GestureDetector(
-      onTap: () {
-        HapticsHelper.selectionClick();
-        final nextStatus = isLogged
-            ? PrayerStatus.notLogged
-            : PrayerStatus.prayedOnTime;
-        context.read<DashboardBloc>().add(
-          LogPrayerEvent(prayerName: prayer.prayerName, status: nextStatus),
-        );
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.all(AppSpacing.standard),
-        decoration: BoxDecoration(
-          color: cardColor,
-          borderRadius: AppShapes.card.borderRadius,
-          border: Border.all(color: borderCol, width: 1.5),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    prayer.prayerName.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Rubik',
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: textColor,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    prayer.status.displayName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 12,
-                      color: isLogged
-                          ? AppColors.primary
-                          : AppColors.missedState,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: AppSpacing.tight),
-            Flexible(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Flexible(
-                    child: Text(
-                      prayer.prayerName.arabicName,
+        onTap: () {
+          HapticsHelper.selectionClick();
+          final nextStatus = isLogged
+              ? PrayerStatus.notLogged
+              : PrayerStatus.prayedOnTime;
+          context.read<DashboardBloc>().add(
+            LogPrayerEvent(prayerName: prayer.prayerName, status: nextStatus),
+          );
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(AppSpacing.standard),
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: AppShapes.card.borderRadius,
+            border: Border.all(color: borderCol, width: 1.5),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      prayer.prayerName.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: 22,
+                        fontFamily: 'Rubik',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
                         color: textColor,
                       ),
                     ),
-                  ),
-                  const SizedBox(width: AppSpacing.standard),
-                  if (isLogged)
-                    Icon(
-                      Icons.check_circle,
-                      color: AppColors.primary,
-                      size: 24,
-                    )
-                  else if (isMissed)
-                    Icon(
-                      Icons.radio_button_unchecked,
-                      color: AppColors.missedState,
-                      size: 24,
-                    )
-                  else if (isQaza)
-                    const Icon(Icons.stars, color: AppColors.secondary, size: 24)
-                  else
-                    Icon(
-                      Icons.radio_button_unchecked,
-                      color: AppColors.outline,
-                      size: 24,
+                    const SizedBox(height: 2),
+                    Text(
+                      prayer.status.displayName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: isLogged
+                            ? AppColors.primary
+                            : AppColors.missedState,
+                      ),
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+              const SizedBox(width: AppSpacing.tight),
+              Flexible(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Flexible(
+                      child: Text(
+                        prayer.prayerName.arabicName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: 'Amiri',
+                          fontSize: 22,
+                          color: textColor,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.standard),
+                    if (isLogged)
+                      Icon(
+                        Icons.check_circle,
+                        color: AppColors.primary,
+                        size: 24,
+                      )
+                    else if (isMissed)
+                      Icon(
+                        Icons.radio_button_unchecked,
+                        color: AppColors.missedState,
+                        size: 24,
+                      )
+                    else if (isQaza)
+                      const Icon(
+                        Icons.stars,
+                        color: AppColors.secondary,
+                        size: 24,
+                      )
+                    else
+                      Icon(
+                        Icons.radio_button_unchecked,
+                        color: AppColors.outline,
+                        size: 24,
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
       ),
     );
   }
@@ -812,8 +817,11 @@ class _DashboardMascot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocSelector<DashboardBloc, DashboardState,
-        (QamarState, PrayerName?)>(
+    return BlocSelector<
+      DashboardBloc,
+      DashboardState,
+      (QamarState, PrayerName?)
+    >(
       selector: (s) {
         final open = s.todayPrayers.any(
           (p) =>
@@ -827,9 +835,11 @@ class _DashboardMascot extends StatelessWidget {
             activePrayer: s.activePrayer,
             lastAction: s.lastAction,
             isWindowOpen: open,
-            allPrayersDone: s.todayPrayers.isNotEmpty &&
-                s.todayPrayers
-                    .every((p) => p.status == PrayerStatus.prayedOnTime),
+            allPrayersDone:
+                s.todayPrayers.isNotEmpty &&
+                s.todayPrayers.every(
+                  (p) => p.status == PrayerStatus.prayedOnTime,
+                ),
             isLongAbsence: s.isLongAbsence,
             isFreshStart: s.isFreshStart,
           ),
@@ -850,8 +860,9 @@ class _DashboardMascot extends StatelessWidget {
           copyLine: line,
           tooltip: QamarTooltipData(
             state: mood,
-            activePrayerLine:
-                active == null ? null : 'Now: ${active.displayName}',
+            activePrayerLine: active == null
+                ? null
+                : 'Now: ${active.displayName}',
           ),
         );
       },
@@ -909,10 +920,7 @@ class _DashboardHeroCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.major),
           decoration: BoxDecoration(
             gradient: const LinearGradient(
-              colors: [
-                AppColors.hero,
-                AppColors.heroEnd,
-              ],
+              colors: [AppColors.hero, AppColors.heroEnd],
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
@@ -1042,7 +1050,9 @@ class _DashboardHeroCard extends StatelessWidget {
                               backgroundColor: AppColors.onHero,
                               foregroundColor: AppColors.hero,
                               minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                             ),
                             child: const Text(
                               'Prayed',
@@ -1058,7 +1068,9 @@ class _DashboardHeroCard extends StatelessWidget {
                               foregroundColor: AppColors.onHero,
                               side: const BorderSide(color: AppColors.onHero),
                               minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                             ),
                             onPressed: () => _logActivePrayer(
                               context,
@@ -1081,9 +1093,13 @@ class _DashboardHeroCard extends StatelessWidget {
                               PrayerStatus.missed,
                             ),
                             style: TextButton.styleFrom(
-                              foregroundColor: AppColors.onHero.withValues(alpha: 0.8),
+                              foregroundColor: AppColors.onHero.withValues(
+                                alpha: 0.8,
+                              ),
                               minimumSize: const Size(0, 44),
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                              ),
                             ),
                             child: const Text(
                               'Missed',

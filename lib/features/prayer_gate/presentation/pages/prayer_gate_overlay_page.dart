@@ -82,105 +82,107 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
           body: SafeArea(
             child: Center(
               child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.screenEdge),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _buildQamarGlow(),
-                  const SizedBox(height: AppSpacing.section),
-                  Text(
-                    prayer.arabicName,
-                    style: Theme.of(context).textTheme.displayMedium?.copyWith(
-                          fontFamily: AppTheme.arabicFontFamily,
-                          color: AppColors.secondary,
-                          fontSize: 42,
-                        ),
-                  ).animate().fadeIn(duration: 400.ms),
-                  const SizedBox(height: AppSpacing.tight),
-                  Text(
-                    '${prayer.displayName} time',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.missedState,
-                        ),
-                  ),
-                  const SizedBox(height: AppSpacing.tight),
-                  Text(
-                    _formatRemaining(_remaining),
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontSize: 13,
+                padding: const EdgeInsets.all(AppSpacing.screenEdge),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _buildQamarGlow(),
+                    const SizedBox(height: AppSpacing.section),
+                    Text(
+                      prayer.arabicName,
+                      style: Theme.of(context).textTheme.displayMedium
+                          ?.copyWith(
+                            fontFamily: AppTheme.arabicFontFamily,
+                            color: AppColors.secondary,
+                            fontSize: 42,
+                          ),
+                    ).animate().fadeIn(duration: 400.ms),
+                    const SizedBox(height: AppSpacing.tight),
+                    Text(
+                      '${prayer.displayName} time',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.missedState,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.major),
-                  Text(
-                    '"The most beloved of deeds to Allah is that which is consistent, even if it is small."',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.primary,
-                      fontStyle: FontStyle.italic,
-                      height: 1.4,
+                    const SizedBox(height: AppSpacing.tight),
+                    Text(
+                      _formatRemaining(_remaining),
+                      style: TextStyle(color: AppColors.primary, fontSize: 13),
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.major),
-                  ElevatedButton(
-                    onPressed: () {
-                      HapticsHelper.mediumImpact();
-                      context.read<PrayerGateBloc>().add(PrayerGatePrayedTapped());
-                    },
-                    style: ElevatedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
+                    const SizedBox(height: AppSpacing.major),
+                    Text(
+                      '"The most beloved of deeds to Allah is that which is consistent, even if it is small."',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontStyle: FontStyle.italic,
+                        height: 1.4,
+                      ),
                     ),
-                    child: const Text('I prayed'),
-                  ),
-                  const SizedBox(height: AppSpacing.tight),
-                  OutlinedButton(
-                    onPressed: () {
-                      HapticsHelper.lightImpact();
-                      context.read<PrayerGateBloc>().add(PrayerGateQazaTapped());
-                    },
-                    style: OutlinedButton.styleFrom(
-                      minimumSize: const Size(double.infinity, 56),
+                    const SizedBox(height: AppSpacing.major),
+                    ElevatedButton(
+                      onPressed: () {
+                        HapticsHelper.mediumImpact();
+                        context.read<PrayerGateBloc>().add(
+                          PrayerGatePrayedTapped(),
+                        );
+                      },
+                      style: ElevatedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 56),
+                      ),
+                      child: const Text('I prayed'),
                     ),
-                    child: const Text('Log as Qaza'),
-                  ),
-                  const SizedBox(height: AppSpacing.tight),
-                  TextButton(
-                    onPressed: () {
-                      HapticsHelper.lightImpact();
-                      context
-                          .read<PrayerGateBloc>()
-                          .add(PrayerGateMissedTapped());
-                    },
-                    child: Text(
-                      'I missed this prayer',
-                      style: TextStyle(color: AppColors.missedState),
+                    const SizedBox(height: AppSpacing.tight),
+                    OutlinedButton(
+                      onPressed: () {
+                        HapticsHelper.lightImpact();
+                        context.read<PrayerGateBloc>().add(
+                          PrayerGateQazaTapped(),
+                        );
+                      },
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(double.infinity, 56),
+                      ),
+                      child: const Text('Log as Qaza'),
                     ),
-                  ),
-                  if (state.gateState.graceBypassAvailable) ...[
-                    const SizedBox(height: AppSpacing.standard),
+                    const SizedBox(height: AppSpacing.tight),
                     TextButton(
                       onPressed: () {
                         HapticsHelper.lightImpact();
-                        context
-                            .read<PrayerGateBloc>()
-                            .add(PrayerGateGraceBypassTapped());
+                        context.read<PrayerGateBloc>().add(
+                          PrayerGateMissedTapped(),
+                        );
                       },
                       child: Text(
-                        "I'll log this later  ›",
-                        style: TextStyle(color: AppColors.primary),
+                        'I missed this prayer',
+                        style: TextStyle(color: AppColors.missedState),
                       ),
                     ),
-                    Text(
-                      'You have until tomorrow to log this prayer.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: AppColors.missedState,
-                        fontSize: 11,
+                    if (state.gateState.graceBypassAvailable) ...[
+                      const SizedBox(height: AppSpacing.standard),
+                      TextButton(
+                        onPressed: () {
+                          HapticsHelper.lightImpact();
+                          context.read<PrayerGateBloc>().add(
+                            PrayerGateGraceBypassTapped(),
+                          );
+                        },
+                        child: Text(
+                          "I'll log this later  ›",
+                          style: TextStyle(color: AppColors.primary),
+                        ),
                       ),
-                    ),
+                      Text(
+                        'You have until tomorrow to log this prayer.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: AppColors.missedState,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ],
-                ],
-              ),
+                ),
               ),
             ),
           ),
@@ -194,8 +196,14 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
 
   String _formatRemaining(Duration remaining) {
     final hours = remaining.inHours;
-    final minutes = remaining.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = remaining.inSeconds.remainder(60).toString().padLeft(2, '0');
+    final minutes = remaining.inMinutes
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
+    final seconds = remaining.inSeconds
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
     if (hours > 0) return '${hours}h ${minutes}m remaining';
     return '${minutes}m ${seconds}s remaining';
   }

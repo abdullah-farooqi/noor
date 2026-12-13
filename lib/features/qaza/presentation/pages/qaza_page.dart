@@ -73,9 +73,9 @@ class _QazaPageState extends State<QazaPage> {
                   Text(
                     'Record Missed Prayer',
                     style: Theme.of(sheetCtx).textTheme.titleLarge?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.tight),
@@ -102,8 +102,8 @@ class _QazaPageState extends State<QazaPage> {
                       onTap: () {
                         HapticsHelper.lightImpact();
                         context.read<QazaBloc>().add(
-                              AddManualQazaItemEvent(prayer),
-                            );
+                          AddManualQazaItemEvent(prayer),
+                        );
                         Navigator.pop(sheetCtx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
@@ -135,10 +135,10 @@ class _QazaPageState extends State<QazaPage> {
         title: Text(
           'QAZA LEDGER',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-                letterSpacing: 1.5,
-              ),
+            color: AppColors.primary,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 1.5,
+          ),
         ),
         centerTitle: false,
         actions: [
@@ -157,23 +157,19 @@ class _QazaPageState extends State<QazaPage> {
                 onPressed: () {
                   HapticsHelper.selectionClick();
                   context.read<QazaBloc>().add(
-                        ChangeQazaViewMode(
-                          state.viewMode == QazaViewMode.list
-                              ? QazaViewMode.calendar
-                              : QazaViewMode.list,
-                        ),
-                      );
+                    ChangeQazaViewMode(
+                      state.viewMode == QazaViewMode.list
+                          ? QazaViewMode.calendar
+                          : QazaViewMode.list,
+                    ),
+                  );
                 },
               );
             },
           ),
           IconButton(
             tooltip: 'Add a missed prayer',
-            icon: Icon(
-              Icons.add_circle,
-              color: AppColors.primary,
-              size: 28,
-            ),
+            icon: Icon(Icons.add_circle, color: AppColors.primary, size: 28),
             onPressed: () {
               HapticsHelper.lightImpact();
               _showAddManualDialog(context);
@@ -225,9 +221,9 @@ class _QazaPageState extends State<QazaPage> {
                   Text(
                     'All Caught Up!',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: AppSpacing.tight),
@@ -264,11 +260,15 @@ class _QazaPageState extends State<QazaPage> {
                     selectedEpochDay: state.selectedEpochDay,
                     showColors: streaksVisible,
                     onMonthChanged: (month) {
-                      context.read<QazaBloc>().add(ChangeQazaCalendarMonth(month));
+                      context.read<QazaBloc>().add(
+                        ChangeQazaCalendarMonth(month),
+                      );
                     },
                     onDaySelected: (epochDay) {
                       HapticsHelper.selectionClick();
-                      context.read<QazaBloc>().add(SelectQazaCalendarDay(epochDay));
+                      context.read<QazaBloc>().add(
+                        SelectQazaCalendarDay(epochDay),
+                      );
                     },
                   ),
                   if (state.selectedDayItems.isNotEmpty) ...[
@@ -276,14 +276,16 @@ class _QazaPageState extends State<QazaPage> {
                     Text(
                       'Missed on ${_formatEpochDay(state.selectedEpochDay!)}',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: AppSpacing.tight),
                     ...state.selectedDayItems.map(
                       (item) => Padding(
-                        padding: const EdgeInsets.only(bottom: AppSpacing.tight),
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.tight,
+                        ),
                         child: _buildQueueItemCard(item),
                       ),
                     ),
@@ -308,9 +310,9 @@ class _QazaPageState extends State<QazaPage> {
                   Text(
                     "Today's Assigned Qaza",
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.tight),
                   ...state.assignedToday.map((item) {
@@ -331,9 +333,9 @@ class _QazaPageState extends State<QazaPage> {
                   Text(
                     'Recent Wins (7 days)',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.tight),
                   ...state.completedHistory.map(

@@ -35,10 +35,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
   bool _isInitialized = false;
   final Map<int, DateTime> _scheduledFireTimes = {};
 
-  NotificationRepositoryImpl(
-    this._notificationsPlugin,
-    this._actionHandler,
-  );
+  NotificationRepositoryImpl(this._notificationsPlugin, this._actionHandler);
 
   Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
@@ -216,7 +213,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
         uiLocalNotificationDateInterpretation:
             UILocalNotificationDateInterpretation.absoluteTime,
         payload: buildPayload(
-          route: '/adhan?prayer=${prayer.dbValue}&id=$id'
+          route:
+              '/adhan?prayer=${prayer.dbValue}&id=$id'
               '&sound=${Uri.encodeQueryComponent(sound)}',
           scheduledFor: scheduledTime,
         ),
@@ -433,7 +431,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
       await _ensureInitialized();
       // Only what has not fired yet: cancelAll() would cut off a ringing adhan
       // when a background job reschedules.
-      for (final r in await _notificationsPlugin.pendingNotificationRequests()) {
+      for (final r
+          in await _notificationsPlugin.pendingNotificationRequests()) {
         await _notificationsPlugin.cancel(r.id);
       }
       await cancelPrayerGateStickyReminder();

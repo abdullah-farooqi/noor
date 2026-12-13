@@ -10,7 +10,7 @@ abstract class AuthModule {
 
   @lazySingleton
   GoogleSignIn get googleSignIn => GoogleSignIn(
-        scopes: const ['email'],
-        serverClientId: GoogleAuthConfig.serverClientId,
-      );
+    scopes: const ['email'],
+    serverClientId: GoogleAuthConfig.serverClientId,
+  );
 }

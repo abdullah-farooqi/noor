@@ -59,8 +59,7 @@ void main() {
       'autoMarkMissed marks missing and unlogged prayers without overwriting prayed entries',
       () async {
         final oldDate = DateTime.now().subtract(const Duration(days: 2));
-        final oldEpochDay =
-            localEpochDay(oldDate);
+        final oldEpochDay = localEpochDay(oldDate);
 
         await db
             .into(db.prayers)
@@ -134,10 +133,8 @@ void main() {
     test('autoMarkMissed fills a missing day after first usage', () async {
       final firstUsedDate = DateTime.now().subtract(const Duration(days: 4));
       final missingDate = DateTime.now().subtract(const Duration(days: 2));
-      final firstUsedEpochDay =
-          localEpochDay(firstUsedDate);
-      final missingEpochDay =
-          localEpochDay(missingDate);
+      final firstUsedEpochDay = localEpochDay(firstUsedDate);
+      final missingEpochDay = localEpochDay(missingDate);
 
       await db
           .into(db.prayers)
@@ -430,7 +427,9 @@ void main() {
 
     test('finishing the daily qaza goal does not assign another', () async {
       for (final day in [1, 2]) {
-        await db.into(db.qazaQueue).insert(
+        await db
+            .into(db.qazaQueue)
+            .insert(
               QazaQueueCompanion(
                 prayerName: Value(PrayerName.fajr.dbValue),
                 missedDate: Value(day),
@@ -439,8 +438,9 @@ void main() {
             );
       }
       await repository.assignQazaToToday(1);
-      final assigned = (await db.select(db.qazaQueue).get())
-          .singleWhere((q) => q.status == QazaStatus.assignedToday.dbValue);
+      final assigned = (await db.select(db.qazaQueue).get()).singleWhere(
+        (q) => q.status == QazaStatus.assignedToday.dbValue,
+      );
       await repository.completeAssignedQaza(assigned.id);
       await repository.assignQazaToToday(1);
 
@@ -452,7 +452,9 @@ void main() {
     });
 
     test('ticking a prayer keeps a debt added by hand today', () async {
-      await db.into(db.qazaQueue).insert(
+      await db
+          .into(db.qazaQueue)
+          .insert(
             QazaQueueCompanion(
               prayerName: Value(PrayerName.fajr.dbValue),
               missedDate: Value(localEpochDay(DateTime.now())),

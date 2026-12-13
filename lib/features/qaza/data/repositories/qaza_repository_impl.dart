@@ -142,15 +142,18 @@ class QazaRepositoryImpl implements QazaRepository {
     try {
       await _db.transaction(() async {
         for (final item in items) {
-          final existing = await (_db.select(_db.qazaQueue)..where(
-                (q) =>
-                    q.prayerName.equals(item.prayerName.dbValue) &
-                    q.missedDate.equals(item.missedDate),
-              ))
-              .getSingleOrNull();
+          final existing =
+              await (_db.select(_db.qazaQueue)..where(
+                    (q) =>
+                        q.prayerName.equals(item.prayerName.dbValue) &
+                        q.missedDate.equals(item.missedDate),
+                  ))
+                  .getSingleOrNull();
           if (existing != null) continue;
 
-          await _db.into(_db.qazaQueue).insert(
+          await _db
+              .into(_db.qazaQueue)
+              .insert(
                 QazaQueueCompanion(
                   prayerName: Value(item.prayerName.dbValue),
                   missedDate: Value(item.missedDate),
@@ -194,9 +197,16 @@ class QazaRepositoryImpl implements QazaRepository {
       );
 
       final query = _db.selectOnly(_db.qazaQueue)
-        ..addColumns([_db.qazaQueue.missedDate, pendingCount, assignedCount, completedCount])
-        ..where(_db.qazaQueue.missedDate.isBiggerOrEqualValue(startEpochDay) &
-            _db.qazaQueue.missedDate.isSmallerOrEqualValue(endEpochDay))
+        ..addColumns([
+          _db.qazaQueue.missedDate,
+          pendingCount,
+          assignedCount,
+          completedCount,
+        ])
+        ..where(
+          _db.qazaQueue.missedDate.isBiggerOrEqualValue(startEpochDay) &
+              _db.qazaQueue.missedDate.isSmallerOrEqualValue(endEpochDay),
+        )
         ..groupBy([_db.qazaQueue.missedDate]);
 
       final rows = await query.get();
@@ -221,9 +231,9 @@ class QazaRepositoryImpl implements QazaRepository {
     int missedDate,
   ) async {
     try {
-      final rows = await (_db.select(_db.qazaQueue)
-            ..where((q) => q.missedDate.equals(missedDate)))
-          .get();
+      final rows = await (_db.select(
+        _db.qazaQueue,
+      )..where((q) => q.missedDate.equals(missedDate))).get();
 
       final domainItems = rows.map(_toDomainQaza).toList();
 

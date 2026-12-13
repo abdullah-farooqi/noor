@@ -18,12 +18,12 @@ class GateState {
   });
 
   const GateState.inactive()
-      : isActive = false,
-        prayerName = null,
-        windowStart = null,
-        windowEnd = null,
-        graceBypassUsed = false,
-        graceModeEnabled = true;
+    : isActive = false,
+      prayerName = null,
+      windowStart = null,
+      windowEnd = null,
+      graceBypassUsed = false,
+      graceModeEnabled = true;
 
   bool get graceBypassAvailable => graceModeEnabled && !graceBypassUsed;
 

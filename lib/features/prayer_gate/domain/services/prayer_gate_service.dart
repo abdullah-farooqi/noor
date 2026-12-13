@@ -57,7 +57,9 @@ class PrayerGateService {
     final settingsResult = await _settingsRepository.getSettings();
     if (settingsResult.isLeft()) return const GateState.inactive();
 
-    final settings = settingsResult.getOrElse((_) => throw StateError('settings'));
+    final settings = settingsResult.getOrElse(
+      (_) => throw StateError('settings'),
+    );
     if (!settings.onboardingComplete || !settings.prayerGateEnabled) {
       return const GateState.inactive();
     }
@@ -96,8 +98,7 @@ class PrayerGateService {
         }
       }
 
-      final isLogged = log != null &&
-          log.status != PrayerStatus.notLogged;
+      final isLogged = log != null && log.status != PrayerStatus.notLogged;
       if (isLogged) continue;
 
       // "I'll log this later" releases the gate for the rest of the window.
@@ -116,11 +117,16 @@ class PrayerGateService {
     return const GateState.inactive();
   }
 
-  Future<void> recordGraceBypass(PrayerName prayer, DateTime windowStart) async {
+  Future<void> recordGraceBypass(
+    PrayerName prayer,
+    DateTime windowStart,
+  ) async {
     final settingsResult = await _settingsRepository.getSettings();
     if (settingsResult.isLeft()) return;
 
-    final settings = settingsResult.getOrElse((_) => throw StateError('settings'));
+    final settings = settingsResult.getOrElse(
+      (_) => throw StateError('settings'),
+    );
     final key = _graceBypassKey(prayer, windowStart);
     await _settingsRepository.saveSettings(
       settings.copyWith(lastGraceBypassed: key),

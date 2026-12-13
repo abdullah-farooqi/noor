@@ -77,7 +77,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     return false;
   }
 
-  Future<void> _onAuthStarted(AuthStarted event, Emitter<AuthState> emit) async {
+  Future<void> _onAuthStarted(
+    AuthStarted event,
+    Emitter<AuthState> emit,
+  ) async {
     emit(AuthLoading());
     await _authSubscription?.cancel();
     _authSubscription = _watchAuthState().listen((result) {
@@ -87,16 +90,16 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   Future<bool?> _resolveOnboardingComplete(Emitter<AuthState> emit) async {
     final settingsResult = await _settingsRepository.getSettings();
-    return settingsResult.fold(
-      (failure) {
-        emit(AuthErrorState(failure.message));
-        return null;
-      },
-      (settings) => settings.onboardingComplete,
-    );
+    return settingsResult.fold((failure) {
+      emit(AuthErrorState(failure.message));
+      return null;
+    }, (settings) => settings.onboardingComplete);
   }
 
-  Future<void> _onAuthChanged(_AuthChanged event, Emitter<AuthState> emit) async {
+  Future<void> _onAuthChanged(
+    _AuthChanged event,
+    Emitter<AuthState> emit,
+  ) async {
     await event.result.fold(
       (failure) async {
         emit(AuthErrorState(failure.message));
@@ -124,11 +127,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     if (_isLockedOut()) {
       final remaining = _lockedUntil!.difference(DateTime.now());
       final minutes = remaining.inMinutes + 1;
-      emit(AuthErrorState(
-        'Too many failed attempts. Try again in $minutes minute${minutes == 1 ? '' : 's'}.',
-        failedAttempts: _failedAttempts,
-        lockedUntil: _lockedUntil,
-      ));
+      emit(
+        AuthErrorState(
+          'Too many failed attempts. Try again in $minutes minute${minutes == 1 ? '' : 's'}.',
+          failedAttempts: _failedAttempts,
+          lockedUntil: _lockedUntil,
+        ),
+      );
       return;
     }
 
@@ -140,11 +145,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         if (_failedAttempts >= _maxAttempts) {
           _lockedUntil = DateTime.now().add(_lockoutDuration);
         }
-        emit(AuthErrorState(
-          failure.message,
-          failedAttempts: _failedAttempts,
-          lockedUntil: _lockedUntil,
-        ));
+        emit(
+          AuthErrorState(
+            failure.message,
+            failedAttempts: _failedAttempts,
+            lockedUntil: _lockedUntil,
+          ),
+        );
       },
       (user) async {
         _failedAttempts = 0; // Reset on success

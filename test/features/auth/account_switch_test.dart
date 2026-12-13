@@ -40,12 +40,15 @@ void main() {
     when(() => user.uid).thenReturn(uid);
     final credential = _Credential();
     when(() => credential.user).thenReturn(user);
-    when(() => datasource.signInWithEmail(any(), any()))
-        .thenAnswer((_) async => credential);
+    when(
+      () => datasource.signInWithEmail(any(), any()),
+    ).thenAnswer((_) async => credential);
     expect((await auth.signInWithEmail('a@b.co', 'password1')).isRight(), true);
   }
 
-  Future<void> logPrayer() => db.into(db.prayers).insert(
+  Future<void> logPrayer() => db
+      .into(db.prayers)
+      .insert(
         PrayersCompanion.insert(
           prayerName: 'FAJR',
           date: 1,

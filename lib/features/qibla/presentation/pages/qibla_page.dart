@@ -22,7 +22,8 @@ Future<LatLng?> _locate() async {
     }
     if (permission == LocationPermission.always ||
         permission == LocationPermission.whileInUse) {
-      final at = await Geolocator.getLastKnownPosition() ??
+      final at =
+          await Geolocator.getLastKnownPosition() ??
           await Geolocator.getCurrentPosition(
             desiredAccuracy: LocationAccuracy.low,
             timeLimit: const Duration(seconds: 10),
@@ -78,7 +79,8 @@ class _QiblaPageState extends State<QiblaPage> {
           final at = snapshot.data;
           if (at == null) {
             return LoadFailure(
-              message: 'Allow location, or add your city in Settings, to find '
+              message:
+                  'Allow location, or add your city in Settings, to find '
                   'the Qibla.',
               onRetry: () => setState(() {
                 _position = widget.locate();
@@ -122,7 +124,8 @@ class _QiblaPageState extends State<QiblaPage> {
 
     final String guidance;
     if (turn == null) {
-      guidance = 'No compass reading. Face ${bearing.round()}° clockwise from '
+      guidance =
+          'No compass reading. Face ${bearing.round()}° clockwise from '
           'north.';
     } else if (aligned) {
       guidance = 'You are facing the Qibla';
@@ -159,10 +162,9 @@ class _QiblaPageState extends State<QiblaPage> {
               child: Text(
                 guidance,
                 textAlign: TextAlign.center,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(color: AppColors.primary),
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(color: AppColors.primary),
               ),
             ),
             const SizedBox(height: AppSpacing.tight),
@@ -274,7 +276,11 @@ class _DialPainter extends CustomPainter {
     final r = size.shortestSide / 2 - 4;
     canvas.translate(size.width / 2, size.height / 2);
 
-    canvas.drawCircle(Offset.zero, r, Paint()..color = AppColors.surfaceVariant);
+    canvas.drawCircle(
+      Offset.zero,
+      r,
+      Paint()..color = AppColors.surfaceVariant,
+    );
     canvas.drawCircle(
       Offset.zero,
       r,

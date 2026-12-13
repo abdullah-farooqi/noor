@@ -88,160 +88,198 @@ import '../services/location_service.dart' as _i669;
 import 'register_module.dart' as _i291;
 
 extension GetItInjectableX on _i174.GetIt {
-// initializes the registration of main-scope dependencies inside of GetIt
+  // initializes the registration of main-scope dependencies inside of GetIt
   _i174.GetIt init({
     String? environment,
     _i526.EnvironmentFilter? environmentFilter,
   }) {
-    final gh = _i526.GetItHelper(
-      this,
-      environment,
-      environmentFilter,
-    );
+    final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
     final authModule = _$AuthModule();
     gh.factory<_i500.Workmanager>(() => registerModule.workmanager);
     gh.lazySingleton<_i553.NotificationActionHandler>(
-        () => _i553.NotificationActionHandler());
+      () => _i553.NotificationActionHandler(),
+    );
     gh.lazySingleton<_i59.FirebaseAuth>(() => authModule.firebaseAuth);
     gh.lazySingleton<_i116.GoogleSignIn>(() => authModule.googleSignIn);
     gh.lazySingleton<_i669.PrayerGatePlatform>(
-        () => _i669.PrayerGatePlatform());
+      () => _i669.PrayerGatePlatform(),
+    );
     gh.lazySingleton<_i361.Dio>(() => registerModule.dio);
     gh.lazySingleton<_i163.FlutterLocalNotificationsPlugin>(
-        () => registerModule.notificationsPlugin);
+      () => registerModule.notificationsPlugin,
+    );
     gh.lazySingleton<_i982.AppDatabase>(() => _i982.AppDatabase());
     gh.lazySingleton<_i367.NotificationRepository>(
-        () => _i361.NotificationRepositoryImpl(
-              gh<_i163.FlutterLocalNotificationsPlugin>(),
-              gh<_i553.NotificationActionHandler>(),
-            ));
+      () => _i361.NotificationRepositoryImpl(
+        gh<_i163.FlutterLocalNotificationsPlugin>(),
+        gh<_i553.NotificationActionHandler>(),
+      ),
+    );
     gh.lazySingleton<_i559.AladhanApiClient>(
-        () => _i559.AladhanApiClient(gh<_i361.Dio>()));
+      () => _i559.AladhanApiClient(gh<_i361.Dio>()),
+    );
     gh.lazySingleton<_i738.BackgroundTaskService>(
-        () => _i738.BackgroundTaskService(gh<_i500.Workmanager>()));
+      () => _i738.BackgroundTaskService(gh<_i500.Workmanager>()),
+    );
     gh.lazySingleton<_i393.FirebaseAuthDatasource>(
-        () => _i393.FirebaseAuthDatasource(
-              gh<_i59.FirebaseAuth>(),
-              gh<_i116.GoogleSignIn>(),
-            ));
+      () => _i393.FirebaseAuthDatasource(
+        gh<_i59.FirebaseAuth>(),
+        gh<_i116.GoogleSignIn>(),
+      ),
+    );
     gh.lazySingleton<_i695.PrayerRepository>(
-        () => _i174.PrayerRepositoryImpl(gh<_i982.AppDatabase>()));
+      () => _i174.PrayerRepositoryImpl(gh<_i982.AppDatabase>()),
+    );
     gh.lazySingleton<_i674.SettingsRepository>(
-        () => _i955.SettingsRepositoryImpl(gh<_i982.AppDatabase>()));
+      () => _i955.SettingsRepositoryImpl(gh<_i982.AppDatabase>()),
+    );
     gh.lazySingleton<_i363.QazaRepository>(
-        () => _i593.QazaRepositoryImpl(gh<_i982.AppDatabase>()));
-    gh.lazySingleton<_i522.SystemReminderScheduler>(() =>
-        _i522.SystemReminderScheduler(gh<_i367.NotificationRepository>()));
-    gh.lazySingleton<_i955.PrayerGateStickyNotificationService>(() =>
-        _i955.PrayerGateStickyNotificationService(
-            gh<_i367.NotificationRepository>()));
+      () => _i593.QazaRepositoryImpl(gh<_i982.AppDatabase>()),
+    );
+    gh.lazySingleton<_i522.SystemReminderScheduler>(
+      () => _i522.SystemReminderScheduler(gh<_i367.NotificationRepository>()),
+    );
+    gh.lazySingleton<_i955.PrayerGateStickyNotificationService>(
+      () => _i955.PrayerGateStickyNotificationService(
+        gh<_i367.NotificationRepository>(),
+      ),
+    );
     gh.lazySingleton<_i669.LocationService>(
-        () => _i669.LocationService(gh<_i674.SettingsRepository>()));
-    gh.lazySingleton<_i589.IAuthRepository>(() => _i153.AuthRepositoryImpl(
-          gh<_i393.FirebaseAuthDatasource>(),
-          gh<_i982.AppDatabase>(),
-        ));
+      () => _i669.LocationService(gh<_i674.SettingsRepository>()),
+    );
+    gh.lazySingleton<_i589.IAuthRepository>(
+      () => _i153.AuthRepositoryImpl(
+        gh<_i393.FirebaseAuthDatasource>(),
+        gh<_i982.AppDatabase>(),
+      ),
+    );
     gh.lazySingleton<_i82.QazaReminderScheduler>(
-        () => _i82.QazaReminderScheduler(
-              gh<_i367.NotificationRepository>(),
-              gh<_i695.PrayerRepository>(),
-            ));
+      () => _i82.QazaReminderScheduler(
+        gh<_i367.NotificationRepository>(),
+        gh<_i695.PrayerRepository>(),
+      ),
+    );
     gh.factory<_i538.QazaBloc>(
-        () => _i538.QazaBloc(gh<_i363.QazaRepository>()));
+      () => _i538.QazaBloc(gh<_i363.QazaRepository>()),
+    );
     gh.lazySingleton<_i164.PrayerTimesRepository>(
-        () => _i880.PrayerTimesRepositoryImpl(
-              gh<_i982.AppDatabase>(),
-              gh<_i559.AladhanApiClient>(),
-              gh<_i674.SettingsRepository>(),
-            ));
+      () => _i880.PrayerTimesRepositoryImpl(
+        gh<_i982.AppDatabase>(),
+        gh<_i559.AladhanApiClient>(),
+        gh<_i674.SettingsRepository>(),
+      ),
+    );
     gh.factory<_i447.ContinueAsGuest>(
-        () => _i447.ContinueAsGuest(gh<_i589.IAuthRepository>()));
+      () => _i447.ContinueAsGuest(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i420.SignOut>(() => _i420.SignOut(gh<_i589.IAuthRepository>()));
     gh.factory<_i805.SignUpWithEmail>(
-        () => _i805.SignUpWithEmail(gh<_i589.IAuthRepository>()));
+      () => _i805.SignUpWithEmail(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i445.WatchAuthState>(
-        () => _i445.WatchAuthState(gh<_i589.IAuthRepository>()));
+      () => _i445.WatchAuthState(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i508.ResetPassword>(
-        () => _i508.ResetPassword(gh<_i589.IAuthRepository>()));
+      () => _i508.ResetPassword(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i556.SignInWithEmail>(
-        () => _i556.SignInWithEmail(gh<_i589.IAuthRepository>()));
+      () => _i556.SignInWithEmail(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i222.SignInWithGoogle>(
-        () => _i222.SignInWithGoogle(gh<_i589.IAuthRepository>()));
+      () => _i222.SignInWithGoogle(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i812.DeleteAccount>(
-        () => _i812.DeleteAccount(gh<_i589.IAuthRepository>()));
-    gh.factory<_i797.AuthBloc>(() => _i797.AuthBloc(
-          gh<_i445.WatchAuthState>(),
-          gh<_i556.SignInWithEmail>(),
-          gh<_i805.SignUpWithEmail>(),
-          gh<_i222.SignInWithGoogle>(),
-          gh<_i447.ContinueAsGuest>(),
-          gh<_i420.SignOut>(),
-          gh<_i508.ResetPassword>(),
-          gh<_i674.SettingsRepository>(),
-        ));
+      () => _i812.DeleteAccount(gh<_i589.IAuthRepository>()),
+    );
+    gh.factory<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i445.WatchAuthState>(),
+        gh<_i556.SignInWithEmail>(),
+        gh<_i805.SignUpWithEmail>(),
+        gh<_i222.SignInWithGoogle>(),
+        gh<_i447.ContinueAsGuest>(),
+        gh<_i420.SignOut>(),
+        gh<_i508.ResetPassword>(),
+        gh<_i674.SettingsRepository>(),
+      ),
+    );
     gh.lazySingleton<_i73.PrayerGateAlarmScheduler>(
-        () => _i73.PrayerGateAlarmScheduler(
-              gh<_i674.SettingsRepository>(),
-              gh<_i164.PrayerTimesRepository>(),
-              gh<_i669.PrayerGatePlatform>(),
-              gh<_i367.NotificationRepository>(),
-            ));
-    gh.lazySingleton<_i800.PrayerGateService>(() => _i800.PrayerGateService(
-          gh<_i674.SettingsRepository>(),
-          gh<_i695.PrayerRepository>(),
-          gh<_i164.PrayerTimesRepository>(),
-        ));
+      () => _i73.PrayerGateAlarmScheduler(
+        gh<_i674.SettingsRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+        gh<_i669.PrayerGatePlatform>(),
+        gh<_i367.NotificationRepository>(),
+      ),
+    );
+    gh.lazySingleton<_i800.PrayerGateService>(
+      () => _i800.PrayerGateService(
+        gh<_i674.SettingsRepository>(),
+        gh<_i695.PrayerRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+      ),
+    );
     gh.lazySingleton<_i939.AdhanReminderScheduler>(
-        () => _i939.AdhanReminderScheduler(
-              gh<_i367.NotificationRepository>(),
-              gh<_i164.PrayerTimesRepository>(),
-            ));
+      () => _i939.AdhanReminderScheduler(
+        gh<_i367.NotificationRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+      ),
+    );
     gh.lazySingleton<_i721.NotificationSchedulerService>(
-        () => _i721.NotificationSchedulerService(
-              gh<_i367.NotificationRepository>(),
-              gh<_i939.AdhanReminderScheduler>(),
-              gh<_i82.QazaReminderScheduler>(),
-              gh<_i522.SystemReminderScheduler>(),
-            ));
-    gh.factory<_i585.SettingsBloc>(() => _i585.SettingsBloc(
-          gh<_i674.SettingsRepository>(),
-          gh<_i721.NotificationSchedulerService>(),
-          gh<_i73.PrayerGateAlarmScheduler>(),
-          gh<_i812.DeleteAccount>(),
-        ));
-    gh.lazySingleton<_i132.PrayerGateBloc>(() => _i132.PrayerGateBloc(
-          gh<_i800.PrayerGateService>(),
-          gh<_i695.PrayerRepository>(),
-          gh<_i674.SettingsRepository>(),
-          gh<_i669.PrayerGatePlatform>(),
-          gh<_i955.PrayerGateStickyNotificationService>(),
-        ));
+      () => _i721.NotificationSchedulerService(
+        gh<_i367.NotificationRepository>(),
+        gh<_i939.AdhanReminderScheduler>(),
+        gh<_i82.QazaReminderScheduler>(),
+        gh<_i522.SystemReminderScheduler>(),
+      ),
+    );
+    gh.factory<_i585.SettingsBloc>(
+      () => _i585.SettingsBloc(
+        gh<_i674.SettingsRepository>(),
+        gh<_i721.NotificationSchedulerService>(),
+        gh<_i73.PrayerGateAlarmScheduler>(),
+        gh<_i812.DeleteAccount>(),
+      ),
+    );
+    gh.lazySingleton<_i132.PrayerGateBloc>(
+      () => _i132.PrayerGateBloc(
+        gh<_i800.PrayerGateService>(),
+        gh<_i695.PrayerRepository>(),
+        gh<_i674.SettingsRepository>(),
+        gh<_i669.PrayerGatePlatform>(),
+        gh<_i955.PrayerGateStickyNotificationService>(),
+      ),
+    );
     gh.lazySingleton<_i821.AppMaintenanceService>(
-        () => _i821.AppMaintenanceService(
-              gh<_i695.PrayerRepository>(),
-              gh<_i674.SettingsRepository>(),
-              gh<_i721.NotificationSchedulerService>(),
-              gh<_i73.PrayerGateAlarmScheduler>(),
-              gh<_i738.BackgroundTaskService>(),
-              gh<_i164.PrayerTimesRepository>(),
-            ));
-    gh.factory<_i652.DashboardBloc>(() => _i652.DashboardBloc(
-          gh<_i695.PrayerRepository>(),
-          gh<_i164.PrayerTimesRepository>(),
-          gh<_i674.SettingsRepository>(),
-          gh<_i821.AppMaintenanceService>(),
-          gh<_i721.NotificationSchedulerService>(),
-        ));
-    gh.factory<_i792.OnboardingBloc>(() => _i792.OnboardingBloc(
-          gh<_i674.SettingsRepository>(),
-          gh<_i363.QazaRepository>(),
-          gh<_i695.PrayerRepository>(),
-          gh<_i164.PrayerTimesRepository>(),
-          gh<_i721.NotificationSchedulerService>(),
-          gh<_i738.BackgroundTaskService>(),
-          gh<_i393.FirebaseAuthDatasource>(),
-        ));
+      () => _i821.AppMaintenanceService(
+        gh<_i695.PrayerRepository>(),
+        gh<_i674.SettingsRepository>(),
+        gh<_i721.NotificationSchedulerService>(),
+        gh<_i73.PrayerGateAlarmScheduler>(),
+        gh<_i738.BackgroundTaskService>(),
+        gh<_i164.PrayerTimesRepository>(),
+      ),
+    );
+    gh.factory<_i652.DashboardBloc>(
+      () => _i652.DashboardBloc(
+        gh<_i695.PrayerRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+        gh<_i674.SettingsRepository>(),
+        gh<_i821.AppMaintenanceService>(),
+        gh<_i721.NotificationSchedulerService>(),
+      ),
+    );
+    gh.factory<_i792.OnboardingBloc>(
+      () => _i792.OnboardingBloc(
+        gh<_i674.SettingsRepository>(),
+        gh<_i363.QazaRepository>(),
+        gh<_i695.PrayerRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+        gh<_i721.NotificationSchedulerService>(),
+        gh<_i738.BackgroundTaskService>(),
+        gh<_i393.FirebaseAuthDatasource>(),
+      ),
+    );
     return this;
   }
 }

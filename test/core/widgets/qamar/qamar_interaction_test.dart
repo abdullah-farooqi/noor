@@ -6,10 +6,7 @@ import 'package:noor/core/widgets/qamar/qamar_state.dart';
 void main() {
   group('QamarInteraction', () {
     test('tapFlashCopy returns emoji for idle tap', () {
-      expect(
-        QamarInteraction.tapFlashCopy(QamarState.idle),
-        '🌙',
-      );
+      expect(QamarInteraction.tapFlashCopy(QamarState.idle), '🌙');
     });
 
     test('tapFlashCopy returns serene affirmation', () {

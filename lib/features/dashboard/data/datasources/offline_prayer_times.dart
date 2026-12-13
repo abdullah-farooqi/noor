@@ -11,9 +11,7 @@ typedef Coordinates2 = ({double latitude, double longitude});
 Future<Coordinates2?> lastKnownCoordinates() async {
   try {
     final at = await Geolocator.getLastKnownPosition();
-    return at == null
-        ? null
-        : (latitude: at.latitude, longitude: at.longitude);
+    return at == null ? null : (latitude: at.latitude, longitude: at.longitude);
   } catch (e) {
     debugPrint('Offline prayer times: no position: $e');
     return null;
@@ -41,9 +39,7 @@ PrayerTimesEntity computePrayerTimes({
     13 => CalculationMethod.turkey,
     1 => CalculationMethod.karachi,
     _ => CalculationMethod.muslim_world_league,
-  }
-      .getParameters()
-    ..madhab = madhab == 'HANAFI' ? Madhab.hanafi : Madhab.shafi;
+  }.getParameters()..madhab = madhab == 'HANAFI' ? Madhab.hanafi : Madhab.shafi;
   final times = PrayerTimes(
     Coordinates(at.latitude, at.longitude),
     DateComponents.from(date),

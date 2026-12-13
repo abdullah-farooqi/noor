@@ -31,23 +31,23 @@ void main() {
     notifications = _Notifications();
     alarms = _Alarms();
     delete = _Delete();
-    when(() => notifications.configureNotifications(
-          any(),
-          requestPermission: any(named: 'requestPermission'),
-        )).thenAnswer((_) async => right(SettingsEntity.empty()));
-    when(() => settings.clearAllData())
-        .thenAnswer((_) async => right(null));
+    when(
+      () => notifications.configureNotifications(
+        any(),
+        requestPermission: any(named: 'requestPermission'),
+      ),
+    ).thenAnswer((_) async => right(SettingsEntity.empty()));
+    when(() => settings.clearAllData()).thenAnswer((_) async => right(null));
     when(() => alarms.cancelAll()).thenAnswer((_) async {});
   });
 
-  SettingsBloc build() =>
-      SettingsBloc(settings, notifications, alarms, delete);
+  SettingsBloc build() => SettingsBloc(settings, notifications, alarms, delete);
 
   blocTest<SettingsBloc, SettingsState>(
     'a refused account deletion wipes nothing',
-    setUp: () => when(() => delete()).thenAnswer(
-      (_) async => left(const AuthFailure('Sign in again.')),
-    ),
+    setUp: () => when(
+      () => delete(),
+    ).thenAnswer((_) async => left(const AuthFailure('Sign in again.'))),
     build: build,
     act: (bloc) => bloc.add(ClearAllDataEvent(deleteAccount: true)),
     verify: (bloc) {
@@ -59,8 +59,7 @@ void main() {
 
   blocTest<SettingsBloc, SettingsState>(
     'a deleted account also wipes the phone',
-    setUp: () =>
-        when(() => delete()).thenAnswer((_) async => right(null)),
+    setUp: () => when(() => delete()).thenAnswer((_) async => right(null)),
     build: build,
     act: (bloc) => bloc.add(ClearAllDataEvent(deleteAccount: true)),
     verify: (bloc) {

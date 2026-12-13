@@ -28,7 +28,8 @@ class PrayerGateState {
     this.errorMessage,
   });
 
-  bool get isGateActive => status == PrayerGateStatus.active && gateState.isActive;
+  bool get isGateActive =>
+      status == PrayerGateStatus.active && gateState.isActive;
 
   PrayerGateState copyWith({
     PrayerGateStatus? status,
@@ -41,8 +42,7 @@ class PrayerGateState {
       status: status ?? this.status,
       gateState: gateState ?? this.gateState,
       loggedStatus: loggedStatus ?? this.loggedStatus,
-      errorMessage:
-          clearError ? null : (errorMessage ?? this.errorMessage),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -111,7 +111,9 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
       if (!isClosed) add(PrayerGateSystemOverlayAction(action));
     });
 
-    _settingsSubscription = _settingsRepository.watchSettings().listen((settings) async {
+    _settingsSubscription = _settingsRepository.watchSettings().listen((
+      settings,
+    ) async {
       if (isClosed) return;
       if (state.gateState.isActive) {
         await _syncTier3Monitoring(state.gateState);
@@ -199,20 +201,17 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
   Future<void> _onPrayed(
     PrayerGatePrayedTapped event,
     Emitter<PrayerGateState> emit,
-  ) =>
-      _logFromGate(PrayerStatus.prayedOnTime, emit);
+  ) => _logFromGate(PrayerStatus.prayedOnTime, emit);
 
   Future<void> _onQaza(
     PrayerGateQazaTapped event,
     Emitter<PrayerGateState> emit,
-  ) =>
-      _logFromGate(PrayerStatus.qaza, emit);
+  ) => _logFromGate(PrayerStatus.qaza, emit);
 
   Future<void> _onMissed(
     PrayerGateMissedTapped event,
     Emitter<PrayerGateState> emit,
-  ) =>
-      _logFromGate(PrayerStatus.missed, emit);
+  ) => _logFromGate(PrayerStatus.missed, emit);
 
   /// [fromOverlay] names the prayer the native overlay showed, which is known
   /// even when a cold start has not computed the gate state yet.
@@ -229,7 +228,8 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
         ? state.gateState.windowStart
         : null;
     // Isha confirmed after midnight belongs to the day before.
-    final forDay = windowStart ??
+    final forDay =
+        windowStart ??
         (prayer == PrayerName.isha && now.hour < 12
             ? now.subtract(const Duration(days: 1))
             : now);
@@ -262,8 +262,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
   Future<void> _onGraceBypass(
     PrayerGateGraceBypassTapped event,
     Emitter<PrayerGateState> emit,
-  ) =>
-      _bypass(emit);
+  ) => _bypass(emit);
 
   Future<void> _bypass(Emitter<PrayerGateState> emit) async {
     // A cold start delivers the overlay button before the first computation.
@@ -272,9 +271,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
         : state.gateState;
     final prayer = gate.prayerName;
     final windowStart = gate.windowStart;
-    if (prayer == null ||
-        windowStart == null ||
-        !gate.graceBypassAvailable) {
+    if (prayer == null || windowStart == null || !gate.graceBypassAvailable) {
       return;
     }
 
@@ -296,10 +293,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
     if (state.status == PrayerGateStatus.logged ||
         state.status == PrayerGateStatus.bypassed) {
       emit(
-        state.copyWith(
-          status: PrayerGateStatus.inactive,
-          loggedStatus: null,
-        ),
+        state.copyWith(status: PrayerGateStatus.inactive, loggedStatus: null),
       );
     }
   }

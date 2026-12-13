@@ -13,7 +13,8 @@ double qiblaBearing(double latitude, double longitude) {
   final lat = latitude * rad;
   final dLng = (_kaabaLng - longitude) * rad;
   final y = math.sin(dLng) * math.cos(_kaabaLat * rad);
-  final x = math.cos(lat) * math.sin(_kaabaLat * rad) -
+  final x =
+      math.cos(lat) * math.sin(_kaabaLat * rad) -
       math.sin(lat) * math.cos(_kaabaLat * rad) * math.cos(dLng);
   return (math.atan2(y, x) / rad + 360) % 360;
 }

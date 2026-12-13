@@ -21,15 +21,15 @@ class MockQazaRepository extends Mock implements QazaRepository {}
 
 class MockPrayerRepository extends Mock implements PrayerRepository {}
 
-class MockPrayerTimesRepository extends Mock
-    implements PrayerTimesRepository {}
+class MockPrayerTimesRepository extends Mock implements PrayerTimesRepository {}
 
 class MockNotificationScheduler extends Mock
     implements NotificationSchedulerService {}
 
 class MockBackgroundTaskService extends Mock implements BackgroundTaskService {}
 
-class MockFirebaseAuthDatasource extends Mock implements FirebaseAuthDatasource {}
+class MockFirebaseAuthDatasource extends Mock
+    implements FirebaseAuthDatasource {}
 
 void main() {
   late MockSettingsRepository settingsRepository;
@@ -80,21 +80,21 @@ void main() {
   });
 
   void stubCommonSubmitSuccess() {
-    when(() => settingsRepository.saveSettings(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
-    when(() => settingsRepository.saveOnboardingSetup(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
-    when(() => prayerRepository.assignQazaToToday(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
+    when(
+      () => settingsRepository.saveSettings(any()),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => settingsRepository.saveOnboardingSetup(any()),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => prayerRepository.assignQazaToToday(any()),
+    ).thenAnswer((_) async => const Right(null));
     when(
       () => prayerTimesRepository.getPrayerTimesForDay(any()),
     ).thenAnswer((_) async => Right(prayerTimes));
-    when(() => backgroundTaskService.scheduleDailyPlanAtFajr(any())).thenAnswer(
-      (_) async {},
-    );
+    when(
+      () => backgroundTaskService.scheduleDailyPlanAtFajr(any()),
+    ).thenAnswer((_) async {});
   }
 
   blocTest<OnboardingBloc, OnboardingState>(
@@ -103,18 +103,12 @@ void main() {
       stubCommonSubmitSuccess();
       return bloc;
     },
-    seed: () => const OnboardingState(
-      city: 'Karachi',
-      notificationsEnabled: false,
-    ),
+    seed: () =>
+        const OnboardingState(city: 'Karachi', notificationsEnabled: false),
     act: (b) => b.add(OnboardingSubmit()),
     expect: () => [
-      predicate<OnboardingState>(
-        (s) => s.status == OnboardingStatus.loading,
-      ),
-      predicate<OnboardingState>(
-        (s) => s.status == OnboardingStatus.success,
-      ),
+      predicate<OnboardingState>((s) => s.status == OnboardingStatus.loading),
+      predicate<OnboardingState>((s) => s.status == OnboardingStatus.success),
     ],
     verify: (_) {
       verify(() => settingsRepository.saveOnboardingSetup(any())).called(1);
@@ -140,18 +134,13 @@ void main() {
         ),
       ).thenAnswer(
         (_) async => Right(
-          baseSettings.copyWith(
-            city: 'Karachi',
-            notificationsEnabled: false,
-          ),
+          baseSettings.copyWith(city: 'Karachi', notificationsEnabled: false),
         ),
       );
       return bloc;
     },
-    seed: () => const OnboardingState(
-      city: 'Karachi',
-      notificationsEnabled: true,
-    ),
+    seed: () =>
+        const OnboardingState(city: 'Karachi', notificationsEnabled: true),
     act: (b) => b.add(OnboardingSubmit()),
     verify: (b) {
       expect(b.state.status, OnboardingStatus.success);
@@ -204,18 +193,16 @@ void main() {
     'submit ignores duplicate submissions while in progress',
     build: () {
       stubCommonSubmitSuccess();
-      when(() => settingsRepository.saveOnboardingSetup(any())).thenAnswer(
-        (_) async {
-          await Future<void>.delayed(const Duration(milliseconds: 50));
-          return const Right(null);
-        },
-      );
+      when(() => settingsRepository.saveOnboardingSetup(any())).thenAnswer((
+        _,
+      ) async {
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        return const Right(null);
+      });
       return bloc;
     },
-    seed: () => const OnboardingState(
-      city: 'Karachi',
-      notificationsEnabled: false,
-    ),
+    seed: () =>
+        const OnboardingState(city: 'Karachi', notificationsEnabled: false),
     act: (b) async {
       b.add(OnboardingSubmit());
       b.add(OnboardingSubmit());
@@ -227,4 +214,3 @@ void main() {
     },
   );
 }
-

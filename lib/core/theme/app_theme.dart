@@ -115,12 +115,30 @@ class AppTheme {
       ),
       scaffoldBackgroundColor: AppColors.surface,
       textTheme: const TextTheme(
-        displayLarge: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w700),
-        displayMedium: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w700),
-        displaySmall: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w600),
-        headlineLarge: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w600),
-        headlineMedium: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w600),
-        headlineSmall: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w500),
+        displayLarge: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w700,
+        ),
+        displayMedium: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w700,
+        ),
+        displaySmall: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineLarge: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineSmall: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w500,
+        ),
         titleLarge: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w600),
         titleMedium: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w500),
         titleSmall: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w500),

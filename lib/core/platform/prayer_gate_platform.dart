@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/features/prayer_gate/domain/entities/app_info.dart';
 
-
 enum OverlayActionType { prayed, qaza, missed, dismiss }
 
 class OverlayAction {
@@ -37,24 +36,30 @@ class OverlayAction {
 @lazySingleton
 class PrayerGatePlatform {
   static const _channel = MethodChannel('com.noor.app/prayer_gate_overlay');
-  static const _events =
-      EventChannel('com.noor.app/prayer_gate_overlay_events');
+  static const _events = EventChannel(
+    'com.noor.app/prayer_gate_overlay_events',
+  );
 
   Stream<OverlayAction> watchOverlayActions() {
     if (!Platform.isAndroid) return const Stream.empty();
-    return _events.receiveBroadcastStream().map((event) {
-      if (event is Map) {
-        return OverlayAction.fromMap(event);
-      }
-      return null;
-    }).where((action) => action != null).cast<OverlayAction>();
+    return _events
+        .receiveBroadcastStream()
+        .map((event) {
+          if (event is Map) {
+            return OverlayAction.fromMap(event);
+          }
+          return null;
+        })
+        .where((action) => action != null)
+        .cast<OverlayAction>();
   }
 
   Future<bool> checkOverlayPermission() async {
     if (!Platform.isAndroid) return false;
     try {
-      final allowed =
-          await _channel.invokeMethod<bool>('checkOverlayPermission');
+      final allowed = await _channel.invokeMethod<bool>(
+        'checkOverlayPermission',
+      );
       return allowed ?? false;
     } catch (_) {
       return false;
@@ -71,8 +76,9 @@ class PrayerGatePlatform {
   Future<bool> checkUsageStatsPermission() async {
     if (!Platform.isAndroid) return false;
     try {
-      final allowed =
-          await _channel.invokeMethod<bool>('checkUsageStatsPermission');
+      final allowed = await _channel.invokeMethod<bool>(
+        'checkUsageStatsPermission',
+      );
       return allowed ?? false;
     } catch (_) {
       return false;
@@ -89,17 +95,21 @@ class PrayerGatePlatform {
   Future<List<AppInfo>> getInstalledApps() async {
     if (!Platform.isAndroid) return const [];
     try {
-      final result =
-          await _channel.invokeMethod<List<dynamic>>('getInstalledApps');
+      final result = await _channel.invokeMethod<List<dynamic>>(
+        'getInstalledApps',
+      );
       if (result == null) return const [];
-      return result.map((entry) {
-        final map = Map<String, dynamic>.from(entry as Map);
-        return AppInfo(
-          packageName: map['packageName'] as String? ?? '',
-          displayName: map['displayName'] as String? ?? '',
-          icon: map['icon'] as Uint8List?,
-        );
-      }).where((app) => app.packageName.isNotEmpty).toList();
+      return result
+          .map((entry) {
+            final map = Map<String, dynamic>.from(entry as Map);
+            return AppInfo(
+              packageName: map['packageName'] as String? ?? '',
+              displayName: map['displayName'] as String? ?? '',
+              icon: map['icon'] as Uint8List?,
+            );
+          })
+          .where((app) => app.packageName.isNotEmpty)
+          .toList();
     } catch (_) {
       return const [];
     }

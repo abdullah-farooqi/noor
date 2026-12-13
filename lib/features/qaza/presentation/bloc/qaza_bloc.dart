@@ -35,9 +35,7 @@ class QazaState {
 
   factory QazaState.initial() {
     final now = DateTime.now();
-    return QazaState(
-      visibleMonth: DateTime(now.year, now.month),
-    );
+    return QazaState(visibleMonth: DateTime(now.year, now.month));
   }
 
   QazaState copyWith({
@@ -60,12 +58,13 @@ class QazaState {
       completedHistory: completedHistory ?? this.completedHistory,
       visibleMonth: visibleMonth ?? this.visibleMonth,
       calendarSummaries: calendarSummaries ?? this.calendarSummaries,
-      selectedEpochDay:
-          clearSelectedDay ? null : (selectedEpochDay ?? this.selectedEpochDay),
-      selectedDayItems:
-          clearSelectedDay ? const [] : (selectedDayItems ?? this.selectedDayItems),
-      errorMessage:
-          clearError ? null : (errorMessage ?? this.errorMessage),
+      selectedEpochDay: clearSelectedDay
+          ? null
+          : (selectedEpochDay ?? this.selectedEpochDay),
+      selectedDayItems: clearSelectedDay
+          ? const []
+          : (selectedDayItems ?? this.selectedDayItems),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -127,9 +126,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
       endEpochDay: range.end,
     );
     return result.fold((_) => {}, (summaries) {
-      return {
-        for (final summary in summaries) summary.epochDay: summary,
-      };
+      return {for (final summary in summaries) summary.epochDay: summary};
     });
   }
 
@@ -149,8 +146,9 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     final selectedDay = state.selectedEpochDay;
     final selectedItems = selectedDay == null
         ? null
-        : (await _qazaRepository.getItemsForMissedDate(selectedDay))
-            .getOrElse((_) => state.selectedDayItems);
+        : (await _qazaRepository.getItemsForMissedDate(
+            selectedDay,
+          )).getOrElse((_) => state.selectedDayItems);
 
     assignedResult.fold(
       (failure) => emit(
@@ -217,10 +215,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
   ) async {
     // FIX Bug 6: Clear summaries if switching to calendar to show a spinner and avoid stale flash.
     if (event.viewMode == QazaViewMode.calendar) {
-      emit(state.copyWith(
-        viewMode: event.viewMode,
-        calendarSummaries: {},
-      ));
+      emit(state.copyWith(viewMode: event.viewMode, calendarSummaries: {}));
       final summaries = await _loadCalendarSummaries(state.visibleMonth);
       emit(state.copyWith(calendarSummaries: summaries));
     } else {

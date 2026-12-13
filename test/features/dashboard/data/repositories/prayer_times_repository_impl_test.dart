@@ -48,9 +48,9 @@ void main() {
       onboardingComplete: true,
     );
 
-    when(() => settingsRepository.getSettings()).thenAnswer(
-      (_) async => right(settings),
-    );
+    when(
+      () => settingsRepository.getSettings(),
+    ).thenAnswer((_) async => right(settings));
 
     final today = DateTime(2024, 6, 14);
     final epochDay = localEpochDay(today);
@@ -81,14 +81,13 @@ void main() {
 
     final result = await repository.getPrayerTimesForDay(today);
 
-    result.fold(
-      (failure) => fail('expected success but got: $failure'),
-      (times) {
-        expect(times.date, epochDay);
-        expect(times.fajr.hour, 4);
-        expect(times.fajr.minute, 30);
-      },
-    );
+    result.fold((failure) => fail('expected success but got: $failure'), (
+      times,
+    ) {
+      expect(times.date, epochDay);
+      expect(times.fajr.hour, 4);
+      expect(times.fajr.minute, 30);
+    });
 
     verify(
       () => apiClient.fetchMonthlyPrayerTimes(
@@ -112,25 +111,29 @@ void main() {
       madhab: 'HANAFI',
     );
 
-    await db.into(db.settings).insert(
-      SettingsCompanion.insert(
-        city: const Value('Karachi'),
-        country: const Value('Pakistan'),
-        prayerTimesCacheSignature: Value(signature),
-      ),
-    );
+    await db
+        .into(db.settings)
+        .insert(
+          SettingsCompanion.insert(
+            city: const Value('Karachi'),
+            country: const Value('Pakistan'),
+            prayerTimesCacheSignature: Value(signature),
+          ),
+        );
 
-    await db.into(db.prayerTimes).insert(
-      PrayerTimesCompanion.insert(
-        date: Value(epochDay),
-        fajr: today.millisecondsSinceEpoch,
-        dhuhr: today.millisecondsSinceEpoch,
-        asr: today.millisecondsSinceEpoch,
-        maghrib: today.millisecondsSinceEpoch,
-        isha: today.millisecondsSinceEpoch,
-        fetchedAt: DateTime.now().millisecondsSinceEpoch,
-      ),
-    );
+    await db
+        .into(db.prayerTimes)
+        .insert(
+          PrayerTimesCompanion.insert(
+            date: Value(epochDay),
+            fajr: today.millisecondsSinceEpoch,
+            dhuhr: today.millisecondsSinceEpoch,
+            asr: today.millisecondsSinceEpoch,
+            maghrib: today.millisecondsSinceEpoch,
+            isha: today.millisecondsSinceEpoch,
+            fetchedAt: DateTime.now().millisecondsSinceEpoch,
+          ),
+        );
 
     when(() => settingsRepository.getSettings()).thenAnswer(
       (_) async => right(
@@ -182,27 +185,31 @@ void main() {
     ).called(1);
   });
 
-  test('computes times from the last position when the API is unreachable',
-      () async {
-    when(() => settingsRepository.getSettings()).thenAnswer(
-      (_) async => right(const SettingsEntity(city: 'Karachi')),
-    );
-    when(
-      () => apiClient.fetchMonthlyPrayerTimes(
-        city: any(named: 'city'),
-        country: any(named: 'country'),
-        method: any(named: 'method'),
-        madhab: any(named: 'madhab'),
-        year: any(named: 'year'),
-        month: any(named: 'month'),
-      ),
-    ).thenThrow(Exception('offline'));
-    repository.locate = () async => (latitude: 24.86, longitude: 67.01);
+  test(
+    'computes times from the last position when the API is unreachable',
+    () async {
+      when(
+        () => settingsRepository.getSettings(),
+      ).thenAnswer((_) async => right(const SettingsEntity(city: 'Karachi')));
+      when(
+        () => apiClient.fetchMonthlyPrayerTimes(
+          city: any(named: 'city'),
+          country: any(named: 'country'),
+          method: any(named: 'method'),
+          madhab: any(named: 'madhab'),
+          year: any(named: 'year'),
+          month: any(named: 'month'),
+        ),
+      ).thenThrow(Exception('offline'));
+      repository.locate = () async => (latitude: 24.86, longitude: 67.01);
 
-    final result = await repository.getPrayerTimesForDay(DateTime(2026, 3, 21));
+      final result = await repository.getPrayerTimesForDay(
+        DateTime(2026, 3, 21),
+      );
 
-    expect(result.isRight(), isTrue);
-    // Not cached, so the API's times replace these once it is reachable.
-    expect(await db.select(db.prayerTimes).get(), isEmpty);
-  });
+      expect(result.isRight(), isTrue);
+      // Not cached, so the API's times replace these once it is reachable.
+      expect(await db.select(db.prayerTimes).get(), isEmpty);
+    },
+  );
 }

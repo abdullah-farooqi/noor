@@ -47,9 +47,11 @@ GoRouter createAppRouter({
 
       // --- Auth guard ---
       final isAuthRoute = path.startsWith('/auth') || path == '/';
-      final isAuthenticated = authState is AuthAuthenticated || authState is AuthGuest;
+      final isAuthenticated =
+          authState is AuthAuthenticated || authState is AuthGuest;
       // Errors and "reset sent" are transient too: leave the screen alone.
-      final isLoading = authState is AuthLoading ||
+      final isLoading =
+          authState is AuthLoading ||
           authState is AuthInitial ||
           authState is AuthErrorState ||
           authState is AuthPasswordResetSent;
@@ -66,7 +68,8 @@ GoRouter createAppRouter({
       // Authed but trying to reach auth routes → send to dashboard
       // We exclude '/' so the SplashPage can handle the initial startup animation/display.
       // Guests may open sign-in and sign-up to create an account.
-      final leaveAuthRoute = authState is AuthAuthenticated ||
+      final leaveAuthRoute =
+          authState is AuthAuthenticated ||
           (authState is AuthGuest && path == '/auth/welcome');
       if (leaveAuthRoute && isAuthRoute && path != '/') {
         final onboardingDone = authState is AuthAuthenticated
@@ -86,9 +89,7 @@ GoRouter createAppRouter({
           final next = state.uri.queryParameters['next'] ?? '/dashboard';
           return BlocProvider.value(
             value: prayerGateBloc,
-            child: PrayerGateOverlayPage(
-              nextRoute: Uri.decodeComponent(next),
-            ),
+            child: PrayerGateOverlayPage(nextRoute: Uri.decodeComponent(next)),
           );
         },
       ),
@@ -148,13 +149,13 @@ GoRouter createAppRouter({
               ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {
-                return FadeTransition(
-                  opacity: CurveTween(
-                    curve: Curves.easeInOut,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
+                    return FadeTransition(
+                      opacity: CurveTween(
+                        curve: Curves.easeInOut,
+                      ).animate(animation),
+                      child: child,
+                    );
+                  },
               transitionDuration: const Duration(milliseconds: 300),
             ),
           ),
@@ -165,7 +166,8 @@ GoRouter createAppRouter({
               child: MultiBlocProvider(
                 providers: [
                   BlocProvider(
-                    create: (context) => getIt<QazaBloc>()..add(LoadQazaQueue()),
+                    create: (context) =>
+                        getIt<QazaBloc>()..add(LoadQazaQueue()),
                   ),
                   BlocProvider(
                     create: (context) =>
@@ -176,13 +178,13 @@ GoRouter createAppRouter({
               ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {
-                return FadeTransition(
-                  opacity: CurveTween(
-                    curve: Curves.easeInOut,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
+                    return FadeTransition(
+                      opacity: CurveTween(
+                        curve: Curves.easeInOut,
+                      ).animate(animation),
+                      child: child,
+                    );
+                  },
               transitionDuration: const Duration(milliseconds: 300),
             ),
           ),
@@ -196,13 +198,13 @@ GoRouter createAppRouter({
               ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {
-                return FadeTransition(
-                  opacity: CurveTween(
-                    curve: Curves.easeInOut,
-                  ).animate(animation),
-                  child: child,
-                );
-              },
+                    return FadeTransition(
+                      opacity: CurveTween(
+                        curve: Curves.easeInOut,
+                      ).animate(animation),
+                      child: child,
+                    );
+                  },
               transitionDuration: const Duration(milliseconds: 300),
             ),
           ),

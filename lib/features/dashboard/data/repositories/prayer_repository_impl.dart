@@ -99,10 +99,13 @@ class PrayerRepositoryImpl implements PrayerRepository {
         correctionDeadline: Value(deadline.millisecondsSinceEpoch),
       );
 
-      final previous = await (_db.select(_db.prayers)..where(
-            (p) => p.date.equals(today) & p.prayerName.equals(prayerName.dbValue),
-          ))
-          .getSingleOrNull();
+      final previous =
+          await (_db.select(_db.prayers)..where(
+                (p) =>
+                    p.date.equals(today) &
+                    p.prayerName.equals(prayerName.dbValue),
+              ))
+              .getSingleOrNull();
 
       // FIX #2: Use DoUpdate with target to resolve conflicts on the composite unique key.
       await _db

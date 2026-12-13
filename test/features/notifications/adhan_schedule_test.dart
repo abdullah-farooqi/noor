@@ -37,43 +37,52 @@ void main() {
         ),
       ),
     );
-    when(() => repo.cancelAllReminders())
-        .thenAnswer((_) async => const Right(null));
-    when(() => repo.schedulePrayerReminder(
-          id: any(named: 'id'),
-          prayerName: any(named: 'prayerName'),
-          scheduledTime: any(named: 'scheduledTime'),
-          body: any(named: 'body'),
-          exact: any(named: 'exact'),
-          payload: any(named: 'payload'),
-        )).thenAnswer((_) async => const Right(null));
-    when(() => repo.scheduleAdhan(
-          id: any(named: 'id'),
-          prayer: any(named: 'prayer'),
-          scheduledTime: any(named: 'scheduledTime'),
-          exact: any(named: 'exact'),
-          sound: any(named: 'sound'),
-        )).thenAnswer((_) async => const Right(null));
+    when(
+      () => repo.cancelAllReminders(),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => repo.schedulePrayerReminder(
+        id: any(named: 'id'),
+        prayerName: any(named: 'prayerName'),
+        scheduledTime: any(named: 'scheduledTime'),
+        body: any(named: 'body'),
+        exact: any(named: 'exact'),
+        payload: any(named: 'payload'),
+      ),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => repo.scheduleAdhan(
+        id: any(named: 'id'),
+        prayer: any(named: 'prayer'),
+        scheduledTime: any(named: 'scheduledTime'),
+        exact: any(named: 'exact'),
+        sound: any(named: 'sound'),
+      ),
+    ).thenAnswer((_) async => const Right(null));
 
     await AdhanReminderScheduler(repo, times).schedulePrayerReminders(
       SettingsEntity.empty().withAdhan(PrayerName.fajr, false),
     );
 
-    final rung = verify(() => repo.scheduleAdhan(
-          id: any(named: 'id'),
-          prayer: captureAny(named: 'prayer'),
-          scheduledTime: any(named: 'scheduledTime'),
-          exact: any(named: 'exact'),
-          sound: any(named: 'sound'),
-        )).captured.toSet();
+    final rung = verify(
+      () => repo.scheduleAdhan(
+        id: any(named: 'id'),
+        prayer: captureAny(named: 'prayer'),
+        scheduledTime: any(named: 'scheduledTime'),
+        exact: any(named: 'exact'),
+        sound: any(named: 'sound'),
+      ),
+    ).captured.toSet();
     expect(rung, {...PrayerName.values}..remove(PrayerName.fajr));
-    verify(() => repo.schedulePrayerReminder(
-          id: any(named: 'id'),
-          prayerName: 'Fajr',
-          scheduledTime: any(named: 'scheduledTime'),
-          body: any(named: 'body'),
-          exact: any(named: 'exact'),
-          payload: any(named: 'payload'),
-        )).called(AdhanReminderScheduler.scheduleAheadDays);
+    verify(
+      () => repo.schedulePrayerReminder(
+        id: any(named: 'id'),
+        prayerName: 'Fajr',
+        scheduledTime: any(named: 'scheduledTime'),
+        body: any(named: 'body'),
+        exact: any(named: 'exact'),
+        payload: any(named: 'payload'),
+      ),
+    ).called(AdhanReminderScheduler.scheduleAheadDays);
   });
 }

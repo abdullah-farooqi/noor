@@ -61,34 +61,43 @@ void main() {
       },
     );
 
-    test('getRecentCompletedHistory returns only items within 7 days', () async {
-      final today =
-          DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000;
-      final oldDay = today - 10;
+    test(
+      'getRecentCompletedHistory returns only items within 7 days',
+      () async {
+        final today =
+            DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000;
+        final oldDay = today - 10;
 
-      await db.into(db.qazaQueue).insert(
-        QazaQueueCompanion(
-          prayerName: Value(PrayerName.fajr.dbValue),
-          missedDate: Value(oldDay),
-          status: Value(QazaStatus.completed.dbValue),
-          completedDate: Value(oldDay),
-        ),
-      );
-      await db.into(db.qazaQueue).insert(
-        QazaQueueCompanion(
-          prayerName: Value(PrayerName.maghrib.dbValue),
-          missedDate: Value(today - 1),
-          status: Value(QazaStatus.completed.dbValue),
-          completedDate: Value(today - 1),
-        ),
-      );
+        await db
+            .into(db.qazaQueue)
+            .insert(
+              QazaQueueCompanion(
+                prayerName: Value(PrayerName.fajr.dbValue),
+                missedDate: Value(oldDay),
+                status: Value(QazaStatus.completed.dbValue),
+                completedDate: Value(oldDay),
+              ),
+            );
+        await db
+            .into(db.qazaQueue)
+            .insert(
+              QazaQueueCompanion(
+                prayerName: Value(PrayerName.maghrib.dbValue),
+                missedDate: Value(today - 1),
+                status: Value(QazaStatus.completed.dbValue),
+                completedDate: Value(today - 1),
+              ),
+            );
 
-      final result = await repository.getRecentCompletedHistory(withinDays: 7);
-      expect(result.isRight(), true);
-      final items = result.getOrElse((_) => throw Exception());
-      expect(items, hasLength(1));
-      expect(items.single.prayerName, PrayerName.maghrib);
-    });
+        final result = await repository.getRecentCompletedHistory(
+          withinDays: 7,
+        );
+        expect(result.isRight(), true);
+        final items = result.getOrElse((_) => throw Exception());
+        expect(items, hasLength(1));
+        expect(items.single.prayerName, PrayerName.maghrib);
+      },
+    );
 
     test(
       'completeQazaItem updates the item status to COMPLETED and sets date',

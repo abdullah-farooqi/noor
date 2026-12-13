@@ -29,9 +29,7 @@ class AuthRepositoryImpl implements IAuthRepository {
         case 'wrong-password':
         case 'invalid-credential':
         case 'INVALID_LOGIN_CREDENTIALS':
-          return const AuthFailure(
-            "Email or password is incorrect.",
-          );
+          return const AuthFailure("Email or password is incorrect.");
 
         case 'invalid-email':
           return const AuthFailure(
@@ -50,9 +48,7 @@ class AuthRepositoryImpl implements IAuthRepository {
             "For your security, sign out, sign in again, then delete the account.",
           );
         case 'weak-password':
-          return const AuthFailure(
-            "Password must be at least 8 characters.",
-          );
+          return const AuthFailure("Password must be at least 8 characters.");
         case 'user-disabled':
           return const AuthFailure(
             "This account has been disabled. Contact support.",
@@ -84,7 +80,9 @@ class AuthRepositoryImpl implements IAuthRepository {
 
     // A different account must not see the previous person's history. There is
     // no cloud copy, so this is permanent.
-    if (!isGuest && row?.firebaseUid != null && row!.firebaseUid != firebaseUid) {
+    if (!isGuest &&
+        row?.firebaseUid != null &&
+        row!.firebaseUid != firebaseUid) {
       await _db.transaction(() async {
         await _db.delete(_db.prayers).go();
         await _db.delete(_db.qazaQueue).go();
@@ -131,8 +129,10 @@ class AuthRepositoryImpl implements IAuthRepository {
   ) async {
     try {
       final normalizedEmail = email.trim().toLowerCase();
-      final credentials =
-          await _datasource.signInWithEmail(normalizedEmail, password);
+      final credentials = await _datasource.signInWithEmail(
+        normalizedEmail,
+        password,
+      );
       final user = credentials.user!;
       await _updateLocalSettings(
         firebaseUid: user.uid,
@@ -153,8 +153,10 @@ class AuthRepositoryImpl implements IAuthRepository {
   ) async {
     try {
       final normalizedEmail = email.trim().toLowerCase();
-      final credentials =
-          await _datasource.signUpWithEmail(normalizedEmail, password);
+      final credentials = await _datasource.signUpWithEmail(
+        normalizedEmail,
+        password,
+      );
       final user = credentials.user!;
       await _updateLocalSettings(
         firebaseUid: user.uid,

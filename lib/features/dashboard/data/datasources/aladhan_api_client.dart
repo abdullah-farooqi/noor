@@ -94,11 +94,41 @@ class AladhanApiClient {
         companions.add(
           PrayerTimesCompanion(
             date: Value(epochDay),
-            fajr: Value(_parseLocalTime(timings['Fajr'] as String, yearNum, monthNum, day)),
-            dhuhr: Value(_parseLocalTime(timings['Dhuhr'] as String, yearNum, monthNum, day)),
-            asr: Value(_parseLocalTime(timings['Asr'] as String, yearNum, monthNum, day)),
-            maghrib: Value(_parseLocalTime(timings['Maghrib'] as String, yearNum, monthNum, day)),
-            isha: Value(_parseLocalTime(timings['Isha'] as String, yearNum, monthNum, day)),
+            fajr: Value(
+              _parseLocalTime(
+                timings['Fajr'] as String,
+                yearNum,
+                monthNum,
+                day,
+              ),
+            ),
+            dhuhr: Value(
+              _parseLocalTime(
+                timings['Dhuhr'] as String,
+                yearNum,
+                monthNum,
+                day,
+              ),
+            ),
+            asr: Value(
+              _parseLocalTime(timings['Asr'] as String, yearNum, monthNum, day),
+            ),
+            maghrib: Value(
+              _parseLocalTime(
+                timings['Maghrib'] as String,
+                yearNum,
+                monthNum,
+                day,
+              ),
+            ),
+            isha: Value(
+              _parseLocalTime(
+                timings['Isha'] as String,
+                yearNum,
+                monthNum,
+                day,
+              ),
+            ),
             fetchedAt: Value(fetchedAt),
           ),
         );

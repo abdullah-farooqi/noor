@@ -34,7 +34,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
   int _selectedCalculationMethod = 1;
   int _selectedDailyGoal = 1;
   OnboardingAwayDuration _selectedAwayDuration = OnboardingAwayDuration.skip;
-  
+
   bool _graceModeEnabled = true;
   bool _hasExistingQaza = false;
   bool _enableQazaReminders = true;
@@ -58,8 +58,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.initState();
     _hadithTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
       // Only the building page shows these; reduced motion keeps the first.
-      final onBuildingPage = mounted &&
-          context.read<OnboardingBloc>().state.currentPageIndex == 5;
+      final onBuildingPage =
+          mounted && context.read<OnboardingBloc>().state.currentPageIndex == 5;
       if (onBuildingPage && !MediaQuery.of(context).disableAnimations) {
         setState(() {
           _currentHadithIndex = (_currentHadithIndex + 1) % _hadiths.length;
@@ -69,7 +69,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PrayerProvider>();
-      
+
       if (provider.currentCity.isNotEmpty) {
         _cityController.text = provider.currentCity;
       }
@@ -128,42 +128,55 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void _handleNextStep(OnboardingState state) {
     HapticsHelper.lightImpact();
     if (state.currentPageIndex == 0) {
-      context.read<OnboardingBloc>().add(OnboardingUpdateQ1Name(_nameController.text));
+      context.read<OnboardingBloc>().add(
+        OnboardingUpdateQ1Name(_nameController.text),
+      );
       _nextPage(state);
     } else if (state.currentPageIndex == 1) {
       if (!_formKeyProfile.currentState!.validate()) {
         HapticsHelper.errorImpact();
         return;
       }
-      context.read<OnboardingBloc>().add(OnboardingUpdateQ2Location(
-        city: _cityController.text.trim(),
-        country: _countryController.text.trim(),
-        calculationMethod: _selectedCalculationMethod,
-        // A typed city must not be replaced by GPS on the next launch.
-        manualLocation: _cityController.text.trim() !=
-            context.read<PrayerProvider>().currentCity,
-      ));
+      context.read<OnboardingBloc>().add(
+        OnboardingUpdateQ2Location(
+          city: _cityController.text.trim(),
+          country: _countryController.text.trim(),
+          calculationMethod: _selectedCalculationMethod,
+          // A typed city must not be replaced by GPS on the next launch.
+          manualLocation:
+              _cityController.text.trim() !=
+              context.read<PrayerProvider>().currentCity,
+        ),
+      );
       _nextPage(state);
     } else if (state.currentPageIndex == 2) {
-      context.read<OnboardingBloc>().add(OnboardingUpdateQ3PrayerStyle(
-        madhab: _selectedMadhab,
-        graceModeEnabled: _graceModeEnabled,
-      ));
+      context.read<OnboardingBloc>().add(
+        OnboardingUpdateQ3PrayerStyle(
+          madhab: _selectedMadhab,
+          graceModeEnabled: _graceModeEnabled,
+        ),
+      );
       _nextPage(state);
     } else if (state.currentPageIndex == 3) {
-      context.read<OnboardingBloc>().add(OnboardingUpdateQ4QazaGoal(
-        hasExistingQaza: _hasExistingQaza,
-        dailyQazaGoal: _hasExistingQaza ? _selectedDailyGoal : 0,
-        awayDuration: _hasExistingQaza ? _selectedAwayDuration : OnboardingAwayDuration.skip,
-      ));
+      context.read<OnboardingBloc>().add(
+        OnboardingUpdateQ4QazaGoal(
+          hasExistingQaza: _hasExistingQaza,
+          dailyQazaGoal: _hasExistingQaza ? _selectedDailyGoal : 0,
+          awayDuration: _hasExistingQaza
+              ? _selectedAwayDuration
+              : OnboardingAwayDuration.skip,
+        ),
+      );
       _nextPage(state);
     } else if (state.currentPageIndex == 4) {
-      context.read<OnboardingBloc>().add(OnboardingUpdateQ5Notifications(
-        enableQazaReminders: _enableQazaReminders,
-        notificationsEnabled: _notificationsEnabled,
-        prayerGateEnabled: _prayerGateEnabled,
-        systemOverlayEnabled: _systemOverlayEnabled,
-      ));
+      context.read<OnboardingBloc>().add(
+        OnboardingUpdateQ5Notifications(
+          enableQazaReminders: _enableQazaReminders,
+          notificationsEnabled: _notificationsEnabled,
+          prayerGateEnabled: _prayerGateEnabled,
+          systemOverlayEnabled: _systemOverlayEnabled,
+        ),
+      );
 
       _nextPage(state);
       context.read<OnboardingBloc>().add(OnboardingSubmit());
@@ -210,10 +223,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
             elevation: 0,
             leading: state.currentPageIndex > 0 && state.currentPageIndex < 5
                 ? IconButton(
-                    icon: Icon(Icons.arrow_back_ios_new, color: AppColors.primary),
+                    icon: Icon(
+                      Icons.arrow_back_ios_new,
+                      color: AppColors.primary,
+                    ),
                     onPressed: () {
                       HapticsHelper.lightImpact();
-                      context.read<OnboardingBloc>().add(OnboardingPreviousPage());
+                      context.read<OnboardingBloc>().add(
+                        OnboardingPreviousPage(),
+                      );
                       _pageController.previousPage(
                         duration: const Duration(milliseconds: 300),
                         curve: Curves.easeInOut,
@@ -298,19 +316,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             'Welcome to Nūr',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: AppSpacing.standard),
-          
+
           Container(
             padding: const EdgeInsets.all(AppSpacing.standard),
             decoration: BoxDecoration(
               color: AppColors.surfaceVariant,
               borderRadius: AppShapes.card.borderRadius,
-              border: Border.all(color: AppColors.outline.withValues(alpha: 0.3)),
+              border: Border.all(
+                color: AppColors.outline.withValues(alpha: 0.3),
+              ),
             ),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 600),
@@ -322,16 +342,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 key: ValueKey<int>(_currentHadithIndex),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      fontStyle: FontStyle.italic,
-                      color: AppColors.primary,
-                      height: 1.4,
-                    ),
+                  fontStyle: FontStyle.italic,
+                  color: AppColors.primary,
+                  height: 1.4,
+                ),
               ),
             ),
           ),
-          
+
           const SizedBox(height: AppSpacing.section),
-          
+
           TextFormField(
             controller: _nameController,
             decoration: const InputDecoration(
@@ -340,9 +360,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             keyboardType: TextInputType.name,
           ),
-          
+
           const SizedBox(height: AppSpacing.section),
-          
+
           ElevatedButton(
             onPressed: () => _handleNextStep(state),
             child: const Text('Begin Setup →'),
@@ -372,9 +392,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             Text(
               'Location & Calculation Method',
               style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: AppSpacing.tight),
             Text(
@@ -382,7 +402,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               style: TextStyle(color: AppColors.missedState),
             ),
             const SizedBox(height: AppSpacing.section),
-            
+
             OutlinedButton(
               onPressed: () {
                 HapticsHelper.lightImpact();
@@ -397,14 +417,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     child: Text(
                       'Detect My Location Automatically',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: AppSpacing.section),
-            
+
             TextFormField(
               controller: _cityController,
               decoration: const InputDecoration(
@@ -429,7 +452,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             const SizedBox(height: AppSpacing.section),
             DropdownButtonFormField<int>(
               value: _selectedCalculationMethod,
-              decoration: const InputDecoration(labelText: 'Calculation Method'),
+              decoration: const InputDecoration(
+                labelText: 'Calculation Method',
+              ),
               isExpanded: true,
               dropdownColor: AppColors.surface,
               items: calcMethods.entries
@@ -466,9 +491,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             'Prayer Style & Comfort',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Text(
@@ -480,9 +505,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             'Asr Calculation Method (Madhab)',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Row(
@@ -521,9 +546,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     Text(
                       'Grace Mode',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     Switch(
                       value: _graceModeEnabled,
@@ -539,8 +564,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 Text(
                   'Grace Mode gives you until the next day to mark today\'s prayers, helping you log your prayer life with compassion and peace of mind.',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.missedState,
-                      ),
+                    color: AppColors.missedState,
+                  ),
                 ),
               ],
             ),
@@ -561,34 +586,36 @@ class _OnboardingPageState extends State<OnboardingPage> {
     required VoidCallback onTap,
   }) {
     return Semantics(
-        button: true,
-        selected: isSelected,
-        child: GestureDetector(
-      onTap: () {
-        HapticsHelper.selectionClick();
-        onTap();
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: () {
+          HapticsHelper.selectionClick();
+          onTap();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : AppColors.outline.withValues(alpha: 0.3),
+            ),
           ),
-        ),
-        child: Text(
-          title,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            color: isSelected ? AppColors.onPrimary : AppColors.primary,
+          child: Text(
+            title,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              color: isSelected ? AppColors.onPrimary : AppColors.primary,
+            ),
           ),
         ),
       ),
-    ),
-      );
+    );
   }
 
   Widget _buildQazaRecoveryStep(OnboardingState state) {
@@ -600,9 +627,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             'Qaza Recovery & History',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Text(
@@ -620,7 +647,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           const SizedBox(height: AppSpacing.standard),
           _buildRadioOptionCard(
             title: 'No, I am starting fresh',
-            subtitle: 'Start with an empty queue, and only log prayers from today onward.',
+            subtitle:
+                'Start with an empty queue, and only log prayers from today onward.',
             isSelected: !_hasExistingQaza,
             onTap: () => setState(() {
               _hasExistingQaza = false;
@@ -633,16 +661,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
             Text(
               'Select a Daily Recovery Goal',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: AppSpacing.tight),
             LayoutBuilder(
               builder: (context, constraints) {
                 const gap = AppSpacing.tight;
-                final itemSize =
-                    ((constraints.maxWidth - gap * 5) / 6).clamp(48.0, 56.0);
+                final itemSize = ((constraints.maxWidth - gap * 5) / 6).clamp(
+                  48.0,
+                  56.0,
+                );
                 return Wrap(
                   alignment: WrapAlignment.spaceBetween,
                   spacing: gap,
@@ -653,30 +683,36 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       button: true,
                       selected: isSelected,
                       child: GestureDetector(
-                      onTap: () {
-                        HapticsHelper.selectionClick();
-                        setState(() => _selectedDailyGoal = index);
-                      },
-                      child: Container(
-                        width: itemSize,
-                        height: itemSize,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: isSelected ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
+                        onTap: () {
+                          HapticsHelper.selectionClick();
+                          setState(() => _selectedDailyGoal = index);
+                        },
+                        child: Container(
+                          width: itemSize,
+                          height: itemSize,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? AppColors.primary
+                                : AppColors.surfaceVariant,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : AppColors.outline.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          child: Text(
+                            '$index',
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: isSelected
+                                  ? AppColors.onPrimary
+                                  : AppColors.primary,
+                            ),
                           ),
                         ),
-                        child: Text(
-                          '$index',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                            color: isSelected ? AppColors.onPrimary : AppColors.primary,
-                          ),
-                        ),
-                      ),
                       ),
                     );
                   }),
@@ -684,13 +720,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
               },
             ),
             const SizedBox(height: AppSpacing.section),
-            
+
             Text(
               'How long have you been away? (Optional setup)',
               style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: AppSpacing.tight),
             _buildAwayOptionCard(
@@ -734,52 +770,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
     required VoidCallback onTap,
   }) {
     return Semantics(
-        button: true,
-        selected: isSelected,
-        child: GestureDetector(
-      onTap: () {
-        HapticsHelper.selectionClick();
-        onTap();
-      },
-      child: Container(
-        padding: const EdgeInsets.all(AppSpacing.standard),
-        decoration: BoxDecoration(
-          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surfaceVariant,
-          borderRadius: AppShapes.card.borderRadius,
-          border: Border.all(
-            color: isSelected ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
+      button: true,
+      selected: isSelected,
+      child: GestureDetector(
+        onTap: () {
+          HapticsHelper.selectionClick();
+          onTap();
+        },
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.standard),
+          decoration: BoxDecoration(
+            color: isSelected
+                ? AppColors.primary.withValues(alpha: 0.1)
+                : AppColors.surfaceVariant,
+            borderRadius: AppShapes.card.borderRadius,
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.primary
+                  : AppColors.outline.withValues(alpha: 0.3),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: TextStyle(
+                        color: AppColors.missedState,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+                color: AppColors.primary,
+              ),
+            ],
           ),
         ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: TextStyle(color: AppColors.missedState, fontSize: 13),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
-              color: AppColors.primary,
-            ),
-          ],
-        ),
       ),
-    ),
-      );
+    );
   }
 
   Widget _buildNotificationsStep(OnboardingState state) {
@@ -791,9 +836,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Text(
             'Gentle Notifications',
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Text(
@@ -816,7 +861,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Divider(color: AppColors.outline, height: 1),
           _buildSwitchTile(
             title: 'Prayer Gate',
-            subtitle: 'Show a gentle in-app reminder during open prayer windows.',
+            subtitle:
+                'Show a gentle in-app reminder during open prayer windows.',
             value: _prayerGateEnabled,
             onChanged: (val) {
               setState(() {
@@ -850,12 +896,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       SizedBox(width: 8),
                       Flexible(
                         child: Text(
-                        'Block other apps too',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.w600,
+                          'Block other apps too',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
                       ),
                     ],
                   ),
@@ -863,7 +909,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   Text(
                     'On Android, Nūr can show a reminder over any app during prayer time. '
                     'This requires draw-over-apps and usage access permissions.',
-                    style: TextStyle(color: AppColors.missedState, fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.missedState,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.standard),
                   _buildSwitchTile(
@@ -904,12 +953,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 children: [
                   Text(
                     'Android System Settings',
-                    style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.micro),
                   Text(
                     'To ensure alerts trigger reliably without background delays, enable exact alarms and whitelist Nūr from battery optimization.',
-                    style: TextStyle(color: AppColors.missedState, fontSize: 13),
+                    style: TextStyle(
+                      color: AppColors.missedState,
+                      fontSize: 13,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.standard),
                   OutlinedButton(
@@ -953,10 +1008,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
       ),
       subtitle: subtitle != null
-          ? Text(
-              subtitle,
-              style: TextStyle(color: AppColors.missedState),
-            )
+          ? Text(subtitle, style: TextStyle(color: AppColors.missedState))
           : null,
       value: value,
       activeColor: AppColors.primary,
@@ -974,33 +1026,34 @@ class _OnboardingPageState extends State<OnboardingPage> {
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Center(
-            child: const Icon(
-              Icons.blur_circular,
-              size: 100,
-              color: AppColors.secondary,
-            )
-                .animate(
-                  onPlay: (controller) {
-                    if (!MediaQuery.of(context).disableAnimations) {
-                      controller.repeat(reverse: true);
-                    }
-                  },
-                )
-                .scale(
-                  begin: const Offset(1.0, 1.0),
-                  end: const Offset(1.15, 1.15),
-                  duration: 1000.ms,
-                  curve: Curves.easeInOut,
-                )
-                .rotate(duration: 4000.ms),
+            child:
+                const Icon(
+                      Icons.blur_circular,
+                      size: 100,
+                      color: AppColors.secondary,
+                    )
+                    .animate(
+                      onPlay: (controller) {
+                        if (!MediaQuery.of(context).disableAnimations) {
+                          controller.repeat(reverse: true);
+                        }
+                      },
+                    )
+                    .scale(
+                      begin: const Offset(1.0, 1.0),
+                      end: const Offset(1.15, 1.15),
+                      duration: 1000.ms,
+                      curve: Curves.easeInOut,
+                    )
+                    .rotate(duration: 4000.ms),
           ),
           const SizedBox(height: AppSpacing.major),
           Text(
             'Building your plan...',
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Text(
@@ -1024,21 +1077,39 @@ class _OnboardingPageState extends State<OnboardingPage> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.08),
-          
+
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.star, color: AppColors.secondary, size: 36)
-                  .animate()
-                  .scale(delay: 200.ms, duration: 400.ms, curve: Curves.elasticOut),
+              const Icon(
+                Icons.star,
+                color: AppColors.secondary,
+                size: 36,
+              ).animate().scale(
+                delay: 200.ms,
+                duration: 400.ms,
+                curve: Curves.elasticOut,
+              ),
               const SizedBox(width: 8),
-              const Icon(Icons.star, color: AppColors.secondary, size: 48)
-                  .animate()
-                  .scale(delay: 500.ms, duration: 400.ms, curve: Curves.elasticOut),
+              const Icon(
+                Icons.star,
+                color: AppColors.secondary,
+                size: 48,
+              ).animate().scale(
+                delay: 500.ms,
+                duration: 400.ms,
+                curve: Curves.elasticOut,
+              ),
               const SizedBox(width: 8),
-              const Icon(Icons.star, color: AppColors.secondary, size: 36)
-                  .animate()
-                  .scale(delay: 800.ms, duration: 400.ms, curve: Curves.elasticOut),
+              const Icon(
+                Icons.star,
+                color: AppColors.secondary,
+                size: 36,
+              ).animate().scale(
+                delay: 800.ms,
+                duration: 400.ms,
+                curve: Curves.elasticOut,
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.major),
@@ -1046,9 +1117,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
             'Your prayer space is ready.',
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: AppColors.primary,
-                  fontWeight: FontWeight.bold,
-                ),
+              color: AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: AppSpacing.tight),
           Text(
@@ -1068,7 +1139,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               color: AppColors.primary,
             ),
           ),
-          
+
           const SizedBox(height: AppSpacing.section),
           ElevatedButton(
             onPressed: () {
@@ -1096,61 +1167,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
         button: true,
         selected: isSelected,
         child: GestureDetector(
-        onTap: () {
-          HapticsHelper.selectionClick();
-          setState(() => _selectedAwayDuration = option);
-        },
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          padding: const EdgeInsets.all(AppSpacing.standard),
-          decoration: BoxDecoration(
-            color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
-            borderRadius: AppShapes.card.borderRadius,
-            border: Border.all(
-              color: isSelected
-                  ? AppColors.primary
-                  : AppColors.outline.withValues(alpha: 0.3),
-              width: 1.5,
+          onTap: () {
+            HapticsHelper.selectionClick();
+            setState(() => _selectedAwayDuration = option);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.all(AppSpacing.standard),
+            decoration: BoxDecoration(
+              color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
+              borderRadius: AppShapes.card.borderRadius,
+              border: Border.all(
+                color: isSelected
+                    ? AppColors.primary
+                    : AppColors.outline.withValues(alpha: 0.3),
+                width: 1.5,
+              ),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: TextStyle(
+                          fontFamily: 'Rubik',
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isSelected
+                              ? AppColors.onPrimary
+                              : AppColors.onSurface,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isSelected
+                              ? AppColors.onPrimary.withValues(alpha: 0.8)
+                              : AppColors.missedState,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  isSelected ? Icons.check_circle : Icons.circle_outlined,
+                  color: isSelected ? AppColors.onPrimary : AppColors.outline,
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        fontFamily: 'Rubik',
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: isSelected
-                            ? AppColors.onPrimary
-                            : AppColors.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isSelected
-                            ? AppColors.onPrimary.withValues(alpha: 0.8)
-                            : AppColors.missedState,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                isSelected ? Icons.check_circle : Icons.circle_outlined,
-                color: isSelected ? AppColors.onPrimary : AppColors.outline,
-              ),
-            ],
-          ),
         ),
-      ),
       ),
     );
   }

@@ -26,8 +26,14 @@ class Prayers extends Table {
 }
 
 // Top-level indices for Prayers
-Index get idxPrayersDate => Index('idx_prayers_date', 'CREATE INDEX IF NOT EXISTS idx_prayers_date ON prayers (date);');
-Index get idxPrayersStatus => Index('idx_prayers_status', 'CREATE INDEX IF NOT EXISTS idx_prayers_status ON prayers (status);');
+Index get idxPrayersDate => Index(
+  'idx_prayers_date',
+  'CREATE INDEX IF NOT EXISTS idx_prayers_date ON prayers (date);',
+);
+Index get idxPrayersStatus => Index(
+  'idx_prayers_status',
+  'CREATE INDEX IF NOT EXISTS idx_prayers_status ON prayers (status);',
+);
 
 // qaza_queue table
 class QazaQueue extends Table {
@@ -40,10 +46,22 @@ class QazaQueue extends Table {
 }
 
 // Top-level indices for QazaQueue
-Index get idxQazaMissedDate => Index('idx_qaza_missed_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_missed_date ON qaza_queue (missed_date);');
-Index get idxQazaStatus => Index('idx_qaza_status', 'CREATE INDEX IF NOT EXISTS idx_qaza_status ON qaza_queue (status);');
-Index get idxQazaAssignedDate => Index('idx_qaza_assigned_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_assigned_date ON qaza_queue (assigned_date);');
-Index get idxQazaCompletedDate => Index('idx_qaza_completed_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_completed_date ON qaza_queue (completed_date);');
+Index get idxQazaMissedDate => Index(
+  'idx_qaza_missed_date',
+  'CREATE INDEX IF NOT EXISTS idx_qaza_missed_date ON qaza_queue (missed_date);',
+);
+Index get idxQazaStatus => Index(
+  'idx_qaza_status',
+  'CREATE INDEX IF NOT EXISTS idx_qaza_status ON qaza_queue (status);',
+);
+Index get idxQazaAssignedDate => Index(
+  'idx_qaza_assigned_date',
+  'CREATE INDEX IF NOT EXISTS idx_qaza_assigned_date ON qaza_queue (assigned_date);',
+);
+Index get idxQazaCompletedDate => Index(
+  'idx_qaza_completed_date',
+  'CREATE INDEX IF NOT EXISTS idx_qaza_completed_date ON qaza_queue (completed_date);',
+);
 
 // settings table (single row)
 class Settings extends Table {
@@ -69,15 +87,19 @@ class Settings extends Table {
   IntColumn get lastGraceModeResetDate => integer().nullable()();
 
   // --- New columns (additive) ---
-  TextColumn get firebaseUid => text().nullable()();   // null = guest
+  TextColumn get firebaseUid => text().nullable()(); // null = guest
   TextColumn get email => text().nullable()();
-  TextColumn get displayName => text().nullable()();       // from Q1
+  TextColumn get displayName => text().nullable()(); // from Q1
   BoolColumn get isGuest => boolean().withDefault(const Constant(false))();
-  BoolColumn get hasExistingQaza => boolean().withDefault(const Constant(false))();
-  BoolColumn get enableQazaReminders => boolean().withDefault(const Constant(true))();
+  BoolColumn get hasExistingQaza =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get enableQazaReminders =>
+      boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
-  BoolColumn get graceModeEnabled => boolean().withDefault(const Constant(true))();
-  TextColumn get scheduledAlarmsJson => text().withDefault(const Constant('{}'))();
+  BoolColumn get graceModeEnabled =>
+      boolean().withDefault(const Constant(true))();
+  TextColumn get scheduledAlarmsJson =>
+      text().withDefault(const Constant('{}'))();
   TextColumn get prayerTimesCacheSignature => text().nullable()();
 
   // --- Prayer Gate ---
@@ -117,12 +139,7 @@ class PrayerTimes extends Table {
 }
 
 @lazySingleton
-@DriftDatabase(tables: [
-  Prayers,
-  QazaQueue,
-  Settings,
-  PrayerTimes,
-])
+@DriftDatabase(tables: [Prayers, QazaQueue, Settings, PrayerTimes])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 

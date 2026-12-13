@@ -47,10 +47,13 @@ class WelcomePage extends StatelessWidget {
         backgroundColor: AppColors.surface,
         body: SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenEdge),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenEdge,
+            ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: MediaQuery.of(context).size.height -
+                minHeight:
+                    MediaQuery.of(context).size.height -
                     MediaQuery.of(context).padding.top -
                     MediaQuery.of(context).padding.bottom,
               ),
@@ -91,11 +94,11 @@ class WelcomePage extends StatelessWidget {
                       'Rebuild your prayers,\none salah at a time.',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                            fontFamily: 'Rubik',
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                            height: 1.25,
-                          ),
+                        fontFamily: 'Rubik',
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                        height: 1.25,
+                      ),
                     ),
 
                     const Spacer(flex: 3),
@@ -132,9 +135,9 @@ class WelcomePage extends StatelessWidget {
                                   ? null
                                   : () {
                                       HapticsHelper.lightImpact();
-                                      context
-                                          .read<AuthBloc>()
-                                          .add(AuthGuestContinueRequested());
+                                      context.read<AuthBloc>().add(
+                                        AuthGuestContinueRequested(),
+                                      );
                                     },
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
@@ -153,9 +156,7 @@ class WelcomePage extends StatelessWidget {
                                   const SizedBox(height: 4),
                                   Text(
                                     'your data stays on this device only',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
                                           color: AppColors.missedState,
                                         ),

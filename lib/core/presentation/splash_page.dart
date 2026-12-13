@@ -53,9 +53,7 @@ class _SplashPageState extends State<SplashPage> {
         final actions = getIt<NotificationActionHandler>();
         final launch = actions.launchRoute;
         actions.launchRoute = null;
-        context.go(
-          onboardingComplete ? launch ?? '/dashboard' : '/onboarding',
-        );
+        context.go(onboardingComplete ? launch ?? '/dashboard' : '/onboarding');
       });
     }
   }
@@ -137,17 +135,17 @@ class _SplashPageState extends State<SplashPage> {
               'Unable to load your data',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             const SizedBox(height: AppSpacing.tight),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.missedState,
-                  ),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: AppColors.missedState),
             ),
             const SizedBox(height: AppSpacing.section),
             ElevatedButton(

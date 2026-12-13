@@ -49,16 +49,16 @@ class QazaCalendarView extends StatelessWidget {
             Text(
               monthLabel,
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
             IconButton(
               tooltip: 'Next month',
               onPressed: canGoNext
                   ? () => onMonthChanged(
-                        DateTime(visibleMonth.year, visibleMonth.month + 1),
-                      )
+                      DateTime(visibleMonth.year, visibleMonth.month + 1),
+                    )
                   : null,
               icon: Icon(
                 Icons.chevron_right,
@@ -70,13 +70,27 @@ class QazaCalendarView extends StatelessWidget {
         const SizedBox(height: AppSpacing.tight),
         Row(
           children: [
-            Expanded(child: Center(child: Text('S', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('M', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('T', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('W', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('T', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('F', style: _weekdayStyle))),
-            Expanded(child: Center(child: Text('S', style: _weekdayStyle))),
+            Expanded(
+              child: Center(child: Text('S', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('M', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('T', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('W', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('T', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('F', style: _weekdayStyle)),
+            ),
+            Expanded(
+              child: Center(child: Text('S', style: _weekdayStyle)),
+            ),
           ],
         ),
         const SizedBox(height: AppSpacing.tight),
@@ -104,7 +118,8 @@ class QazaCalendarView extends StatelessWidget {
             return Semantics(
               button: summary?.hasActivity == true,
               selected: isSelected,
-              label: DateFormat('MMMM d').format(date) +
+              label:
+                  DateFormat('MMMM d').format(date) +
                   (summary?.hasActivity == true
                       ? ', ${summary!.kind.name}'
                       : ''),
@@ -113,50 +128,54 @@ class QazaCalendarView extends StatelessWidget {
                   ? () => onDaySelected(epochDay)
                   : null,
               child: InkWell(
-              onTap: summary?.hasActivity == true
-                  ? () => onDaySelected(epochDay)
-                  : null,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isSelected
-                      ? AppColors.primary.withValues(alpha: 0.2)
-                      : (showColors
-                          ? _backgroundColor(summary?.kind)
-                          : AppColors.surfaceVariant),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: isToday
-                        ? AppColors.primary
-                        : isSelected
-                            ? AppColors.primary.withValues(alpha: 0.3)
-                            : AppColors.outline.withValues(alpha: 0.1),
-                    width: isToday || isSelected ? 2 : 1,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '$day',
-                      style: TextStyle(
-                        color: isSelected ? AppColors.primary : AppColors.onSurface,
-                        fontWeight: isToday || isSelected ? FontWeight.bold : FontWeight.w500,
-                      ),
+                onTap: summary?.hasActivity == true
+                    ? () => onDaySelected(epochDay)
+                    : null,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isSelected
+                        ? AppColors.primary.withValues(alpha: 0.2)
+                        : (showColors
+                              ? _backgroundColor(summary?.kind)
+                              : AppColors.surfaceVariant),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isToday
+                          ? AppColors.primary
+                          : isSelected
+                          ? AppColors.primary.withValues(alpha: 0.3)
+                          : AppColors.outline.withValues(alpha: 0.1),
+                      width: isToday || isSelected ? 2 : 1,
                     ),
-                    if (showColors && summary != null && summary.hasActivity)
-                      Container(
-                        width: 6,
-                        height: 6,
-                        margin: const EdgeInsets.only(top: 4),
-                        decoration: BoxDecoration(
-                          color: _dotColor(summary.kind),
-                          shape: BoxShape.circle,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        '$day',
+                        style: TextStyle(
+                          color: isSelected
+                              ? AppColors.primary
+                              : AppColors.onSurface,
+                          fontWeight: isToday || isSelected
+                              ? FontWeight.bold
+                              : FontWeight.w500,
                         ),
                       ),
-                  ],
+                      if (showColors && summary != null && summary.hasActivity)
+                        Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.only(top: 4),
+                          decoration: BoxDecoration(
+                            color: _dotColor(summary.kind),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
               ),
             );
           },
@@ -179,7 +198,8 @@ class QazaCalendarView extends StatelessWidget {
   }
 
   Color _backgroundColor(QazaCalendarDayKind? kind) {
-    if (kind == null || kind == QazaCalendarDayKind.none) return AppColors.surfaceVariant;
+    if (kind == null || kind == QazaCalendarDayKind.none)
+      return AppColors.surfaceVariant;
     return _dotColor(kind).withValues(alpha: 0.12);
   }
 
@@ -217,7 +237,10 @@ class _LegendDot extends StatelessWidget {
           decoration: BoxDecoration(color: color, shape: BoxShape.circle),
         ),
         const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: AppColors.missedState, fontSize: 12)),
+        Text(
+          label,
+          style: TextStyle(color: AppColors.missedState, fontSize: 12),
+        ),
       ],
     );
   }

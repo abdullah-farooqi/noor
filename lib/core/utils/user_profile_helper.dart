@@ -21,7 +21,8 @@ class UserProfileHelper {
   }
 
   static String? accountEmail(SettingsEntity settings, AuthState authState) {
-    if (authState is AuthAuthenticated && authState.user.email?.isNotEmpty == true) {
+    if (authState is AuthAuthenticated &&
+        authState.user.email?.isNotEmpty == true) {
       return authState.user.email;
     }
     if (settings.email?.trim().isNotEmpty == true) {

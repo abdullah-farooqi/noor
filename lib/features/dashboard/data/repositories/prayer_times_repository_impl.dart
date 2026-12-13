@@ -42,7 +42,9 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
   ({String city, String country, int method, String madhab}) _resolveLocation(
     SettingsEntity settings,
   ) {
-    final city = settings.city.trim().isNotEmpty ? settings.city.trim() : 'Makkah';
+    final city = settings.city.trim().isNotEmpty
+        ? settings.city.trim()
+        : 'Makkah';
     final country = (settings.country?.trim().isNotEmpty ?? false)
         ? settings.country!.trim()
         : 'Saudi Arabia';
@@ -64,7 +66,6 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
     );
   }
 
-
   @override
   Future<Either<Failure, PrayerTimesEntity>> getPrayerTimesForDay(
     DateTime date,
@@ -82,7 +83,8 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
           ..where((t) => t.date.equals(targetDay));
         final cachedRow = await query.getSingleOrNull();
 
-        final cacheValid = cachedRow != null &&
+        final cacheValid =
+            cachedRow != null &&
             settings.prayerTimesCacheSignature == signature &&
             DateTime.now().millisecondsSinceEpoch - cachedRow.fetchedAt <
                 cacheTTL.inMilliseconds;
@@ -102,38 +104,41 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
           cacheSignature: signature,
         );
 
-        return await cacheResult.fold((failure) async {
-          // Offline with an expired but matching cache: old times beat none.
-          if (cachedRow != null &&
-              settings.prayerTimesCacheSignature == signature) {
-            return Right(_toDomain(cachedRow));
-          }
-          // Not cached, so the API's times replace these once it is reachable.
-          final at = await locate();
-          if (at == null) return Left(failure);
-          return Right(
-            computePrayerTimes(
-              at: at,
-              date: date,
-              method: location.method,
-              madhab: location.madhab,
-            ),
-          );
-        }, (_) async {
-          final freshRow = await (_db.select(_db.prayerTimes)
-                ..where((t) => t.date.equals(targetDay)))
-              .getSingleOrNull();
-
-          if (freshRow == null) {
-            return Left(
-              CacheFailure(
-                'Prayer times were fetched but today\'s entry is missing. '
-                'Check your city and country in Settings.',
+        return await cacheResult.fold(
+          (failure) async {
+            // Offline with an expired but matching cache: old times beat none.
+            if (cachedRow != null &&
+                settings.prayerTimesCacheSignature == signature) {
+              return Right(_toDomain(cachedRow));
+            }
+            // Not cached, so the API's times replace these once it is reachable.
+            final at = await locate();
+            if (at == null) return Left(failure);
+            return Right(
+              computePrayerTimes(
+                at: at,
+                date: date,
+                method: location.method,
+                madhab: location.madhab,
               ),
             );
-          }
-          return Right(_toDomain(freshRow));
-        });
+          },
+          (_) async {
+            final freshRow = await (_db.select(
+              _db.prayerTimes,
+            )..where((t) => t.date.equals(targetDay))).getSingleOrNull();
+
+            if (freshRow == null) {
+              return Left(
+                CacheFailure(
+                  'Prayer times were fetched but today\'s entry is missing. '
+                  'Check your city and country in Settings.',
+                ),
+              );
+            }
+            return Right(_toDomain(freshRow));
+          },
+        );
       });
     } catch (e) {
       return Left(CacheFailure('Failed to retrieve daily prayer times: $e'));
@@ -162,9 +167,14 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
 
       // FIX: Delete only the rows for THIS month, not all cached prayer times.
       final firstDay = localEpochDayFromYmd(year, month, 1);
-      final lastDay = localEpochDayFromYmd(year, month, _daysInMonth(year, month));
+      final lastDay = localEpochDayFromYmd(
+        year,
+        month,
+        _daysInMonth(year, month),
+      );
 
-      final signature = cacheSignature ??
+      final signature =
+          cacheSignature ??
           prayerTimesCacheSignature(
             city: city,
             country: country,
@@ -173,9 +183,9 @@ class PrayerTimesRepositoryImpl implements PrayerTimesRepository {
           );
 
       await _db.transaction(() async {
-        final row = await (_db.select(_db.settings)
-              ..where((s) => s.id.equals(1)))
-            .getSingleOrNull();
+        final row = await (_db.select(
+          _db.settings,
+        )..where((s) => s.id.equals(1))).getSingleOrNull();
         final sameLocation = row?.prayerTimesCacheSignature == signature;
         final delete = _db.delete(_db.prayerTimes);
         // A new location makes every cached month stale, not only this one.

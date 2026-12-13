@@ -50,7 +50,8 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
     final settingsResult = await _settingsRepository.getSettings();
     final blocked = settingsResult.fold(
       (_) => <String>{},
-      (settings) => parseBlockedAppPackages(settings.blockedAppPackagesJson).toSet(),
+      (settings) =>
+          parseBlockedAppPackages(settings.blockedAppPackagesJson).toSet(),
     );
 
     if (!Platform.isAndroid) {
@@ -82,9 +83,11 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
         _filteredApps = _allApps;
       } else {
         _filteredApps = _allApps
-            .where((app) =>
-                app.displayName.toLowerCase().contains(query.toLowerCase()) ||
-                app.packageName.toLowerCase().contains(query.toLowerCase()))
+            .where(
+              (app) =>
+                  app.displayName.toLowerCase().contains(query.toLowerCase()) ||
+                  app.packageName.toLowerCase().contains(query.toLowerCase()),
+            )
             .toList();
       }
     });
@@ -112,23 +115,28 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
     });
 
     final settingsResult = await _settingsRepository.getSettings();
-    await settingsResult.fold((failure) async {
-      setState(() => _error = failure.toString());
-    }, (settings) async {
-      final saveResult = await _settingsRepository.saveSettings(
-        settings.copyWith(
-          blockedAppPackagesJson: encodeBlockedAppPackages(updated.toList()..sort()),
-        ),
-      );
-      saveResult.fold(
-        (failure) => ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not save your choice.')),
-        ),
-        (_) => unawaited(
-          getIt<PrayerGateAlarmScheduler>().scheduleUpcomingWindows(),
-        ),
-      );
-    });
+    await settingsResult.fold(
+      (failure) async {
+        setState(() => _error = failure.toString());
+      },
+      (settings) async {
+        final saveResult = await _settingsRepository.saveSettings(
+          settings.copyWith(
+            blockedAppPackagesJson: encodeBlockedAppPackages(
+              updated.toList()..sort(),
+            ),
+          ),
+        );
+        saveResult.fold(
+          (failure) => ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not save your choice.')),
+          ),
+          (_) => unawaited(
+            getIt<PrayerGateAlarmScheduler>().scheduleUpcomingWindows(),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -159,9 +167,7 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
     }
 
     if (_loading) {
-      return Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      );
+      return Center(child: CircularProgressIndicator(color: AppColors.primary));
     }
 
     if (_allApps.isEmpty) {
@@ -180,7 +186,9 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenEdge),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenEdge,
+          ),
           child: TextField(
             controller: _searchController,
             onChanged: _filterApps,
@@ -199,12 +207,14 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
         ),
         const SizedBox(height: AppSpacing.tight),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screenEdge),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.screenEdge,
+          ),
           child: Text(
             'Choose apps that should pause with a prayer reminder during an open prayer window.',
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppColors.missedState,
-                ),
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: AppColors.missedState),
           ),
         ),
         const SizedBox(height: AppSpacing.tight),
@@ -212,47 +222,51 @@ class _BlockedAppsPageState extends State<BlockedAppsPage> {
           child: _filteredApps.isEmpty
               ? const Center(child: Text('No apps match your search.'))
               : ListView.builder(
-            itemCount: _filteredApps.length,
-            padding: const EdgeInsets.only(bottom: AppSpacing.major),
-            itemBuilder: (context, index) {
-              final app = _filteredApps[index];
-              return CheckboxListTile(
-                key: ValueKey(app.packageName),
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenEdge,
-                  vertical: 4,
-                ),
-                secondary: app.icon != null
-                    ? ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: Image.memory(
-                          app.icon!,
-                          width: 40,
-                          height: 40,
-                          errorBuilder: (_, __, ___) =>
-                              const Icon(Icons.android, size: 40),
+                  itemCount: _filteredApps.length,
+                  padding: const EdgeInsets.only(bottom: AppSpacing.major),
+                  itemBuilder: (context, index) {
+                    final app = _filteredApps[index];
+                    return CheckboxListTile(
+                      key: ValueKey(app.packageName),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.screenEdge,
+                        vertical: 4,
+                      ),
+                      secondary: app.icon != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.memory(
+                                app.icon!,
+                                width: 40,
+                                height: 40,
+                                errorBuilder: (_, __, ___) =>
+                                    const Icon(Icons.android, size: 40),
+                              ),
+                            )
+                          : Icon(
+                              Icons.android,
+                              size: 40,
+                              color: AppColors.outline,
+                            ),
+                      title: Text(
+                        app.displayName,
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      subtitle: Text(
+                        app.packageName,
+                        style: TextStyle(
+                          color: AppColors.missedState,
+                          fontSize: 11,
                         ),
-                      )
-                    : Icon(Icons.android, size: 40, color: AppColors.outline),
-                title: Text(
-                  app.displayName,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                      value: app.isBlocked,
+                      activeColor: AppColors.primary,
+                      onChanged: (checked) {
+                        _toggleApp(app, checked ?? false);
+                      },
+                    );
+                  },
                 ),
-                subtitle: Text(
-                  app.packageName,
-                  style: TextStyle(
-                    color: AppColors.missedState,
-                    fontSize: 11,
-                  ),
-                ),
-                value: app.isBlocked,
-                activeColor: AppColors.primary,
-                onChanged: (checked) {
-                  _toggleApp(app, checked ?? false);
-                },
-              );
-            },
-          ),
         ),
       ],
     );

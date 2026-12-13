@@ -48,8 +48,9 @@ void main() {
     prayerTimesRepository = MockPrayerTimesRepository();
 
     // Stub scheduleUpcomingWindows so tests that hit maintenance paths don't fail.
-    when(() => prayerGateAlarmScheduler.scheduleUpcomingWindows())
-        .thenAnswer((_) async {});
+    when(
+      () => prayerGateAlarmScheduler.scheduleUpcomingWindows(),
+    ).thenAnswer((_) async {});
     service = AppMaintenanceService(
       prayerRepository,
       settingsRepository,
@@ -61,41 +62,46 @@ void main() {
     registerFallbackValue(settings);
   });
 
-  test('runAutoMarkMaintenance only auto-marks and skips notifications', () async {
-    when(() => settingsRepository.getSettings()).thenAnswer(
-      (_) async => Right(settings),
-    );
-    when(() => prayerRepository.autoMarkMissed(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
+  test(
+    'runAutoMarkMaintenance only auto-marks and skips notifications',
+    () async {
+      when(
+        () => settingsRepository.getSettings(),
+      ).thenAnswer((_) async => Right(settings));
+      when(
+        () => prayerRepository.autoMarkMissed(any()),
+      ).thenAnswer((_) async => const Right(null));
 
-    final result = await service.runAutoMarkMaintenance();
+      final result = await service.runAutoMarkMaintenance();
 
-    expect(result.isRight(), true);
-    verify(() => prayerRepository.autoMarkMissed(any())).called(6);
-    verifyNever(
-      () => notificationScheduler.configureNotifications(
-        any(),
-        requestPermission: any(named: 'requestPermission'),
-      ),
-    );
-  });
+      expect(result.isRight(), true);
+      verify(() => prayerRepository.autoMarkMissed(any())).called(6);
+      verifyNever(
+        () => notificationScheduler.configureNotifications(
+          any(),
+          requestPermission: any(named: 'requestPermission'),
+        ),
+      );
+    },
+  );
 
   test('runDailyPlanMaintenance assigns qaza for today', () async {
-    when(() => settingsRepository.getSettings()).thenAnswer(
-      (_) async => Right(settings),
-    );
-    when(() => prayerRepository.assignQazaToToday(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
-    when(() => notificationScheduler.scheduleQazaReminders(any())).thenAnswer(
-      (_) async => const Right(null),
-    );
+    when(
+      () => settingsRepository.getSettings(),
+    ).thenAnswer((_) async => Right(settings));
+    when(
+      () => prayerRepository.assignQazaToToday(any()),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => notificationScheduler.scheduleQazaReminders(any()),
+    ).thenAnswer((_) async => const Right(null));
 
     final result = await service.runDailyPlanMaintenance();
 
     expect(result.isRight(), true);
     verify(() => prayerRepository.assignQazaToToday(1)).called(1);
-    verify(() => notificationScheduler.scheduleQazaReminders(settings)).called(1);
+    verify(
+      () => notificationScheduler.scheduleQazaReminders(settings),
+    ).called(1);
   });
 }

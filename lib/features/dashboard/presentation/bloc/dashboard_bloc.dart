@@ -90,8 +90,9 @@ class DashboardState {
       status: status ?? this.status,
       todayPrayers: todayPrayers ?? this.todayPrayers,
       todayTimes: todayTimes ?? this.todayTimes,
-      activePrayer:
-          clearActivePrayer ? null : (activePrayer ?? this.activePrayer),
+      activePrayer: clearActivePrayer
+          ? null
+          : (activePrayer ?? this.activePrayer),
       nextPrayer: nextPrayer ?? this.nextPrayer,
       countdown: countdown ?? this.countdown,
       weeklyProgress: weeklyProgress ?? this.weeklyProgress,
@@ -226,8 +227,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   }
 
   bool _computeLongAbsence(List<PrayerEntry> weeklyLogs) {
-    final cutoff =
-        localEpochDay(DateTime.now()) - 3;
+    final cutoff = localEpochDay(DateTime.now()) - 3;
     return !weeklyLogs.any(
       (entry) =>
           entry.date >= cutoff &&
@@ -334,13 +334,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
             final showReset =
                 isSunday &&
                 (settings.lastGraceModeResetDate == null ||
-                    settings.lastGraceModeResetDate !=
-                        (localEpochDay(now)));
+                    settings.lastGraceModeResetDate != (localEpochDay(now)));
 
             final ignoringBattery = await batteryFuture;
             final showBatteryBanner =
                 !settings.batteryWhitelistConfirmed && !ignoringBattery;
-
 
             emit(
               state.copyWith(
@@ -400,9 +398,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     );
     if (result.isLeft()) {
       emit(
-        state.copyWith(
-          errorMessage: result.getLeft().toNullable().toString(),
-        ),
+        state.copyWith(errorMessage: result.getLeft().toNullable().toString()),
       );
       return;
     }
@@ -531,8 +527,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     if (state.settings == null) return;
-    final todayEpoch =
-        localEpochDay(DateTime.now());
+    final todayEpoch = localEpochDay(DateTime.now());
     final updatedSettings = state.settings!.copyWith(
       lastGraceModeResetDate: todayEpoch,
     );
@@ -540,9 +535,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     if (result.isLeft()) {
       emit(
-        state.copyWith(
-          errorMessage: result.getLeft().toNullable().toString(),
-        ),
+        state.copyWith(errorMessage: result.getLeft().toNullable().toString()),
       );
       return;
     }

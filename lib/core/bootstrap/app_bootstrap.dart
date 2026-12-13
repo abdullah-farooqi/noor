@@ -20,7 +20,6 @@ import 'package:noor/features/prayer_gate/presentation/bloc/prayer_gate_bloc.dar
 import 'package:noor/firebase_options.dart';
 
 class AppBootstrapResult {
-
   const AppBootstrapResult({
     required this.router,
     required this.authBloc,
@@ -76,8 +75,9 @@ Future<AppBootstrapResult> bootstrapApp() async {
   final launch = await getIt<FlutterLocalNotificationsPlugin>()
       .getNotificationAppLaunchDetails();
   if (launch?.didNotificationLaunchApp ?? false) {
-    actions.launchRoute =
-        actions.routeFor(launch!.notificationResponse?.payload);
+    actions.launchRoute = actions.routeFor(
+      launch!.notificationResponse?.payload,
+    );
   }
 
   // Signed out or data cleared: no reminders or app blocking may carry on.
