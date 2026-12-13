@@ -20,12 +20,14 @@ class PrayerGateState {
   final GateState gateState;
   final String? loggedStatus;
   final String? errorMessage;
+  final bool attendsJumuah;
 
   const PrayerGateState({
     this.status = PrayerGateStatus.initial,
     this.gateState = const GateState.inactive(),
     this.loggedStatus,
     this.errorMessage,
+    this.attendsJumuah = true,
   });
 
   bool get isGateActive =>
@@ -36,6 +38,7 @@ class PrayerGateState {
     GateState? gateState,
     String? loggedStatus,
     String? errorMessage,
+    bool? attendsJumuah,
     bool clearError = false,
   }) {
     return PrayerGateState(
@@ -43,6 +46,7 @@ class PrayerGateState {
       gateState: gateState ?? this.gateState,
       loggedStatus: loggedStatus ?? this.loggedStatus,
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
+      attendsJumuah: attendsJumuah ?? this.attendsJumuah,
     );
   }
 }
@@ -99,6 +103,8 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
     on<_GateChanged>(_onGateChanged);
   }
 
+  bool _attendsJumuah = true;
+
   Future<void> _onStarted(
     PrayerGateStarted event,
     Emitter<PrayerGateState> emit,
@@ -115,6 +121,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
       settings,
     ) async {
       if (isClosed) return;
+      _attendsJumuah = settings.jumuahEnabled;
       if (state.gateState.isActive) {
         await _syncTier3Monitoring(state.gateState);
       }
@@ -136,6 +143,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
             ? PrayerGateStatus.active
             : PrayerGateStatus.inactive,
         gateState: gateState,
+        attendsJumuah: _attendsJumuah,
       ),
     );
 
@@ -144,7 +152,10 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
   }
 
   Future<void> _syncTier2StickyReminder(GateState gateState) async {
-    await _stickyNotifications.sync(gateState);
+    await _stickyNotifications.sync(
+      gateState,
+      attendsJumuah: state.attendsJumuah,
+    );
   }
 
   Future<void> _syncTier3Monitoring(GateState gateState) async {

@@ -37,6 +37,19 @@ class SettingsEntity {
   /// Sound picked by the user; empty means the phone's alarm sound.
   final String adhanSound;
 
+  /// Days added to the Umm al-Qura date to match the local moon sighting.
+  final int hijriAdjustment;
+  final bool jumuahEnabled;
+
+  /// The mosque's Jumu'ah time as `HH:mm`; null means the start of Dhuhr.
+  final String? jumuahTime;
+  final bool jumuahReminder;
+  final bool kahfReminder;
+  final bool eventReminders;
+
+  /// Friday sunnahs ticked off, as `epochDay:index,index`.
+  final String jumuahDone;
+
   const SettingsEntity({
     this.name,
     required this.city,
@@ -67,6 +80,13 @@ class SettingsEntity {
     this.blockedAppPackagesJson = '[]',
     this.adhanPrayers = 'FAJR,DHUHR,ASR,MAGHRIB,ISHA',
     this.adhanSound = '',
+    this.hijriAdjustment = 0,
+    this.jumuahEnabled = true,
+    this.jumuahTime,
+    this.jumuahReminder = true,
+    this.kahfReminder = false,
+    this.eventReminders = false,
+    this.jumuahDone = '',
   });
 
   SettingsEntity copyWith({
@@ -99,6 +119,14 @@ class SettingsEntity {
     String? blockedAppPackagesJson,
     String? adhanPrayers,
     String? adhanSound,
+    int? hijriAdjustment,
+    bool? jumuahEnabled,
+    String? jumuahTime,
+    bool? jumuahReminder,
+    bool? kahfReminder,
+    bool? eventReminders,
+    String? jumuahDone,
+    bool clearJumuahTime = false,
   }) {
     return SettingsEntity(
       name: name ?? this.name,
@@ -136,6 +164,13 @@ class SettingsEntity {
           blockedAppPackagesJson ?? this.blockedAppPackagesJson,
       adhanPrayers: adhanPrayers ?? this.adhanPrayers,
       adhanSound: adhanSound ?? this.adhanSound,
+      hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+      jumuahEnabled: jumuahEnabled ?? this.jumuahEnabled,
+      jumuahTime: clearJumuahTime ? null : jumuahTime ?? this.jumuahTime,
+      jumuahReminder: jumuahReminder ?? this.jumuahReminder,
+      kahfReminder: kahfReminder ?? this.kahfReminder,
+      eventReminders: eventReminders ?? this.eventReminders,
+      jumuahDone: jumuahDone ?? this.jumuahDone,
     );
   }
 

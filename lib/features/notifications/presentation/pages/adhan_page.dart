@@ -16,9 +16,11 @@ class AdhanPage extends StatelessWidget {
     required this.notificationId,
     this.repository,
     this.sound = '',
+    this.jumuah = false,
   });
 
   final String sound;
+  final bool jumuah;
 
   static const Duration snooze = Duration(minutes: 5);
 
@@ -37,6 +39,7 @@ class AdhanPage extends StatelessWidget {
         prayer: prayer,
         scheduledTime: DateTime.now().add(snooze),
         sound: sound,
+        jumuah: jumuah,
       );
     }
     if (result.isLeft()) {
@@ -72,7 +75,7 @@ class AdhanPage extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.major),
                   Text(
-                    prayer.arabicName,
+                    jumuah ? 'الجمعة' : prayer.arabicName,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Amiri',
@@ -81,7 +84,7 @@ class AdhanPage extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Time for ${prayer.displayName}',
+                    'Time for ${jumuah ? "Jumu'ah" : prayer.displayName}',
                     textAlign: TextAlign.center,
                     style: text.headlineMedium?.copyWith(
                       color: AppColors.primary,

@@ -188,6 +188,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required DateTime scheduledTime,
     bool exact = true,
     String sound = '',
+    bool jumuah = false,
   }) async {
     try {
       await _ensureInitialized();
@@ -197,7 +198,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
       }
       await _notificationsPlugin.zonedSchedule(
         id,
-        '${prayer.displayName} · ${prayer.arabicName}',
+        jumuah
+            ? "Jumu'ah · الجمعة"
+            : '${prayer.displayName} · ${prayer.arabicName}',
         'It is time to pray.',
         tzTime,
         NotificationDetails(
@@ -215,7 +218,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
         payload: buildPayload(
           route:
               '/adhan?prayer=${prayer.dbValue}&id=$id'
-              '&sound=${Uri.encodeQueryComponent(sound)}',
+              '&sound=${Uri.encodeQueryComponent(sound)}'
+              '${jumuah ? '&jumuah=1' : ''}',
           scheduledFor: scheduledTime,
         ),
       );
@@ -255,6 +259,30 @@ class NotificationRepositoryImpl implements NotificationRepository {
       channelDescription: 'Notifications for daily prayers',
       importance: Importance.max,
       priority: Priority.high,
+      exact: exact,
+      payload: payload,
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> scheduleCalendarNotice({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledTime,
+    bool exact = true,
+    String? payload,
+  }) async {
+    return _schedule(
+      id: id,
+      title: title,
+      body: body,
+      scheduledTime: scheduledTime,
+      channelId: 'islamic_calendar',
+      channelName: 'Islamic Calendar',
+      channelDescription: 'Friday and Islamic event reminders',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
       exact: exact,
       payload: payload,
     );

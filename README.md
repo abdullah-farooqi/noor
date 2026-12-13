@@ -1,18 +1,20 @@
 # Nūr (نور)
 
-A gentle prayer companion: prayer times, adhan, Qibla, and a calm way to make up
-missed prayers. Built with Flutter, Android first.
+A gentle prayer companion: prayer times, adhan, an Islamic (Hijri) calendar,
+Jumu'ah, Qibla, and a calm way to make up missed prayers. Built with Flutter,
+Android first.
 
 [![CI](https://github.com/abdullah-farooqi/noor/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/abdullah-farooqi/noor/actions/workflows/ci.yml)
 ![Flutter 3.32](https://img.shields.io/badge/Flutter-3.32-02569B?logo=flutter&logoColor=white)
 ![Android 6+](https://img.shields.io/badge/Android-6%2B-3DDC84?logo=android&logoColor=white)
 
 <p>
-  <img src="docs/screenshots/home.png" width="19%" alt="Home screen with the next prayer countdown" />
-  <img src="docs/screenshots/home-dark.png" width="19%" alt="Home screen in dark mode" />
-  <img src="docs/screenshots/adhan.png" width="19%" alt="Adhan screen with a Stop button" />
-  <img src="docs/screenshots/qibla.png" width="19%" alt="Qibla compass" />
-  <img src="docs/screenshots/qaza.png" width="19%" alt="Qaza ledger" />
+  <img src="docs/screenshots/home.png" width="16%" alt="Home screen with the next prayer countdown" />
+  <img src="docs/screenshots/home-dark.png" width="16%" alt="Home screen in dark mode" />
+  <img src="docs/screenshots/calendar.png" width="16%" alt="Hijri month calendar with fasting days marked" />
+  <img src="docs/screenshots/adhan.png" width="16%" alt="Adhan screen with a Stop button" />
+  <img src="docs/screenshots/qibla.png" width="16%" alt="Qibla compass" />
+  <img src="docs/screenshots/qaza.png" width="16%" alt="Qaza ledger" />
 </p>
 
 <sub>Screens are rendered from the app's widgets with sample data.</sub>
@@ -23,6 +25,14 @@ missed prayers. Built with Flutter, Android first.
   school. Computed on the device when the network is unavailable.
 - **Adhan alarm** for the prayers you choose, with Stop and snooze. It uses your
   alarm sound or a recording you pick.
+- **Islamic calendar**: Umm al-Qura Hijri months with Gregorian dates, computed
+  on the device, with a sighting adjustment of up to two days. It lists Ramadan,
+  both Eids, Arafah, Ashura, the Tashriq days, White Days, recommended and
+  forbidden fasting days, and upcoming events. Observances that only some Muslims
+  keep are labelled.
+- **Jumu'ah**: Friday's Dhuhr is named Jumu'ah, with your mosque's time, a
+  reminder an hour before, a Friday sunnah checklist and an optional Surah
+  al-Kahf reminder. Can be turned off.
 - **Prayer log** of prayed, qaza and missed, with a weekly summary and optional
   streaks.
 - **Qaza ledger** that hands you a few make-up prayers a day, in a list or a

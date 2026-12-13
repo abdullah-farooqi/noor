@@ -1327,6 +1327,101 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _hijriAdjustmentMeta = const VerificationMeta(
+    'hijriAdjustment',
+  );
+  @override
+  late final GeneratedColumn<int> hijriAdjustment = GeneratedColumn<int>(
+    'hijri_adjustment',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _jumuahEnabledMeta = const VerificationMeta(
+    'jumuahEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> jumuahEnabled = GeneratedColumn<bool>(
+    'jumuah_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("jumuah_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _jumuahTimeMeta = const VerificationMeta(
+    'jumuahTime',
+  );
+  @override
+  late final GeneratedColumn<String> jumuahTime = GeneratedColumn<String>(
+    'jumuah_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _jumuahReminderMeta = const VerificationMeta(
+    'jumuahReminder',
+  );
+  @override
+  late final GeneratedColumn<bool> jumuahReminder = GeneratedColumn<bool>(
+    'jumuah_reminder',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("jumuah_reminder" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _kahfReminderMeta = const VerificationMeta(
+    'kahfReminder',
+  );
+  @override
+  late final GeneratedColumn<bool> kahfReminder = GeneratedColumn<bool>(
+    'kahf_reminder',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("kahf_reminder" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _eventRemindersMeta = const VerificationMeta(
+    'eventReminders',
+  );
+  @override
+  late final GeneratedColumn<bool> eventReminders = GeneratedColumn<bool>(
+    'event_reminders',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("event_reminders" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _jumuahDoneMeta = const VerificationMeta(
+    'jumuahDone',
+  );
+  @override
+  late final GeneratedColumn<String> jumuahDone = GeneratedColumn<String>(
+    'jumuah_done',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1360,6 +1455,13 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
     blockedAppPackages,
     adhanPrayers,
     adhanSound,
+    hijriAdjustment,
+    jumuahEnabled,
+    jumuahTime,
+    jumuahReminder,
+    kahfReminder,
+    eventReminders,
+    jumuahDone,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1622,6 +1724,63 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         adhanSound.isAcceptableOrUnknown(data['adhan_sound']!, _adhanSoundMeta),
       );
     }
+    if (data.containsKey('hijri_adjustment')) {
+      context.handle(
+        _hijriAdjustmentMeta,
+        hijriAdjustment.isAcceptableOrUnknown(
+          data['hijri_adjustment']!,
+          _hijriAdjustmentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('jumuah_enabled')) {
+      context.handle(
+        _jumuahEnabledMeta,
+        jumuahEnabled.isAcceptableOrUnknown(
+          data['jumuah_enabled']!,
+          _jumuahEnabledMeta,
+        ),
+      );
+    }
+    if (data.containsKey('jumuah_time')) {
+      context.handle(
+        _jumuahTimeMeta,
+        jumuahTime.isAcceptableOrUnknown(data['jumuah_time']!, _jumuahTimeMeta),
+      );
+    }
+    if (data.containsKey('jumuah_reminder')) {
+      context.handle(
+        _jumuahReminderMeta,
+        jumuahReminder.isAcceptableOrUnknown(
+          data['jumuah_reminder']!,
+          _jumuahReminderMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kahf_reminder')) {
+      context.handle(
+        _kahfReminderMeta,
+        kahfReminder.isAcceptableOrUnknown(
+          data['kahf_reminder']!,
+          _kahfReminderMeta,
+        ),
+      );
+    }
+    if (data.containsKey('event_reminders')) {
+      context.handle(
+        _eventRemindersMeta,
+        eventReminders.isAcceptableOrUnknown(
+          data['event_reminders']!,
+          _eventRemindersMeta,
+        ),
+      );
+    }
+    if (data.containsKey('jumuah_done')) {
+      context.handle(
+        _jumuahDoneMeta,
+        jumuahDone.isAcceptableOrUnknown(data['jumuah_done']!, _jumuahDoneMeta),
+      );
+    }
     return context;
   }
 
@@ -1755,6 +1914,34 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         DriftSqlType.string,
         data['${effectivePrefix}adhan_sound'],
       ),
+      hijriAdjustment: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}hijri_adjustment'],
+      )!,
+      jumuahEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}jumuah_enabled'],
+      )!,
+      jumuahTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jumuah_time'],
+      ),
+      jumuahReminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}jumuah_reminder'],
+      )!,
+      kahfReminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}kahf_reminder'],
+      )!,
+      eventReminders: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}event_reminders'],
+      )!,
+      jumuahDone: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}jumuah_done'],
+      )!,
     );
   }
 
@@ -1798,6 +1985,13 @@ class Setting extends DataClass implements Insertable<Setting> {
 
   /// content:// URI picked by the user; null means the phone's alarm sound.
   final String? adhanSound;
+  final int hijriAdjustment;
+  final bool jumuahEnabled;
+  final String? jumuahTime;
+  final bool jumuahReminder;
+  final bool kahfReminder;
+  final bool eventReminders;
+  final String jumuahDone;
   const Setting({
     required this.id,
     this.name,
@@ -1830,6 +2024,13 @@ class Setting extends DataClass implements Insertable<Setting> {
     required this.blockedAppPackages,
     required this.adhanPrayers,
     this.adhanSound,
+    required this.hijriAdjustment,
+    required this.jumuahEnabled,
+    this.jumuahTime,
+    required this.jumuahReminder,
+    required this.kahfReminder,
+    required this.eventReminders,
+    required this.jumuahDone,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1889,6 +2090,15 @@ class Setting extends DataClass implements Insertable<Setting> {
     if (!nullToAbsent || adhanSound != null) {
       map['adhan_sound'] = Variable<String>(adhanSound);
     }
+    map['hijri_adjustment'] = Variable<int>(hijriAdjustment);
+    map['jumuah_enabled'] = Variable<bool>(jumuahEnabled);
+    if (!nullToAbsent || jumuahTime != null) {
+      map['jumuah_time'] = Variable<String>(jumuahTime);
+    }
+    map['jumuah_reminder'] = Variable<bool>(jumuahReminder);
+    map['kahf_reminder'] = Variable<bool>(kahfReminder);
+    map['event_reminders'] = Variable<bool>(eventReminders);
+    map['jumuah_done'] = Variable<String>(jumuahDone);
     return map;
   }
 
@@ -1942,6 +2152,15 @@ class Setting extends DataClass implements Insertable<Setting> {
       adhanSound: adhanSound == null && nullToAbsent
           ? const Value.absent()
           : Value(adhanSound),
+      hijriAdjustment: Value(hijriAdjustment),
+      jumuahEnabled: Value(jumuahEnabled),
+      jumuahTime: jumuahTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(jumuahTime),
+      jumuahReminder: Value(jumuahReminder),
+      kahfReminder: Value(kahfReminder),
+      eventReminders: Value(eventReminders),
+      jumuahDone: Value(jumuahDone),
     );
   }
 
@@ -2006,6 +2225,13 @@ class Setting extends DataClass implements Insertable<Setting> {
       ),
       adhanPrayers: serializer.fromJson<String>(json['adhanPrayers']),
       adhanSound: serializer.fromJson<String?>(json['adhanSound']),
+      hijriAdjustment: serializer.fromJson<int>(json['hijriAdjustment']),
+      jumuahEnabled: serializer.fromJson<bool>(json['jumuahEnabled']),
+      jumuahTime: serializer.fromJson<String?>(json['jumuahTime']),
+      jumuahReminder: serializer.fromJson<bool>(json['jumuahReminder']),
+      kahfReminder: serializer.fromJson<bool>(json['kahfReminder']),
+      eventReminders: serializer.fromJson<bool>(json['eventReminders']),
+      jumuahDone: serializer.fromJson<String>(json['jumuahDone']),
     );
   }
   @override
@@ -2049,6 +2275,13 @@ class Setting extends DataClass implements Insertable<Setting> {
       'blockedAppPackages': serializer.toJson<String>(blockedAppPackages),
       'adhanPrayers': serializer.toJson<String>(adhanPrayers),
       'adhanSound': serializer.toJson<String?>(adhanSound),
+      'hijriAdjustment': serializer.toJson<int>(hijriAdjustment),
+      'jumuahEnabled': serializer.toJson<bool>(jumuahEnabled),
+      'jumuahTime': serializer.toJson<String?>(jumuahTime),
+      'jumuahReminder': serializer.toJson<bool>(jumuahReminder),
+      'kahfReminder': serializer.toJson<bool>(kahfReminder),
+      'eventReminders': serializer.toJson<bool>(eventReminders),
+      'jumuahDone': serializer.toJson<String>(jumuahDone),
     };
   }
 
@@ -2084,6 +2317,13 @@ class Setting extends DataClass implements Insertable<Setting> {
     String? blockedAppPackages,
     String? adhanPrayers,
     Value<String?> adhanSound = const Value.absent(),
+    int? hijriAdjustment,
+    bool? jumuahEnabled,
+    Value<String?> jumuahTime = const Value.absent(),
+    bool? jumuahReminder,
+    bool? kahfReminder,
+    bool? eventReminders,
+    String? jumuahDone,
   }) => Setting(
     id: id ?? this.id,
     name: name.present ? name.value : this.name,
@@ -2125,6 +2365,13 @@ class Setting extends DataClass implements Insertable<Setting> {
     blockedAppPackages: blockedAppPackages ?? this.blockedAppPackages,
     adhanPrayers: adhanPrayers ?? this.adhanPrayers,
     adhanSound: adhanSound.present ? adhanSound.value : this.adhanSound,
+    hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+    jumuahEnabled: jumuahEnabled ?? this.jumuahEnabled,
+    jumuahTime: jumuahTime.present ? jumuahTime.value : this.jumuahTime,
+    jumuahReminder: jumuahReminder ?? this.jumuahReminder,
+    kahfReminder: kahfReminder ?? this.kahfReminder,
+    eventReminders: eventReminders ?? this.eventReminders,
+    jumuahDone: jumuahDone ?? this.jumuahDone,
   );
   Setting copyWithCompanion(SettingsCompanion data) {
     return Setting(
@@ -2206,6 +2453,27 @@ class Setting extends DataClass implements Insertable<Setting> {
       adhanSound: data.adhanSound.present
           ? data.adhanSound.value
           : this.adhanSound,
+      hijriAdjustment: data.hijriAdjustment.present
+          ? data.hijriAdjustment.value
+          : this.hijriAdjustment,
+      jumuahEnabled: data.jumuahEnabled.present
+          ? data.jumuahEnabled.value
+          : this.jumuahEnabled,
+      jumuahTime: data.jumuahTime.present
+          ? data.jumuahTime.value
+          : this.jumuahTime,
+      jumuahReminder: data.jumuahReminder.present
+          ? data.jumuahReminder.value
+          : this.jumuahReminder,
+      kahfReminder: data.kahfReminder.present
+          ? data.kahfReminder.value
+          : this.kahfReminder,
+      eventReminders: data.eventReminders.present
+          ? data.eventReminders.value
+          : this.eventReminders,
+      jumuahDone: data.jumuahDone.present
+          ? data.jumuahDone.value
+          : this.jumuahDone,
     );
   }
 
@@ -2244,7 +2512,14 @@ class Setting extends DataClass implements Insertable<Setting> {
           ..write('lastGraceBypassed: $lastGraceBypassed, ')
           ..write('blockedAppPackages: $blockedAppPackages, ')
           ..write('adhanPrayers: $adhanPrayers, ')
-          ..write('adhanSound: $adhanSound')
+          ..write('adhanSound: $adhanSound, ')
+          ..write('hijriAdjustment: $hijriAdjustment, ')
+          ..write('jumuahEnabled: $jumuahEnabled, ')
+          ..write('jumuahTime: $jumuahTime, ')
+          ..write('jumuahReminder: $jumuahReminder, ')
+          ..write('kahfReminder: $kahfReminder, ')
+          ..write('eventReminders: $eventReminders, ')
+          ..write('jumuahDone: $jumuahDone')
           ..write(')'))
         .toString();
   }
@@ -2282,6 +2557,13 @@ class Setting extends DataClass implements Insertable<Setting> {
     blockedAppPackages,
     adhanPrayers,
     adhanSound,
+    hijriAdjustment,
+    jumuahEnabled,
+    jumuahTime,
+    jumuahReminder,
+    kahfReminder,
+    eventReminders,
+    jumuahDone,
   ]);
   @override
   bool operator ==(Object other) =>
@@ -2318,7 +2600,14 @@ class Setting extends DataClass implements Insertable<Setting> {
           other.lastGraceBypassed == this.lastGraceBypassed &&
           other.blockedAppPackages == this.blockedAppPackages &&
           other.adhanPrayers == this.adhanPrayers &&
-          other.adhanSound == this.adhanSound);
+          other.adhanSound == this.adhanSound &&
+          other.hijriAdjustment == this.hijriAdjustment &&
+          other.jumuahEnabled == this.jumuahEnabled &&
+          other.jumuahTime == this.jumuahTime &&
+          other.jumuahReminder == this.jumuahReminder &&
+          other.kahfReminder == this.kahfReminder &&
+          other.eventReminders == this.eventReminders &&
+          other.jumuahDone == this.jumuahDone);
 }
 
 class SettingsCompanion extends UpdateCompanion<Setting> {
@@ -2353,6 +2642,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   final Value<String> blockedAppPackages;
   final Value<String> adhanPrayers;
   final Value<String?> adhanSound;
+  final Value<int> hijriAdjustment;
+  final Value<bool> jumuahEnabled;
+  final Value<String?> jumuahTime;
+  final Value<bool> jumuahReminder;
+  final Value<bool> kahfReminder;
+  final Value<bool> eventReminders;
+  final Value<String> jumuahDone;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -2385,6 +2681,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.blockedAppPackages = const Value.absent(),
     this.adhanPrayers = const Value.absent(),
     this.adhanSound = const Value.absent(),
+    this.hijriAdjustment = const Value.absent(),
+    this.jumuahEnabled = const Value.absent(),
+    this.jumuahTime = const Value.absent(),
+    this.jumuahReminder = const Value.absent(),
+    this.kahfReminder = const Value.absent(),
+    this.eventReminders = const Value.absent(),
+    this.jumuahDone = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -2418,6 +2721,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.blockedAppPackages = const Value.absent(),
     this.adhanPrayers = const Value.absent(),
     this.adhanSound = const Value.absent(),
+    this.hijriAdjustment = const Value.absent(),
+    this.jumuahEnabled = const Value.absent(),
+    this.jumuahTime = const Value.absent(),
+    this.jumuahReminder = const Value.absent(),
+    this.kahfReminder = const Value.absent(),
+    this.eventReminders = const Value.absent(),
+    this.jumuahDone = const Value.absent(),
   });
   static Insertable<Setting> custom({
     Expression<int>? id,
@@ -2451,6 +2761,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     Expression<String>? blockedAppPackages,
     Expression<String>? adhanPrayers,
     Expression<String>? adhanSound,
+    Expression<int>? hijriAdjustment,
+    Expression<bool>? jumuahEnabled,
+    Expression<String>? jumuahTime,
+    Expression<bool>? jumuahReminder,
+    Expression<bool>? kahfReminder,
+    Expression<bool>? eventReminders,
+    Expression<String>? jumuahDone,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -2495,6 +2812,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
         'blocked_app_packages': blockedAppPackages,
       if (adhanPrayers != null) 'adhan_prayers': adhanPrayers,
       if (adhanSound != null) 'adhan_sound': adhanSound,
+      if (hijriAdjustment != null) 'hijri_adjustment': hijriAdjustment,
+      if (jumuahEnabled != null) 'jumuah_enabled': jumuahEnabled,
+      if (jumuahTime != null) 'jumuah_time': jumuahTime,
+      if (jumuahReminder != null) 'jumuah_reminder': jumuahReminder,
+      if (kahfReminder != null) 'kahf_reminder': kahfReminder,
+      if (eventReminders != null) 'event_reminders': eventReminders,
+      if (jumuahDone != null) 'jumuah_done': jumuahDone,
     });
   }
 
@@ -2530,6 +2854,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     Value<String>? blockedAppPackages,
     Value<String>? adhanPrayers,
     Value<String?>? adhanSound,
+    Value<int>? hijriAdjustment,
+    Value<bool>? jumuahEnabled,
+    Value<String?>? jumuahTime,
+    Value<bool>? jumuahReminder,
+    Value<bool>? kahfReminder,
+    Value<bool>? eventReminders,
+    Value<String>? jumuahDone,
   }) {
     return SettingsCompanion(
       id: id ?? this.id,
@@ -2568,6 +2899,13 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       blockedAppPackages: blockedAppPackages ?? this.blockedAppPackages,
       adhanPrayers: adhanPrayers ?? this.adhanPrayers,
       adhanSound: adhanSound ?? this.adhanSound,
+      hijriAdjustment: hijriAdjustment ?? this.hijriAdjustment,
+      jumuahEnabled: jumuahEnabled ?? this.jumuahEnabled,
+      jumuahTime: jumuahTime ?? this.jumuahTime,
+      jumuahReminder: jumuahReminder ?? this.jumuahReminder,
+      kahfReminder: kahfReminder ?? this.kahfReminder,
+      eventReminders: eventReminders ?? this.eventReminders,
+      jumuahDone: jumuahDone ?? this.jumuahDone,
     );
   }
 
@@ -2681,6 +3019,27 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     if (adhanSound.present) {
       map['adhan_sound'] = Variable<String>(adhanSound.value);
     }
+    if (hijriAdjustment.present) {
+      map['hijri_adjustment'] = Variable<int>(hijriAdjustment.value);
+    }
+    if (jumuahEnabled.present) {
+      map['jumuah_enabled'] = Variable<bool>(jumuahEnabled.value);
+    }
+    if (jumuahTime.present) {
+      map['jumuah_time'] = Variable<String>(jumuahTime.value);
+    }
+    if (jumuahReminder.present) {
+      map['jumuah_reminder'] = Variable<bool>(jumuahReminder.value);
+    }
+    if (kahfReminder.present) {
+      map['kahf_reminder'] = Variable<bool>(kahfReminder.value);
+    }
+    if (eventReminders.present) {
+      map['event_reminders'] = Variable<bool>(eventReminders.value);
+    }
+    if (jumuahDone.present) {
+      map['jumuah_done'] = Variable<String>(jumuahDone.value);
+    }
     return map;
   }
 
@@ -2719,7 +3078,14 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
           ..write('lastGraceBypassed: $lastGraceBypassed, ')
           ..write('blockedAppPackages: $blockedAppPackages, ')
           ..write('adhanPrayers: $adhanPrayers, ')
-          ..write('adhanSound: $adhanSound')
+          ..write('adhanSound: $adhanSound, ')
+          ..write('hijriAdjustment: $hijriAdjustment, ')
+          ..write('jumuahEnabled: $jumuahEnabled, ')
+          ..write('jumuahTime: $jumuahTime, ')
+          ..write('jumuahReminder: $jumuahReminder, ')
+          ..write('kahfReminder: $kahfReminder, ')
+          ..write('eventReminders: $eventReminders, ')
+          ..write('jumuahDone: $jumuahDone')
           ..write(')'))
         .toString();
   }
@@ -3685,6 +4051,13 @@ typedef $$SettingsTableCreateCompanionBuilder =
       Value<String> blockedAppPackages,
       Value<String> adhanPrayers,
       Value<String?> adhanSound,
+      Value<int> hijriAdjustment,
+      Value<bool> jumuahEnabled,
+      Value<String?> jumuahTime,
+      Value<bool> jumuahReminder,
+      Value<bool> kahfReminder,
+      Value<bool> eventReminders,
+      Value<String> jumuahDone,
     });
 typedef $$SettingsTableUpdateCompanionBuilder =
     SettingsCompanion Function({
@@ -3719,6 +4092,13 @@ typedef $$SettingsTableUpdateCompanionBuilder =
       Value<String> blockedAppPackages,
       Value<String> adhanPrayers,
       Value<String?> adhanSound,
+      Value<int> hijriAdjustment,
+      Value<bool> jumuahEnabled,
+      Value<String?> jumuahTime,
+      Value<bool> jumuahReminder,
+      Value<bool> kahfReminder,
+      Value<bool> eventReminders,
+      Value<String> jumuahDone,
     });
 
 class $$SettingsTableFilterComposer
@@ -3882,6 +4262,41 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<String> get adhanSound => $composableBuilder(
     column: $table.adhanSound,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get hijriAdjustment => $composableBuilder(
+    column: $table.hijriAdjustment,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get jumuahEnabled => $composableBuilder(
+    column: $table.jumuahEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jumuahTime => $composableBuilder(
+    column: $table.jumuahTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get jumuahReminder => $composableBuilder(
+    column: $table.jumuahReminder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get kahfReminder => $composableBuilder(
+    column: $table.kahfReminder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get eventReminders => $composableBuilder(
+    column: $table.eventReminders,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get jumuahDone => $composableBuilder(
+    column: $table.jumuahDone,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -4050,6 +4465,41 @@ class $$SettingsTableOrderingComposer
     column: $table.adhanSound,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get hijriAdjustment => $composableBuilder(
+    column: $table.hijriAdjustment,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get jumuahEnabled => $composableBuilder(
+    column: $table.jumuahEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jumuahTime => $composableBuilder(
+    column: $table.jumuahTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get jumuahReminder => $composableBuilder(
+    column: $table.jumuahReminder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get kahfReminder => $composableBuilder(
+    column: $table.kahfReminder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get eventReminders => $composableBuilder(
+    column: $table.eventReminders,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get jumuahDone => $composableBuilder(
+    column: $table.jumuahDone,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SettingsTableAnnotationComposer
@@ -4200,6 +4650,41 @@ class $$SettingsTableAnnotationComposer
     column: $table.adhanSound,
     builder: (column) => column,
   );
+
+  GeneratedColumn<int> get hijriAdjustment => $composableBuilder(
+    column: $table.hijriAdjustment,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get jumuahEnabled => $composableBuilder(
+    column: $table.jumuahEnabled,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get jumuahTime => $composableBuilder(
+    column: $table.jumuahTime,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get jumuahReminder => $composableBuilder(
+    column: $table.jumuahReminder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get kahfReminder => $composableBuilder(
+    column: $table.kahfReminder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get eventReminders => $composableBuilder(
+    column: $table.eventReminders,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get jumuahDone => $composableBuilder(
+    column: $table.jumuahDone,
+    builder: (column) => column,
+  );
 }
 
 class $$SettingsTableTableManager
@@ -4262,6 +4747,13 @@ class $$SettingsTableTableManager
                 Value<String> blockedAppPackages = const Value.absent(),
                 Value<String> adhanPrayers = const Value.absent(),
                 Value<String?> adhanSound = const Value.absent(),
+                Value<int> hijriAdjustment = const Value.absent(),
+                Value<bool> jumuahEnabled = const Value.absent(),
+                Value<String?> jumuahTime = const Value.absent(),
+                Value<bool> jumuahReminder = const Value.absent(),
+                Value<bool> kahfReminder = const Value.absent(),
+                Value<bool> eventReminders = const Value.absent(),
+                Value<String> jumuahDone = const Value.absent(),
               }) => SettingsCompanion(
                 id: id,
                 name: name,
@@ -4294,6 +4786,13 @@ class $$SettingsTableTableManager
                 blockedAppPackages: blockedAppPackages,
                 adhanPrayers: adhanPrayers,
                 adhanSound: adhanSound,
+                hijriAdjustment: hijriAdjustment,
+                jumuahEnabled: jumuahEnabled,
+                jumuahTime: jumuahTime,
+                jumuahReminder: jumuahReminder,
+                kahfReminder: kahfReminder,
+                eventReminders: eventReminders,
+                jumuahDone: jumuahDone,
               ),
           createCompanionCallback:
               ({
@@ -4329,6 +4828,13 @@ class $$SettingsTableTableManager
                 Value<String> blockedAppPackages = const Value.absent(),
                 Value<String> adhanPrayers = const Value.absent(),
                 Value<String?> adhanSound = const Value.absent(),
+                Value<int> hijriAdjustment = const Value.absent(),
+                Value<bool> jumuahEnabled = const Value.absent(),
+                Value<String?> jumuahTime = const Value.absent(),
+                Value<bool> jumuahReminder = const Value.absent(),
+                Value<bool> kahfReminder = const Value.absent(),
+                Value<bool> eventReminders = const Value.absent(),
+                Value<String> jumuahDone = const Value.absent(),
               }) => SettingsCompanion.insert(
                 id: id,
                 name: name,
@@ -4361,6 +4867,13 @@ class $$SettingsTableTableManager
                 blockedAppPackages: blockedAppPackages,
                 adhanPrayers: adhanPrayers,
                 adhanSound: adhanSound,
+                hijriAdjustment: hijriAdjustment,
+                jumuahEnabled: jumuahEnabled,
+                jumuahTime: jumuahTime,
+                jumuahReminder: jumuahReminder,
+                kahfReminder: kahfReminder,
+                eventReminders: eventReminders,
+                jumuahDone: jumuahDone,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
