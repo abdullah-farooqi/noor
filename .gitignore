@@ -24,7 +24,6 @@ migrate_working_dir/
 #.vscode/
 
 .gemini/
-.agents/
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -51,8 +50,7 @@ app.*.map.json
 # Graphify context outputs
 graphify-out/
 
-# Ignore all markdown files for graphify code-only extraction
-*.md
+# Local agent tooling
 .agents/
 
 # Local config / secrets
