@@ -51,7 +51,7 @@ flutter build appbundle --release
 **Name:** Nūr: Prayer Companion
 
 **Short description (80 characters max):**
-Prayer times, adhan, Qibla and a gentle way to make up missed prayers.
+Prayer times, adhan, Hijri calendar, Jumu'ah reminders and Qibla. No ads.
 
 **Full description:**
 
@@ -59,6 +59,8 @@ Nūr helps you keep your five daily prayers without guilt.
 
 - Prayer times for your city, with your calculation method and Asr school
 - Adhan alarm for the prayers you choose, with a Stop button and your own sound
+- Islamic (Hijri) calendar with Ramadan, Eid, Ashura, Arafah and fasting days
+- Jumu'ah time, reminder and Friday sunnah checklist
 - Qibla compass and map
 - A simple log of prayed, qaza and missed
 - A qaza ledger that helps you make up prayers at your own pace
@@ -67,7 +69,7 @@ Nūr helps you keep your five daily prayers without guilt.
 
 No ads. No behaviour tracking. Your prayer history stays on your phone.
 
-**Screenshots (phone, at least 2):** home, adhan screen, Qibla map, qaza ledger,
+**Screenshots (phone, at least 2):** home, Islamic calendar, adhan screen, Qibla map, qaza ledger,
 settings, home in dark mode.
 
 **Graphics:** 512 x 512 icon, 1024 x 500 feature graphic.
