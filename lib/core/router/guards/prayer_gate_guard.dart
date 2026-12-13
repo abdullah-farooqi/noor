@@ -12,10 +12,21 @@ class PrayerGateGuard {
     if (gateState.status == PrayerGateStatus.bypassed) return null;
 
     final path = routerState.matchedLocation;
-    const allowlist = ['/', '/prayer-gate', '/auth', '/onboarding', '/adhan-alarm'];
-    if (allowlist.any((route) => path.startsWith(route))) {
-      return null;
-    }
+
+    // '/' must be an exact match (SplashPage only).
+    // Using startsWith('/') would match EVERY route and defeat the guard.
+    const exactAllow = {'/'};
+    const prefixAllow = [
+      '/prayer-gate',
+      '/auth',
+      '/onboarding',
+      // Never hide the adhan's Stop button, or the compass needed to pray.
+      '/adhan',
+      '/qibla',
+    ];
+
+    if (exactAllow.contains(path)) return null;
+    if (prefixAllow.any((r) => path.startsWith(r))) return null;
 
     final encodedDestination = Uri.encodeComponent(path);
     return '/prayer-gate?next=$encodedDestination';

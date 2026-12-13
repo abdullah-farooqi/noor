@@ -1,8 +1,6 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
-import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
-import 'package:noor/core/services/adhan_alarm_scheduler.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
 import 'package:noor/features/notifications/domain/services/qaza_reminder_scheduler.dart';
@@ -15,14 +13,12 @@ class NotificationSchedulerService {
   final AdhanReminderScheduler _adhanReminderScheduler;
   final QazaReminderScheduler _qazaReminderScheduler;
   final SystemReminderScheduler _systemReminderScheduler;
-  final AdhanAlarmScheduler _adhanAlarmScheduler;
 
   NotificationSchedulerService(
     this._notificationRepository,
     this._adhanReminderScheduler,
     this._qazaReminderScheduler,
     this._systemReminderScheduler,
-    this._adhanAlarmScheduler,
   );
 
   Future<Either<Failure, SettingsEntity>> configureNotifications(
@@ -31,12 +27,7 @@ class NotificationSchedulerService {
   }) async {
     if (!settings.notificationsEnabled) {
       final cancelResult = await _notificationRepository.cancelAllReminders();
-      return await cancelResult.fold(Left.new, (_) async {
-        for (final prayer in kDailyPrayers) {
-          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-        }
-        return Right(settings);
-      });
+      return cancelResult.fold(Left.new, (_) => Right(settings));
     }
 
     final permissionResult = requestPermission
@@ -48,9 +39,6 @@ class NotificationSchedulerService {
     ) async {
       if (!notificationsAllowed) {
         await _notificationRepository.cancelAllReminders();
-        for (final prayer in kDailyPrayers) {
-          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-        }
         return Right(settings.copyWith(notificationsEnabled: false));
       }
 
@@ -61,12 +49,9 @@ class NotificationSchedulerService {
       return await exactResult.fold((failure) async => Left(failure), (
         exactAllowed,
       ) async {
-        final adhanExactAllowed = await _adhanAlarmScheduler
-            .ensureExactAlarmPermission();
-
         final updated = settings.copyWith(
           notificationsEnabled: true,
-          exactAlarmPermitted: exactAllowed && adhanExactAllowed,
+          exactAlarmPermitted: exactAllowed,
         );
         final scheduleResult = await scheduleAllReminders(updated);
         return scheduleResult.fold(Left.new, (_) => Right(updated));
@@ -78,13 +63,7 @@ class NotificationSchedulerService {
     SettingsEntity settings,
   ) async {
     if (!settings.notificationsEnabled) {
-      final cancelResult = await _notificationRepository.cancelAllReminders();
-      return await cancelResult.fold(Left.new, (_) async {
-        for (final prayer in kDailyPrayers) {
-          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-        }
-        return const Right(null);
-      });
+      return _notificationRepository.cancelAllReminders();
     }
 
     final cancelResult = await _notificationRepository.cancelAllReminders();
@@ -115,9 +94,7 @@ class NotificationSchedulerService {
     );
   }
 
-  Future<Either<Failure, void>> scheduleQazaReminders(
-    SettingsEntity settings,
-  ) {
+  Future<Either<Failure, void>> scheduleQazaReminders(SettingsEntity settings) {
     return _qazaReminderScheduler.scheduleQazaReminders(settings);
   }
 
@@ -127,9 +104,7 @@ class NotificationSchedulerService {
     return _systemReminderScheduler.scheduleEveningSummaries(settings);
   }
 
-  Future<Either<Failure, void>> scheduleWeeklyReset(
-    SettingsEntity settings,
-  ) {
+  Future<Either<Failure, void>> scheduleWeeklyReset(SettingsEntity settings) {
     return _systemReminderScheduler.scheduleWeeklyReset(settings);
   }
 

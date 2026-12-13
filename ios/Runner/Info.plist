@@ -52,8 +52,13 @@
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
 	<array>
-		<string>com.noor.app.heartbeat</string>
-		<string>com.noor.app.automark</string>
+		<string>heartbeat_check</string>
+		<string>watchdog_repair</string>
+		<string>auto_mark_check</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Noor needs your location to calculate accurate prayer times for your city.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Noor needs your location to calculate accurate prayer times for your city.</string>
 </dict>
 </plist>

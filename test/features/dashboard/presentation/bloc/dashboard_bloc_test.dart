@@ -1,11 +1,12 @@
+import 'package:noor/features/dashboard/domain/entities/daily_plan.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
-import 'package:noor/features/background/domain/services/background_task_service.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
+
 import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/dashboard/presentation/bloc/dashboard_bloc.dart';
@@ -15,8 +16,7 @@ import 'package:noor/features/settings/domain/repositories/settings_repository.d
 
 class MockPrayerRepository extends Mock implements PrayerRepository {}
 
-class MockPrayerTimesRepository extends Mock
-    implements PrayerTimesRepository {}
+class MockPrayerTimesRepository extends Mock implements PrayerTimesRepository {}
 
 class MockSettingsRepository extends Mock implements SettingsRepository {}
 
@@ -25,15 +25,12 @@ class MockAppMaintenanceService extends Mock implements AppMaintenanceService {}
 class MockNotificationScheduler extends Mock
     implements NotificationSchedulerService {}
 
-class MockBackgroundTaskService extends Mock implements BackgroundTaskService {}
-
 void main() {
   late MockPrayerRepository prayerRepository;
   late MockPrayerTimesRepository prayerTimesRepository;
   late MockSettingsRepository settingsRepository;
   late MockAppMaintenanceService appMaintenanceService;
   late MockNotificationScheduler notificationScheduler;
-  late MockBackgroundTaskService backgroundTaskService;
   late DashboardBloc bloc;
 
   final settings = SettingsEntity(
@@ -48,7 +45,6 @@ void main() {
     settingsRepository = MockSettingsRepository();
     appMaintenanceService = MockAppMaintenanceService();
     notificationScheduler = MockNotificationScheduler();
-    backgroundTaskService = MockBackgroundTaskService();
 
     bloc = DashboardBloc(
       prayerRepository,
@@ -56,10 +52,10 @@ void main() {
       settingsRepository,
       appMaintenanceService,
       notificationScheduler,
-      backgroundTaskService,
     );
 
     registerFallbackValue(settings);
+    registerFallbackValue(DateTime(2024));
     registerFallbackValue(PrayerName.fajr);
     registerFallbackValue(PrayerStatus.prayedOnTime);
     registerFallbackValue(LogMethod.manual);
@@ -70,12 +66,12 @@ void main() {
   blocTest<DashboardBloc, DashboardState>(
     'ResetWeeklyStatsEvent hides banner and updates settings',
     build: () {
-      when(() => settingsRepository.saveSettings(any())).thenAnswer(
-        (_) async => const Right(null),
-      );
-      when(() => prayerRepository.getWeeklySummary()).thenAnswer(
-        (_) async => const Right([]),
-      );
+      when(
+        () => settingsRepository.saveSettings(any()),
+      ).thenAnswer((_) async => const Right(null));
+      when(
+        () => prayerRepository.getWeeklySummary(),
+      ).thenAnswer((_) async => const Right([]));
       return bloc;
     },
     seed: () => DashboardState(
@@ -110,15 +106,18 @@ void main() {
           ),
         ),
       );
-      when(() => prayerRepository.getWeeklySummary()).thenAnswer(
-        (_) async => const Right([]),
+      when(
+        () => prayerRepository.getWeeklySummary(),
+      ).thenAnswer((_) async => const Right([]));
+      when(() => prayerRepository.getDailyPlan(any())).thenAnswer(
+        (_) async => const Right(
+          DailyPlan(qazaItems: [], totalItems: 5, completedItems: 1),
+        ),
       );
       return bloc;
     },
-    seed: () => DashboardState(
-      status: DashboardStatus.success,
-      settings: settings,
-    ),
+    seed: () =>
+        DashboardState(status: DashboardStatus.success, settings: settings),
     act: (b) => b.add(
       LogPrayerEvent(
         prayerName: PrayerName.fajr,
@@ -139,9 +138,9 @@ void main() {
   blocTest<DashboardBloc, DashboardState>(
     'DismissBatteryBannerEvent persists confirmation',
     build: () {
-      when(() => settingsRepository.saveSettings(any())).thenAnswer(
-        (_) async => const Right(null),
-      );
+      when(
+        () => settingsRepository.saveSettings(any()),
+      ).thenAnswer((_) async => const Right(null));
       return bloc;
     },
     seed: () => DashboardState(
@@ -151,9 +150,7 @@ void main() {
     ),
     act: (b) => b.add(DismissBatteryBannerEvent()),
     expect: () => [
-      predicate<DashboardState>(
-        (s) => s.showBatteryBanner == false,
-      ),
+      predicate<DashboardState>((s) => s.showBatteryBanner == false),
     ],
   );
 }

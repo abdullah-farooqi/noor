@@ -1,3 +1,4 @@
+import 'package:noor/core/utils/epoch_day.dart';
 import 'dart:async';
 
 import 'package:injectable/injectable.dart';
@@ -56,17 +57,32 @@ class PrayerGateService {
     final settingsResult = await _settingsRepository.getSettings();
     if (settingsResult.isLeft()) return const GateState.inactive();
 
-    final settings = settingsResult.getOrElse((_) => throw StateError('settings'));
+    final settings = settingsResult.getOrElse(
+      (_) => throw StateError('settings'),
+    );
     if (!settings.onboardingComplete || !settings.prayerGateEnabled) {
       return const GateState.inactive();
     }
 
     final now = DateTime.now();
-    final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(now);
+    var timesResult = await _prayerTimesRepository.getPrayerTimesForDay(now);
     if (timesResult.isLeft()) return const GateState.inactive();
-    final times = timesResult.getOrElse((_) => throw StateError('times'));
+    var times = timesResult.getOrElse((_) => throw StateError('times'));
 
-    final logs = await _prayerRepository.watchTodaysPrayers().first;
+    // Between midnight and Fajr the open window is yesterday's Isha.
+    var day = now;
+    if (now.isBefore(times.fajr)) {
+      day = now.subtract(const Duration(days: 1));
+      timesResult = await _prayerTimesRepository.getPrayerTimesForDay(day);
+      if (timesResult.isLeft()) return const GateState.inactive();
+      times = timesResult.getOrElse((_) => throw StateError('times'));
+    }
+
+    final recent = await _prayerRepository.getWeeklySummary();
+    final logs = recent
+        .getOrElse((_) => const [])
+        .where((entry) => entry.date == localEpochDay(day))
+        .toList();
     final windows = _buildWindows(times);
 
     for (final window in windows) {
@@ -82,20 +98,18 @@ class PrayerGateService {
         }
       }
 
-      final isLogged = log != null &&
-          (log.status == PrayerStatus.prayedOnTime ||
-              log.status == PrayerStatus.qaza);
+      final isLogged = log != null && log.status != PrayerStatus.notLogged;
       if (isLogged) continue;
 
-      final bypassKey = _graceBypassKey(window.prayer, now);
-      final bypassUsed = settings.lastGraceBypassed == bypassKey;
+      // "I'll log this later" releases the gate for the rest of the window.
+      final bypassKey = _graceBypassKey(window.prayer, window.start);
+      if (settings.lastGraceBypassed == bypassKey) continue;
 
       return GateState(
         isActive: true,
         prayerName: window.prayer,
         windowStart: window.start,
         windowEnd: window.end,
-        graceBypassUsed: bypassUsed,
         graceModeEnabled: settings.graceModeEnabled,
       );
     }
@@ -103,12 +117,17 @@ class PrayerGateService {
     return const GateState.inactive();
   }
 
-  Future<void> recordGraceBypass(PrayerName prayer) async {
+  Future<void> recordGraceBypass(
+    PrayerName prayer,
+    DateTime windowStart,
+  ) async {
     final settingsResult = await _settingsRepository.getSettings();
     if (settingsResult.isLeft()) return;
 
-    final settings = settingsResult.getOrElse((_) => throw StateError('settings'));
-    final key = _graceBypassKey(prayer, DateTime.now());
+    final settings = settingsResult.getOrElse(
+      (_) => throw StateError('settings'),
+    );
+    final key = _graceBypassKey(prayer, windowStart);
     await _settingsRepository.saveSettings(
       settings.copyWith(lastGraceBypassed: key),
     );

@@ -1,13 +1,13 @@
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/dashboard/domain/services/streak.dart';
 import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/platform/battery_optimization_helper.dart';
 // qamar_controller is retained here because LastPrayerAction enum is defined there.
-// The visual Qamar mascot widget (QamarHost) is commented out in dashboard_page.dart.
 import 'package:noor/core/widgets/qamar/qamar_controller.dart';
 import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
-import 'package:noor/features/background/domain/services/background_task_service.dart';
 import 'package:noor/features/dashboard/domain/entities/daily_plan.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
@@ -39,6 +39,9 @@ class DashboardState {
   final bool isFreshStart;
   final bool isLongAbsence;
 
+  /// Null until loaded, or while streaks are switched off.
+  final ({int current, int best})? streak;
+
   const DashboardState({
     this.status = DashboardStatus.initial,
     this.todayPrayers = const [],
@@ -58,6 +61,7 @@ class DashboardState {
     this.lastAction = LastPrayerAction.none,
     this.isFreshStart = false,
     this.isLongAbsence = false,
+    this.streak,
   });
 
   DashboardState copyWith({
@@ -65,6 +69,7 @@ class DashboardState {
     List<PrayerEntry>? todayPrayers,
     PrayerTimesEntity? todayTimes,
     PrayerName? activePrayer,
+    bool clearActivePrayer = false,
     PrayerName? nextPrayer,
     Duration? countdown,
     String? weeklyProgress,
@@ -79,12 +84,15 @@ class DashboardState {
     LastPrayerAction? lastAction,
     bool? isFreshStart,
     bool? isLongAbsence,
+    ({int current, int best})? streak,
   }) {
     return DashboardState(
       status: status ?? this.status,
       todayPrayers: todayPrayers ?? this.todayPrayers,
       todayTimes: todayTimes ?? this.todayTimes,
-      activePrayer: activePrayer ?? this.activePrayer,
+      activePrayer: clearActivePrayer
+          ? null
+          : (activePrayer ?? this.activePrayer),
       nextPrayer: nextPrayer ?? this.nextPrayer,
       countdown: countdown ?? this.countdown,
       weeklyProgress: weeklyProgress ?? this.weeklyProgress,
@@ -99,6 +107,7 @@ class DashboardState {
       lastAction: lastAction ?? this.lastAction,
       isFreshStart: isFreshStart ?? this.isFreshStart,
       isLongAbsence: isLongAbsence ?? this.isLongAbsence,
+      streak: streak ?? this.streak,
     );
   }
 }
@@ -151,11 +160,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   final SettingsRepository _settingsRepository;
   final AppMaintenanceService _appMaintenanceService;
   final NotificationSchedulerService _notificationScheduler;
-  final BackgroundTaskService _backgroundTaskService;
 
   StreamSubscription<List<PrayerEntry>>? _prayersSubscription;
   Timer? _countdownTimer;
   Timer? _actionTimer;
+  int? _loadedDay;
 
   DashboardBloc(
     this._prayerRepository,
@@ -163,7 +172,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     this._settingsRepository,
     this._appMaintenanceService,
     this._notificationScheduler,
-    this._backgroundTaskService,
   ) : super(const DashboardState()) {
     on<LoadDashboard>(_onLoadDashboard);
     on<UpdateTodaysPrayers>(_onUpdateTodaysPrayers);
@@ -219,8 +227,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   }
 
   bool _computeLongAbsence(List<PrayerEntry> weeklyLogs) {
-    final cutoff =
-        DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000 - 3;
+    final cutoff = localEpochDay(DateTime.now()) - 3;
     return !weeklyLogs.any(
       (entry) =>
           entry.date >= cutoff &&
@@ -229,20 +236,24 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     );
   }
 
-  void _onMaintenanceComplete(
+  Future<void> _onMaintenanceComplete(
     DashboardMaintenanceComplete event,
     Emitter<DashboardState> emit,
-  ) {
+  ) async {
     if (event.errorMessage != null) {
       emit(state.copyWith(errorMessage: event.errorMessage));
     }
+    // Maintenance assigns today's Qaza after the first read of the plan.
+    await _refreshDailyPlan(emit);
   }
 
   Future<void> _onLoadDashboard(
     LoadDashboard event,
     Emitter<DashboardState> emit,
   ) async {
-    if (state.status == DashboardStatus.initial) {
+    _loadedDay = localEpochDay(DateTime.now());
+    if (state.status == DashboardStatus.initial ||
+        state.status == DashboardStatus.failure) {
       emit(state.copyWith(status: DashboardStatus.loading));
     }
 
@@ -323,16 +334,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
             final showReset =
                 isSunday &&
                 (settings.lastGraceModeResetDate == null ||
-                    settings.lastGraceModeResetDate !=
-                        (now.toLocal().millisecondsSinceEpoch ~/ 86400000));
+                    settings.lastGraceModeResetDate != (localEpochDay(now)));
 
             final ignoringBattery = await batteryFuture;
             final showBatteryBanner =
                 !settings.batteryWhitelistConfirmed && !ignoringBattery;
-
-            unawaited(
-              _backgroundTaskService.scheduleDailyPlanAtFajr(times.fajr),
-            );
 
             emit(
               state.copyWith(
@@ -372,6 +378,12 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) {
     if (state.todayTimes == null) return;
+    final today = localEpochDay(DateTime.now());
+    if (_loadedDay != null && _loadedDay != today) {
+      _loadedDay = today;
+      add(LoadDashboard());
+      return;
+    }
     _updateActiveAndNextPrayers(emit);
   }
 
@@ -386,9 +398,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     );
     if (result.isLeft()) {
       emit(
-        state.copyWith(
-          errorMessage: result.getLeft().toNullable().toString(),
-        ),
+        state.copyWith(errorMessage: result.getLeft().toNullable().toString()),
       );
       return;
     }
@@ -405,6 +415,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       _scheduleTransientQamarState(emit);
     }
 
+    await _refreshDailyPlan(emit);
     await _updateWeeklyProgress(emit);
   }
 
@@ -422,11 +433,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       PrayerStatus.missed,
     );
 
-    result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
-      (_) {
+    await result.fold(
+      (failure) async => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) async {
         emit(state.copyWith(showCorrectionBanner: false));
-        _refreshDailyPlan(emit);
+        await _refreshDailyPlan(emit);
       },
     );
   }
@@ -445,11 +456,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       PrayerStatus.prayedOnTime,
     );
 
-    result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
-      (_) {
+    await result.fold(
+      (failure) async => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) async {
         emit(state.copyWith(showCorrectionBanner: false));
-        _refreshDailyPlan(emit);
+        await _refreshDailyPlan(emit);
       },
     );
   }
@@ -516,8 +527,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     Emitter<DashboardState> emit,
   ) async {
     if (state.settings == null) return;
-    final todayEpoch =
-        DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000;
+    final todayEpoch = localEpochDay(DateTime.now());
     final updatedSettings = state.settings!.copyWith(
       lastGraceModeResetDate: todayEpoch,
     );
@@ -525,9 +535,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
     if (result.isLeft()) {
       emit(
-        state.copyWith(
-          errorMessage: result.getLeft().toNullable().toString(),
-        ),
+        state.copyWith(errorMessage: result.getLeft().toNullable().toString()),
       );
       return;
     }
@@ -608,6 +616,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     emit(
       state.copyWith(
         activePrayer: active,
+        clearActivePrayer: active == null,
         nextPrayer: next,
         countdown: countdown,
       ),
@@ -615,7 +624,22 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   }
 
   // Helper: updates weekly progress string
+  Future<void> _updateStreak(Emitter<DashboardState> emit) async {
+    if (!(state.settings?.streaksVisible ?? false)) return;
+    final result = await _prayerRepository.getPrayedDays();
+    if (emit.isDone) return;
+    // A failed read just leaves the last shown streak.
+    result.fold((_) {}, (days) {
+      emit(
+        state.copyWith(
+          streak: computeStreak(days, localEpochDay(DateTime.now())),
+        ),
+      );
+    });
+  }
+
   Future<void> _updateWeeklyProgress(Emitter<DashboardState> emit) async {
+    await _updateStreak(emit);
     final now = DateTime.now();
 
     // Find Monday of the current week (weekday: 1 = Monday)
@@ -625,7 +649,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       now.month,
       now.day,
     ).subtract(Duration(days: daysToSubtract));
-    final mondayEpoch = monday.toLocal().millisecondsSinceEpoch ~/ 86400000;
+    final mondayEpoch = localEpochDay(monday);
 
     // Filter lower-bound by max(monday, lastGraceModeResetDate)
     int filterEpoch = mondayEpoch;

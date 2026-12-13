@@ -12,10 +12,7 @@ class QazaReminderScheduler {
   final NotificationRepository _notificationRepository;
   final PrayerRepository _prayerRepository;
 
-  QazaReminderScheduler(
-    this._notificationRepository,
-    this._prayerRepository,
-  );
+  QazaReminderScheduler(this._notificationRepository, this._prayerRepository);
 
   Future<Either<Failure, void>> scheduleQazaReminders(
     SettingsEntity settings,
@@ -29,22 +26,22 @@ class QazaReminderScheduler {
       final now = DateTime.now();
       final morning = DateTime(now.year, now.month, now.day, 8, 0);
 
+      // After 08:00 there is nothing left to schedule today; rescheduling
+      // "a few minutes from now" repeated the reminder on every app open.
+      if (!morning.isAfter(now)) return const Right(null);
+
       for (final item in plan.qazaItems) {
         if (item.status == QazaStatus.completed) continue;
-        final scheduledTime = morning.isAfter(now)
-            ? morning
-            : now.add(const Duration(minutes: 5));
-
         final result = await _notificationRepository.scheduleQazaReminder(
           id: _qazaNotificationId(item.id ?? 0),
           prayerName: item.prayerName.displayName,
-          scheduledTime: scheduledTime,
+          scheduledTime: morning,
           body:
               "You have a make-up prayer on today's plan. One step at a time.",
           exact: settings.exactAlarmPermitted,
           payload: NotificationRepositoryImpl.buildPayload(
             prayer: item.prayerName.dbValue,
-            scheduledFor: scheduledTime,
+            scheduledFor: morning,
           ),
         );
         if (result.isLeft()) return result;

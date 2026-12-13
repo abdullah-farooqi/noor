@@ -25,3 +25,7 @@ class ServerFailure extends Failure {
 class PermissionFailure extends Failure {
   const PermissionFailure([super.message = 'Required permission was denied.']);
 }
+
+class AuthFailure extends Failure {
+  const AuthFailure([super.message = 'Authentication error occurred.']);
+}

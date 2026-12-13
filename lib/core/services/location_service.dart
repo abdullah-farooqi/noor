@@ -16,33 +16,30 @@ class LocationService {
     bool requestPermission = false,
   }) async {
     final settingsResult = await _settingsRepository.getSettings();
-    return settingsResult.fold(
-      (_) => _defaultLocation(),
-      (settings) async {
-        if (settings.locationManualOverride && settings.city.isNotEmpty) {
-          return _locationMap(settings);
-        }
+    return settingsResult.fold((_) => _defaultLocation(), (settings) async {
+      if (settings.locationManualOverride && settings.city.isNotEmpty) {
+        return _locationMap(settings);
+      }
 
-        final gpsLocation = await _resolveGpsLocation(
-          requestPermission: requestPermission,
+      final gpsLocation = await _resolveGpsLocation(
+        requestPermission: requestPermission,
+      );
+      if (gpsLocation != null) {
+        await _persistLocation(
+          settings,
+          city: gpsLocation['city']!,
+          country: gpsLocation['country']!,
+          manualOverride: false,
         );
-        if (gpsLocation != null) {
-          await _persistLocation(
-            settings,
-            city: gpsLocation['city']!,
-            country: gpsLocation['country']!,
-            manualOverride: false,
-          );
-          return gpsLocation;
-        }
+        return gpsLocation;
+      }
 
-        if (settings.city.isNotEmpty) {
-          return _locationMap(settings);
-        }
+      if (settings.city.isNotEmpty) {
+        return _locationMap(settings);
+      }
 
-        return _defaultLocation();
-      },
-    );
+      return _defaultLocation();
+    });
   }
 
   Future<void> saveManualLocation(String city, String country) async {
@@ -98,7 +95,8 @@ class LocationService {
       if (placemarks.isEmpty) return null;
 
       final place = placemarks.first;
-      var city = place.locality ??
+      var city =
+          place.locality ??
           place.subAdministrativeArea ??
           place.administrativeArea ??
           '';
@@ -130,23 +128,17 @@ class LocationService {
     await _settingsRepository.saveSettings(
       settings.copyWith(
         city: city,
-        country: country.isEmpty ? null : country,
+        country: country,
         locationManualOverride: manualOverride,
       ),
     );
   }
 
   Map<String, String> _locationMap(SettingsEntity settings) {
-    return {
-      'city': settings.city,
-      'country': settings.country ?? '',
-    };
+    return {'city': settings.city, 'country': settings.country ?? ''};
   }
 
   Map<String, String> _defaultLocation() {
-    return {
-      'city': 'Makkah',
-      'country': 'Saudi Arabia',
-    };
+    return {'city': 'Makkah', 'country': 'Saudi Arabia'};
   }
 }

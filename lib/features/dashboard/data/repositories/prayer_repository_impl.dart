@@ -1,3 +1,4 @@
+import 'package:noor/core/utils/epoch_day.dart';
 import 'dart:async';
 
 import 'package:drift/drift.dart';
@@ -21,10 +22,6 @@ class PrayerRepositoryImpl implements PrayerRepository {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
-
-  /// Compute the epoch day for a given [DateTime] (integer days since epoch, local tz).
-  int _epochDay(DateTime date) =>
-      date.toLocal().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
   PrayerEntry _toDomainPrayer(Prayer row) {
     return PrayerEntry(
@@ -83,11 +80,12 @@ class PrayerRepositoryImpl implements PrayerRepository {
     required PrayerName prayerName,
     required PrayerStatus status,
     required LogMethod method,
+    DateTime? forDay,
   }) async {
     try {
       // FIX #10: Capture DateTime.now() once to avoid midnight-boundary split.
       final now = DateTime.now();
-      final today = _epochDay(now);
+      final today = localEpochDay(forDay ?? now);
       // 7-day correction deadline from the time of logging
       final deadline = now.add(const Duration(days: 7));
 
@@ -100,6 +98,14 @@ class PrayerRepositoryImpl implements PrayerRepository {
         isMutable: const Value(true),
         correctionDeadline: Value(deadline.millisecondsSinceEpoch),
       );
+
+      final previous =
+          await (_db.select(_db.prayers)..where(
+                (p) =>
+                    p.date.equals(today) &
+                    p.prayerName.equals(prayerName.dbValue),
+              ))
+              .getSingleOrNull();
 
       // FIX #2: Use DoUpdate with target to resolve conflicts on the composite unique key.
       await _db
@@ -122,6 +128,25 @@ class PrayerRepositoryImpl implements PrayerRepository {
               ))
               .getSingle();
 
+      // If a prayer is explicitly logged as missed (not confirmed as prayed),
+      // immediately queue it in the Qaza ledger so it is never silently lost.
+      if (status == PrayerStatus.missed) {
+        await _ensureQazaQueued(
+          prayerName: prayerName.dbValue,
+          missedDate: today,
+        );
+      } else if (previous?.status == PrayerStatus.missed.dbValue) {
+        // Only undo the debt an earlier "missed" queued. A debt added by hand
+        // carries the same date and must survive.
+        await (_db.delete(_db.qazaQueue)..where(
+              (q) =>
+                  q.prayerName.equals(prayerName.dbValue) &
+                  q.missedDate.equals(today) &
+                  q.status.equals(QazaStatus.completed.dbValue).not(),
+            ))
+            .go();
+      }
+
       return Right(_toDomainPrayer(row));
     } catch (e) {
       return Left(CacheFailure('Failed to log prayer: $e'));
@@ -129,9 +154,41 @@ class PrayerRepositoryImpl implements PrayerRepository {
   }
 
   @override
+  Future<Either<Failure, void>> ensureTodaysPrayersExist() async {
+    try {
+      final now = DateTime.now();
+      final today = localEpochDay(now);
+      final deadline = now.add(const Duration(days: 7));
+
+      await _db.batch((batch) {
+        for (final prayer in kDailyPrayers) {
+          batch.insert(
+            _db.prayers,
+            PrayersCompanion(
+              prayerName: Value(prayer.dbValue),
+              date: Value(today),
+              status: Value(PrayerStatus.notLogged.dbValue),
+              loggedAt: Value(now.millisecondsSinceEpoch),
+              method: Value(LogMethod.manual.dbValue),
+              isMutable: const Value(true),
+              correctionDeadline: Value(deadline.millisecondsSinceEpoch),
+            ),
+            // Ignore, not DoNothing(): the clash is on (date, prayerName), not id.
+            mode: InsertMode.insertOrIgnore,
+          );
+        }
+      });
+
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to ensure today\'s prayers: $e'));
+    }
+  }
+
+  @override
   Future<Either<Failure, DailyPlan>> getDailyPlan(DateTime date) async {
     try {
-      final epochDay = _epochDay(date);
+      final epochDay = localEpochDay(date);
       final prayers = await (_db.select(
         _db.prayers,
       )..where((p) => p.date.equals(epochDay))).get();
@@ -183,7 +240,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
     try {
       if (dailyGoal <= 0) return const Right(null);
 
-      final today = _epochDay(DateTime.now());
+      final today = localEpochDay(DateTime.now());
 
       await _db.transaction(() async {
         // Return stale assignments from previous days to the pending queue.
@@ -204,13 +261,10 @@ class PrayerRepositoryImpl implements PrayerRepository {
           );
         }
 
-        final existingToday =
-            await (_db.select(_db.qazaQueue)..where(
-                  (q) =>
-                      q.status.equals(QazaStatus.assignedToday.dbValue) &
-                      q.assignedDate.equals(today),
-                ))
-                .get();
+        // Completed items count too, or finishing one would pull in another.
+        final existingToday = await (_db.select(
+          _db.qazaQueue,
+        )..where((q) => q.assignedDate.equals(today))).get();
 
         final remainingSlots = dailyGoal - existingToday.length;
         if (remainingSlots <= 0) return;
@@ -246,7 +300,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
   @override
   Future<Either<Failure, void>> completeAssignedQaza(int qazaItemId) async {
     try {
-      final today = _epochDay(DateTime.now());
+      final today = localEpochDay(DateTime.now());
       final affectedRows =
           await (_db.update(_db.qazaQueue)..where(
                 (q) =>
@@ -271,9 +325,27 @@ class PrayerRepositoryImpl implements PrayerRepository {
   }
 
   @override
+  Future<Either<Failure, Set<int>>> getPrayedDays() async {
+    try {
+      final query = _db.selectOnly(_db.prayers, distinct: true)
+        ..addColumns([_db.prayers.date])
+        ..where(
+          _db.prayers.status.isIn([
+            PrayerStatus.prayedOnTime.dbValue,
+            PrayerStatus.qaza.dbValue,
+          ]),
+        );
+      final rows = await query.get();
+      return Right({for (final r in rows) r.read(_db.prayers.date)!});
+    } catch (e) {
+      return Left(CacheFailure('Failed to read prayed days: $e'));
+    }
+  }
+
+  @override
   Future<Either<Failure, List<PrayerEntry>>> getWeeklySummary() async {
     try {
-      final today = _epochDay(DateTime.now());
+      final today = localEpochDay(DateTime.now());
       final sevenDaysAgo = today - 7;
 
       final rows =
@@ -300,7 +372,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
     int? boundDay;
 
     Future<void> bindToCurrentDay() async {
-      final currentDay = _epochDay(DateTime.now());
+      final currentDay = localEpochDay(DateTime.now());
       if (boundDay == currentDay) return;
 
       boundDay = currentDay;
@@ -333,7 +405,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
   @override
   Future<Either<Failure, void>> autoMarkMissed(DateTime date) async {
     try {
-      final epochDay = _epochDay(date);
+      final epochDay = localEpochDay(date);
       final now = DateTime.now();
       final deadline = now.add(const Duration(days: 7));
       final firstPrayer =

@@ -45,7 +45,7 @@ class NavigationScaffold extends StatelessWidget {
         onDestinationSelected: (index) => _onItemTapped(index, context),
         backgroundColor: AppColors.surface,
         indicatorColor: AppColors.primary.withValues(alpha: 0.15),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard, color: AppColors.primary),

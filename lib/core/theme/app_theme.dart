@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 class AppColors {
+  /// Follows the system setting; `main.dart` keeps it current. Colors that
+  /// change with it are getters, so they cannot be used in `const` widgets.
+  static bool isDark = false;
+
+  static Color _pick(int light, int dark) => Color(isDark ? dark : light);
+
   // Primary
-  static const primary = Color(0xFF2D5A4A); // Deep Forest Green
-  static const onPrimary = Color(0xFFFFFFFF);
+  static Color get primary => _pick(0xFF2D5A4A, 0xFF8FCBB2); // Forest Green
+  static Color get onPrimary => _pick(0xFFFFFFFF, 0xFF0D1117);
 
   // Secondary
   static const secondary = Color(0xFFD4A373); // Warm Sand
@@ -15,19 +20,26 @@ class AppColors {
   static const onTertiary = Color(0xFFFFFFFF);
 
   // Surface
-  static const surface = Color(0xFFFDFCF8); // Warm White
-  static const surfaceVariant = Color(0xFFF0EDE5); // Subtle contrast
-  static const outline = Color(0xFFC8C5BC);
+  static Color get surface => _pick(0xFFFDFCF8, 0xFF0D1117); // Warm White
+  static Color get surfaceVariant => _pick(0xFFF0EDE5, 0xFF161B22);
+  static Color get outline => _pick(0xFFC8C5BC, 0xFF444C56);
+
+  /// Body text on surfaces and tinted cards.
+  static Color get onSurface => _pick(0xFF1C1C1C, 0xFFE8E4D9);
 
   // Error
-  static const error = Color(0xFFB85C5C); // Muted Red
+  static Color get error => _pick(0xFFAC5050, 0xFFE08B8B); // Muted Red
+
+  // Brand green block (home hero card): the same in both themes.
+  static const hero = Color(0xFF2D5A4A);
+  static const heroEnd = Color(0xFF3D6D5D);
+  static const onHero = Color(0xFFFFFFFF);
 
   // Prayer States
   static const prayedState = Color(0xFF4A7C6F); // Living Green
   static const qazaState = Color(0xFFD4A373); // Sand (gentle, not urgent)
-  static const missedState = Color(
-    0xFF9B8B7A,
-  ); // Warm Gray (neutral, not punitive)
+  // Warm Gray (neutral, not punitive); 4.5:1 on surfaces
+  static Color get missedState => _pick(0xFF74685B, 0xFFB5AB9E);
   static const celebration = Color(0xFFC4A574); // Gold (milestones only)
 
   // Qamar Mascot States (Section 2.3 of Mascot Design Doc)
@@ -44,7 +56,7 @@ class AppColors {
   static const qamarFreshWhite = Color(
     0xFFFDFCF8,
   ); // Sunday reset — clean renewal
-  static const qamarCopyText = Color(0xFF9B8B7A); // Copy line text (Rubik 14sp)
+  static Color get qamarCopyText => missedState; // Copy line (Rubik 14sp)
 }
 
 class AppSpacing {
@@ -77,10 +89,17 @@ class AppShapes {
 }
 
 class AppTheme {
-  static ThemeData get lightTheme {
+  static const _rubik = 'Rubik';
+  static const _inter = 'Inter';
+  static const _amiri = 'Amiri';
+
+  /// Light or dark, following [AppColors.isDark].
+  static ThemeData get theme {
     return ThemeData(
       useMaterial3: true,
-      colorScheme: const ColorScheme.light(
+      fontFamily: _rubik,
+      colorScheme: ColorScheme(
+        brightness: AppColors.isDark ? Brightness.dark : Brightness.light,
         primary: AppColors.primary,
         onPrimary: AppColors.onPrimary,
         secondary: AppColors.secondary,
@@ -88,31 +107,74 @@ class AppTheme {
         tertiary: AppColors.tertiary,
         onTertiary: AppColors.onTertiary,
         surface: AppColors.surface,
+        onSurface: AppColors.onSurface,
+        onError: AppColors.onPrimary,
         surfaceContainerHighest: AppColors.surfaceVariant,
         error: AppColors.error,
         outline: AppColors.outline,
       ),
       scaffoldBackgroundColor: AppColors.surface,
-      textTheme: GoogleFonts.rubikTextTheme().copyWith(
-        bodyLarge: GoogleFonts.inter(
+      textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w700,
+        ),
+        displayMedium: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w700,
+        ),
+        displaySmall: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineLarge: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineMedium: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w600,
+        ),
+        headlineSmall: TextStyle(
+          fontFamily: _rubik,
+          fontWeight: FontWeight.w500,
+        ),
+        titleLarge: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w600),
+        titleMedium: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w500),
+        titleSmall: TextStyle(fontFamily: _rubik, fontWeight: FontWeight.w500),
+        bodyLarge: TextStyle(
+          fontFamily: _inter,
           fontSize: 16,
           fontWeight: FontWeight.w400,
           height: 1.5,
         ),
-        bodyMedium: GoogleFonts.inter(
+        bodyMedium: TextStyle(
+          fontFamily: _inter,
           fontSize: 14,
           fontWeight: FontWeight.w400,
           height: 1.43,
         ),
-        labelLarge: GoogleFonts.inter(
+        bodySmall: TextStyle(
+          fontFamily: _inter,
+          fontSize: 12,
+          fontWeight: FontWeight.w400,
+        ),
+        labelLarge: TextStyle(
+          fontFamily: _inter,
           fontSize: 14,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.1,
         ),
-        labelMedium: GoogleFonts.inter(
+        labelMedium: TextStyle(
+          fontFamily: _inter,
           fontSize: 12,
           fontWeight: FontWeight.w500,
           letterSpacing: 0.5,
+        ),
+        labelSmall: TextStyle(
+          fontFamily: _inter,
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
@@ -128,28 +190,36 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(double.infinity, 56),
           shape: AppShapes.button,
-          foregroundColor: AppColors.secondary,
+          // Sand text is unreadable on the light surface; sand stays on the border.
+          foregroundColor: AppColors.primary,
           side: const BorderSide(color: AppColors.secondary),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          minimumSize: const Size(64, 40),
-          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          minimumSize: const Size(64, 48),
           foregroundColor: AppColors.missedState,
         ),
       ),
-      cardTheme: const CardThemeData(
+      cardTheme: CardThemeData(
         color: AppColors.surfaceVariant,
         elevation: 0,
         shape: AppShapes.card,
         margin: EdgeInsets.zero,
       ),
-      inputDecorationTheme: const InputDecorationTheme(
+      inputDecorationTheme: InputDecorationTheme(
         border: AppShapes.textField,
+        // A visible edge: fields often sit on cards of the same colour.
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.all(Radius.circular(12)),
+          borderSide: BorderSide(color: AppColors.outline),
+        ),
         filled: true,
         fillColor: AppColors.surfaceVariant,
       ),
     );
   }
+
+  /// Arabic display family used inline across prayer UI.
+  static const String arabicFontFamily = _amiri;
 }

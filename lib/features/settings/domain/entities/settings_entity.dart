@@ -1,3 +1,5 @@
+import 'package:noor/core/constants/prayer_constants.dart';
+
 class SettingsEntity {
   final String? name;
   final String city;
@@ -19,7 +21,6 @@ class SettingsEntity {
   final String? displayName;
   final bool isGuest;
   final bool hasExistingQaza;
-  final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final DateTime? createdAt;
   final bool graceModeEnabled;
@@ -29,6 +30,12 @@ class SettingsEntity {
   final bool systemOverlayPermissionGranted;
   final String? lastGraceBypassed;
   final String blockedAppPackagesJson;
+
+  /// Comma-separated [PrayerName.dbValue]s that ring the adhan.
+  final String adhanPrayers;
+
+  /// Sound picked by the user; empty means the phone's alarm sound.
+  final String adhanSound;
 
   const SettingsEntity({
     this.name,
@@ -49,7 +56,6 @@ class SettingsEntity {
     this.displayName,
     this.isGuest = false,
     this.hasExistingQaza = false,
-    this.enableAdhanAlerts = true,
     this.enableQazaReminders = true,
     this.createdAt,
     this.graceModeEnabled = true,
@@ -59,6 +65,8 @@ class SettingsEntity {
     this.systemOverlayPermissionGranted = false,
     this.lastGraceBypassed,
     this.blockedAppPackagesJson = '[]',
+    this.adhanPrayers = 'FAJR,DHUHR,ASR,MAGHRIB,ISHA',
+    this.adhanSound = '',
   });
 
   SettingsEntity copyWith({
@@ -80,7 +88,6 @@ class SettingsEntity {
     String? displayName,
     bool? isGuest,
     bool? hasExistingQaza,
-    bool? enableAdhanAlerts,
     bool? enableQazaReminders,
     DateTime? createdAt,
     bool? graceModeEnabled,
@@ -90,6 +97,8 @@ class SettingsEntity {
     bool? systemOverlayPermissionGranted,
     String? lastGraceBypassed,
     String? blockedAppPackagesJson,
+    String? adhanPrayers,
+    String? adhanSound,
   }) {
     return SettingsEntity(
       name: name ?? this.name,
@@ -113,7 +122,6 @@ class SettingsEntity {
       displayName: displayName ?? this.displayName,
       isGuest: isGuest ?? this.isGuest,
       hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
-      enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
       enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
       createdAt: createdAt ?? this.createdAt,
       graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
@@ -121,13 +129,25 @@ class SettingsEntity {
           prayerTimesCacheSignature ?? this.prayerTimesCacheSignature,
       prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
       systemOverlayEnabled: systemOverlayEnabled ?? this.systemOverlayEnabled,
-      systemOverlayPermissionGranted: systemOverlayPermissionGranted ??
-          this.systemOverlayPermissionGranted,
+      systemOverlayPermissionGranted:
+          systemOverlayPermissionGranted ?? this.systemOverlayPermissionGranted,
       lastGraceBypassed: lastGraceBypassed ?? this.lastGraceBypassed,
       blockedAppPackagesJson:
           blockedAppPackagesJson ?? this.blockedAppPackagesJson,
+      adhanPrayers: adhanPrayers ?? this.adhanPrayers,
+      adhanSound: adhanSound ?? this.adhanSound,
     );
   }
+
+  bool adhanOn(PrayerName prayer) =>
+      adhanPrayers.split(',').contains(prayer.dbValue);
+
+  SettingsEntity withAdhan(PrayerName prayer, bool on) => copyWith(
+    adhanPrayers: [
+      for (final p in PrayerName.values)
+        if (p == prayer ? on : adhanOn(p)) p.dbValue,
+    ].join(','),
+  );
 
   factory SettingsEntity.empty() {
     return const SettingsEntity(city: '', dailyQazaGoal: 1);

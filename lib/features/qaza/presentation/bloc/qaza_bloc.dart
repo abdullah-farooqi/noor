@@ -1,3 +1,4 @@
+import 'package:noor/core/utils/epoch_day.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
@@ -34,9 +35,7 @@ class QazaState {
 
   factory QazaState.initial() {
     final now = DateTime.now();
-    return QazaState(
-      visibleMonth: DateTime(now.year, now.month),
-    );
+    return QazaState(visibleMonth: DateTime(now.year, now.month));
   }
 
   QazaState copyWith({
@@ -50,6 +49,7 @@ class QazaState {
     List<QazaItem>? selectedDayItems,
     bool clearSelectedDay = false,
     String? errorMessage,
+    bool clearError = false,
   }) {
     return QazaState(
       status: status ?? this.status,
@@ -58,11 +58,13 @@ class QazaState {
       completedHistory: completedHistory ?? this.completedHistory,
       visibleMonth: visibleMonth ?? this.visibleMonth,
       calendarSummaries: calendarSummaries ?? this.calendarSummaries,
-      selectedEpochDay:
-          clearSelectedDay ? null : (selectedEpochDay ?? this.selectedEpochDay),
-      selectedDayItems:
-          clearSelectedDay ? const [] : (selectedDayItems ?? this.selectedDayItems),
-      errorMessage: errorMessage ?? this.errorMessage,
+      selectedEpochDay: clearSelectedDay
+          ? null
+          : (selectedEpochDay ?? this.selectedEpochDay),
+      selectedDayItems: clearSelectedDay
+          ? const []
+          : (selectedDayItems ?? this.selectedDayItems),
+      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
     );
   }
 }
@@ -109,14 +111,10 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     on<SelectQazaCalendarDay>(_onSelectCalendarDay);
   }
 
-  int _epochDay(DateTime date) =>
-      DateTime(date.year, date.month, date.day).millisecondsSinceEpoch ~/
-      Duration.millisecondsPerDay;
-
   ({int start, int end}) _monthEpochRange(DateTime month) {
     final startDate = DateTime(month.year, month.month, 1);
     final endDate = DateTime(month.year, month.month + 1, 0);
-    return (start: _epochDay(startDate), end: _epochDay(endDate));
+    return (start: localEpochDay(startDate), end: localEpochDay(endDate));
   }
 
   Future<Map<int, QazaCalendarDaySummary>> _loadCalendarSummaries(
@@ -128,9 +126,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
       endEpochDay: range.end,
     );
     return result.fold((_) => {}, (summaries) {
-      return {
-        for (final summary in summaries) summary.epochDay: summary,
-      };
+      return {for (final summary in summaries) summary.epochDay: summary};
     });
   }
 
@@ -138,11 +134,21 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     LoadQazaQueue event,
     Emitter<QazaState> emit,
   ) async {
-    emit(state.copyWith(status: QazaBlocStatus.loading));
+    // Spinner only when there is nothing on screen yet.
+    if (state.status != QazaBlocStatus.success) {
+      emit(state.copyWith(status: QazaBlocStatus.loading));
+    }
 
     final assignedResult = await _qazaRepository.getTodaysQaza();
     final historyResult = await _qazaRepository.getRecentCompletedHistory();
     final calendarSummaries = await _loadCalendarSummaries(state.visibleMonth);
+    // Keep the open calendar day in step after a completion.
+    final selectedDay = state.selectedEpochDay;
+    final selectedItems = selectedDay == null
+        ? null
+        : (await _qazaRepository.getItemsForMissedDate(
+            selectedDay,
+          )).getOrElse((_) => state.selectedDayItems);
 
     assignedResult.fold(
       (failure) => emit(
@@ -167,6 +173,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
                 assignedToday: assigned,
                 completedHistory: history,
                 calendarSummaries: calendarSummaries,
+                selectedDayItems: selectedItems,
               ),
             );
           },
@@ -179,6 +186,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     CompleteQazaItemEvent event,
     Emitter<QazaState> emit,
   ) async {
+    emit(state.copyWith(clearError: true));
     final result = await _qazaRepository.completeQazaItem(event.qazaItemId);
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.toString())),
@@ -190,7 +198,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     AddManualQazaItemEvent event,
     Emitter<QazaState> emit,
   ) async {
-    final todayEpoch = _epochDay(DateTime.now());
+    final todayEpoch = localEpochDay(DateTime.now());
     final result = await _qazaRepository.addQazaItem(
       event.prayerName,
       todayEpoch,
@@ -205,11 +213,13 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     ChangeQazaViewMode event,
     Emitter<QazaState> emit,
   ) async {
-    emit(state.copyWith(viewMode: event.viewMode));
-    if (event.viewMode == QazaViewMode.calendar &&
-        state.calendarSummaries.isEmpty) {
+    // FIX Bug 6: Clear summaries if switching to calendar to show a spinner and avoid stale flash.
+    if (event.viewMode == QazaViewMode.calendar) {
+      emit(state.copyWith(viewMode: event.viewMode, calendarSummaries: {}));
       final summaries = await _loadCalendarSummaries(state.visibleMonth);
       emit(state.copyWith(calendarSummaries: summaries));
+    } else {
+      emit(state.copyWith(viewMode: event.viewMode));
     }
   }
 

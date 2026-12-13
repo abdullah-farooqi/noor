@@ -83,12 +83,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
       final provider = context.read<PrayerProvider>();
 
+      // Empty strings, not null: copyWith keeps the old value for null.
+      final name = _nameController.text.trim();
       final updated = current.copyWith(
-        name: _nameController.text.trim().isEmpty
-            ? null
-            : _nameController.text.trim(),
+        name: name,
+        displayName: name,
         city: provider.currentCity,
-        country: provider.currentCountry.isEmpty ? null : provider.currentCountry,
+        country: provider.currentCountry,
+        locationManualOverride: !_useGPS,
       );
 
       context.read<SettingsBloc>().add(SaveSettingsEvent(updated));
@@ -119,9 +121,13 @@ class _ProfilePageState extends State<ProfilePage> {
           setState(() => _saving = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Row(
+              content: Row(
                 children: [
-                  Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+                  Icon(
+                    Icons.check_circle_outline,
+                    color: AppColors.onPrimary,
+                    size: 18,
+                  ),
                   SizedBox(width: 8),
                   Text('Profile saved'),
                 ],
@@ -158,23 +164,27 @@ class _ProfilePageState extends State<ProfilePage> {
             backgroundColor: AppColors.surface,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: AppColors.primary, size: 20),
+              icon: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
               onPressed: () => Navigator.of(context).pop(),
             ),
             title: Text(
               'PROFILE',
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 1.5,
-                  ),
+                color: AppColors.primary,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.5,
+              ),
             ),
             centerTitle: false,
           ),
           body: state.status == SettingsBlocStatus.loading && !_initialized
-              ? const Center(
-                  child: CircularProgressIndicator(color: AppColors.primary))
+              ? Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                )
               : SafeArea(
                   child: SingleChildScrollView(
                     padding: const EdgeInsets.symmetric(
@@ -195,10 +205,13 @@ class _ProfilePageState extends State<ProfilePage> {
                                 color: AppColors.primary.withValues(alpha: 0.1),
                                 shape: BoxShape.circle,
                                 border: Border.all(
-                                    color: AppColors.primary.withValues(alpha: 0.3),
-                                    width: 2),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.3,
+                                  ),
+                                  width: 2,
+                                ),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.person_outline_rounded,
                                 color: AppColors.primary,
                                 size: 40,
@@ -214,19 +227,23 @@ class _ProfilePageState extends State<ProfilePage> {
                               color: AppColors.secondary.withValues(alpha: 0.1),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                  color: AppColors.secondary.withValues(alpha: 0.3)),
+                                color: AppColors.secondary.withValues(
+                                  alpha: 0.3,
+                                ),
+                              ),
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.info_outline,
-                                    color: AppColors.primary, size: 16),
+                                Icon(
+                                  Icons.info_outline,
+                                  color: AppColors.primary,
+                                  size: 16,
+                                ),
                                 const SizedBox(width: AppSpacing.tight),
                                 Expanded(
                                   child: Text(
                                     'Changing your city will refresh prayer times.',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(color: AppColors.primary),
                                   ),
                                 ),
@@ -242,13 +259,17 @@ class _ProfilePageState extends State<ProfilePage> {
                               color: AppColors.surfaceVariant,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                  color: AppColors.outline.withValues(alpha: 0.1)),
+                                color: AppColors.outline.withValues(alpha: 0.1),
+                              ),
                             ),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _buildFieldLabel(context, 'Display Name',
-                                    'Optional — used in greeting'),
+                                _buildFieldLabel(
+                                  context,
+                                  'Display Name',
+                                  'Optional — used in greeting',
+                                ),
                                 const SizedBox(height: AppSpacing.tight),
                                 TextFormField(
                                   controller: _nameController,
@@ -261,15 +282,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
-                                        Icons.person_outline,
-                                        color: AppColors.missedState,
-                                        size: 20),
+                                    prefixIcon: Icon(
+                                      Icons.person_outline,
+                                      color: AppColors.missedState,
+                                      size: 20,
+                                    ),
                                   ),
                                 ),
                                 const SizedBox(height: AppSpacing.standard),
                                 SwitchListTile(
-                                  title: const Text(
+                                  title: Text(
                                     'Use GPS / Auto-Detect',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
@@ -287,8 +309,8 @@ class _ProfilePageState extends State<ProfilePage> {
                                     setState(() {
                                       _useGPS = val;
                                       if (val) {
-                                        final provider =
-                                            context.read<PrayerProvider>();
+                                        final provider = context
+                                            .read<PrayerProvider>();
                                         _cityController.text =
                                             provider.currentCity;
                                         _countryController.text =
@@ -299,7 +321,11 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                                 const Divider(),
                                 const SizedBox(height: AppSpacing.standard),
-                                _buildFieldLabel(context, 'City', 'Required for prayer times'),
+                                _buildFieldLabel(
+                                  context,
+                                  'City',
+                                  'Required for prayer times',
+                                ),
                                 const SizedBox(height: AppSpacing.tight),
                                 TextFormField(
                                   controller: _cityController,
@@ -308,15 +334,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                   decoration: InputDecoration(
                                     hintText: 'e.g. Karachi, London',
                                     filled: true,
-                                    fillColor: _useGPS ? AppColors.surfaceVariant : AppColors.surface,
+                                    fillColor: _useGPS
+                                        ? AppColors.surfaceVariant
+                                        : AppColors.surface,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
-                                        Icons.location_city_outlined,
-                                        color: AppColors.missedState,
-                                        size: 20),
+                                    prefixIcon: Icon(
+                                      Icons.location_city_outlined,
+                                      color: AppColors.missedState,
+                                      size: 20,
+                                    ),
                                   ),
                                   validator: (v) {
                                     if (v == null || v.trim().isEmpty) {
@@ -326,7 +355,11 @@ class _ProfilePageState extends State<ProfilePage> {
                                   },
                                 ),
                                 const SizedBox(height: AppSpacing.standard),
-                                _buildFieldLabel(context, 'Country', 'Optional'),
+                                _buildFieldLabel(
+                                  context,
+                                  'Country',
+                                  'Optional',
+                                ),
                                 const SizedBox(height: AppSpacing.tight),
                                 TextFormField(
                                   controller: _countryController,
@@ -335,15 +368,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                   decoration: InputDecoration(
                                     hintText: 'e.g. Pakistan, UK',
                                     filled: true,
-                                    fillColor: _useGPS ? AppColors.surfaceVariant : AppColors.surface,
+                                    fillColor: _useGPS
+                                        ? AppColors.surfaceVariant
+                                        : AppColors.surface,
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
-                                        Icons.flag_outlined,
-                                        color: AppColors.missedState,
-                                        size: 20),
+                                    prefixIcon: Icon(
+                                      Icons.flag_outlined,
+                                      color: AppColors.missedState,
+                                      size: 20,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -356,23 +392,27 @@ class _ProfilePageState extends State<ProfilePage> {
                             onPressed: _saving ? null : () => _save(settings),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppColors.onPrimary,
                               minimumSize: const Size(double.infinity, 56),
                               shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16)),
+                                borderRadius: BorderRadius.circular(16),
+                              ),
                             ),
                             child: _saving
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 20,
                                     height: 20,
                                     child: CircularProgressIndicator(
-                                        color: Colors.white, strokeWidth: 2),
+                                      color: AppColors.onPrimary,
+                                      strokeWidth: 2,
+                                    ),
                                   )
                                 : const Text(
                                     'Save Profile',
                                     style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 16),
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
                                   ),
                           ),
                           const SizedBox(height: AppSpacing.standard),
@@ -386,23 +426,22 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildFieldLabel(
-      BuildContext context, String label, String subtitle) {
+  Widget _buildFieldLabel(BuildContext context, String label, String subtitle) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
           style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
+            color: AppColors.primary,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         Text(
           subtitle,
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppColors.missedState,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.bodySmall?.copyWith(color: AppColors.missedState),
         ),
       ],
     );

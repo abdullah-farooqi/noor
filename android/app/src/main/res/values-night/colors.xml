@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the dark AppColors.surface so launch does not flash white. -->
+    <color name="noor_surface">#0D1117</color>
+</resources>

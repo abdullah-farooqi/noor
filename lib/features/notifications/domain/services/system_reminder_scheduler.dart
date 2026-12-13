@@ -58,9 +58,7 @@ class SystemReminderScheduler {
       scheduledTime: resetTime,
       body: "New week, fresh start. Last week doesn't define this one.",
       exact: settings.exactAlarmPermitted,
-      payload: NotificationRepositoryImpl.buildPayload(
-        scheduledFor: resetTime,
-      ),
+      payload: NotificationRepositoryImpl.buildPayload(scheduledFor: resetTime),
     );
   }
 

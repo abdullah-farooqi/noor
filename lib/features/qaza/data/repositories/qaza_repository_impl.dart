@@ -1,3 +1,4 @@
+import 'package:noor/core/utils/epoch_day.dart';
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
@@ -13,9 +14,6 @@ class QazaRepositoryImpl implements QazaRepository {
   final AppDatabase _db;
 
   QazaRepositoryImpl(this._db);
-
-  int _epochDay(DateTime date) =>
-      date.toLocal().millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
 
   QazaItem _toDomainQaza(QazaQueueData row) {
     return QazaItem(
@@ -49,7 +47,7 @@ class QazaRepositoryImpl implements QazaRepository {
   @override
   Future<Either<Failure, List<QazaItem>>> getTodaysQaza() async {
     try {
-      final today = _epochDay(DateTime.now());
+      final today = localEpochDay(DateTime.now());
       final rows =
           await (_db.select(_db.qazaQueue)..where(
                 (q) =>
@@ -68,7 +66,7 @@ class QazaRepositoryImpl implements QazaRepository {
     int withinDays = 7,
   }) async {
     try {
-      final cutoff = _epochDay(
+      final cutoff = localEpochDay(
         DateTime.now().subtract(Duration(days: withinDays)),
       );
       final rows =
@@ -110,7 +108,7 @@ class QazaRepositoryImpl implements QazaRepository {
   @override
   Future<Either<Failure, void>> completeQazaItem(int qazaItemId) async {
     try {
-      final today = _epochDay(DateTime.now());
+      final today = localEpochDay(DateTime.now());
       await (_db.update(
         _db.qazaQueue,
       )..where((q) => q.id.equals(qazaItemId))).write(
@@ -144,15 +142,18 @@ class QazaRepositoryImpl implements QazaRepository {
     try {
       await _db.transaction(() async {
         for (final item in items) {
-          final existing = await (_db.select(_db.qazaQueue)..where(
-                (q) =>
-                    q.prayerName.equals(item.prayerName.dbValue) &
-                    q.missedDate.equals(item.missedDate),
-              ))
-              .getSingleOrNull();
+          final existing =
+              await (_db.select(_db.qazaQueue)..where(
+                    (q) =>
+                        q.prayerName.equals(item.prayerName.dbValue) &
+                        q.missedDate.equals(item.missedDate),
+                  ))
+                  .getSingleOrNull();
           if (existing != null) continue;
 
-          await _db.into(_db.qazaQueue).insert(
+          await _db
+              .into(_db.qazaQueue)
+              .insert(
                 QazaQueueCompanion(
                   prayerName: Value(item.prayerName.dbValue),
                   missedDate: Value(item.missedDate),
@@ -169,7 +170,7 @@ class QazaRepositoryImpl implements QazaRepository {
 
   @override
   Stream<List<QazaItem>> watchTodaysQaza() {
-    final today = _epochDay(DateTime.now());
+    final today = localEpochDay(DateTime.now());
     return (_db.select(_db.qazaQueue)..where(
           (q) =>
               q.status.equals(QazaStatus.assignedToday.dbValue) &
@@ -185,32 +186,41 @@ class QazaRepositoryImpl implements QazaRepository {
     required int endEpochDay,
   }) async {
     try {
-      final rows = await (_db.select(_db.qazaQueue)..where(
-            (q) =>
-                q.missedDate.isBiggerOrEqualValue(startEpochDay) &
-                q.missedDate.isSmallerOrEqualValue(endEpochDay),
-          ))
-          .get();
+      final pendingCount = _db.qazaQueue.id.count(
+        filter: _db.qazaQueue.status.equals(QazaStatus.pending.dbValue),
+      );
+      final assignedCount = _db.qazaQueue.id.count(
+        filter: _db.qazaQueue.status.equals(QazaStatus.assignedToday.dbValue),
+      );
+      final completedCount = _db.qazaQueue.id.count(
+        filter: _db.qazaQueue.status.equals(QazaStatus.completed.dbValue),
+      );
 
-      final summaries = <int, QazaCalendarDaySummary>{};
-      for (final row in rows) {
-        final existing = summaries[row.missedDate];
-        final status = QazaStatus.fromDb(row.status);
-        summaries[row.missedDate] = QazaCalendarDaySummary(
-          epochDay: row.missedDate,
-          pendingCount:
-              (existing?.pendingCount ?? 0) +
-              (status == QazaStatus.pending ? 1 : 0),
-          assignedCount:
-              (existing?.assignedCount ?? 0) +
-              (status == QazaStatus.assignedToday ? 1 : 0),
-          completedCount:
-              (existing?.completedCount ?? 0) +
-              (status == QazaStatus.completed ? 1 : 0),
+      final query = _db.selectOnly(_db.qazaQueue)
+        ..addColumns([
+          _db.qazaQueue.missedDate,
+          pendingCount,
+          assignedCount,
+          completedCount,
+        ])
+        ..where(
+          _db.qazaQueue.missedDate.isBiggerOrEqualValue(startEpochDay) &
+              _db.qazaQueue.missedDate.isSmallerOrEqualValue(endEpochDay),
+        )
+        ..groupBy([_db.qazaQueue.missedDate]);
+
+      final rows = await query.get();
+
+      final summaries = rows.map((row) {
+        return QazaCalendarDaySummary(
+          epochDay: row.read(_db.qazaQueue.missedDate)!,
+          pendingCount: row.read(pendingCount) ?? 0,
+          assignedCount: row.read(assignedCount) ?? 0,
+          completedCount: row.read(completedCount) ?? 0,
         );
-      }
+      }).toList();
 
-      return Right(summaries.values.toList());
+      return Right(summaries);
     } catch (e) {
       return Left(CacheFailure('Failed to load Qaza calendar: $e'));
     }
@@ -221,14 +231,27 @@ class QazaRepositoryImpl implements QazaRepository {
     int missedDate,
   ) async {
     try {
-      final rows = await (_db.select(_db.qazaQueue)
-            ..where((q) => q.missedDate.equals(missedDate))
-            ..orderBy([
-              (q) => OrderingTerm.asc(q.status),
-              (q) => OrderingTerm.asc(q.prayerName),
-            ]))
-          .get();
-      return Right(rows.map(_toDomainQaza).toList());
+      final rows = await (_db.select(
+        _db.qazaQueue,
+      )..where((q) => q.missedDate.equals(missedDate))).get();
+
+      final domainItems = rows.map(_toDomainQaza).toList();
+
+      // FIX Bug 5: Explicit priority ordering (pending → assigned → completed)
+      domainItems.sort((a, b) {
+        final priority = {
+          QazaStatus.pending: 0,
+          QazaStatus.assignedToday: 1,
+          QazaStatus.completed: 2,
+        };
+        final valA = priority[a.status] ?? 3;
+        final valB = priority[b.status] ?? 3;
+
+        if (valA != valB) return valA.compareTo(valB);
+        return a.prayerName.index.compareTo(b.prayerName.index);
+      });
+
+      return Right(domainItems);
     } catch (e) {
       return Left(CacheFailure('Failed to load Qaza items for date: $e'));
     }

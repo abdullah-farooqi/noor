@@ -3,7 +3,12 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  firebase_app_check
+  firebase_auth
+  firebase_core
   flutter_timezone
+  geolocator_windows
+  permission_handler_windows
   sqlite3_flutter_libs
 )
 

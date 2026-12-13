@@ -12,8 +12,7 @@ abstract class NurAppArchitecture {
   /// The root Flutter application entry point: [NurApp].
   NurApp get appRoot;
 
-  /// The temporary splash placeholder until dashboard is built: [_SplashPlaceholder].
-  /// Will be replaced by DashboardPage in Sprint 3.
+  /// Primary post-onboarding screen: [DashboardPage] with Qamar mascot integration.
   String get dashboardRoot;
 }
 
