@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:injectable/injectable.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/notification_action_handler.dart';
@@ -12,13 +14,31 @@ import 'package:fpdart/fpdart.dart';
 
 @LazySingleton(as: NotificationRepository)
 class NotificationRepositoryImpl implements NotificationRepository {
+  static const int prayerGateStickyNotificationId = 91000;
+
+  /// Per-prayer scheduled-notification IDs (91001–91005).
+  /// These are set by [schedulePrayerGateWindowNotification] via zonedSchedule.
+  static int _gateWindowNotificationId(String prayerDbValue) {
+    return switch (prayerDbValue.toUpperCase()) {
+      'FAJR' => 91001,
+      'DHUHR' => 91002,
+      'ASR' => 91003,
+      'MAGHRIB' => 91004,
+      'ISHA' => 91005,
+      _ => 91000,
+    };
+  }
+
   final FlutterLocalNotificationsPlugin _notificationsPlugin;
   final NotificationActionHandler _actionHandler;
 
   bool _isInitialized = false;
   final Map<int, DateTime> _scheduledFireTimes = {};
 
-  NotificationRepositoryImpl(this._notificationsPlugin, this._actionHandler);
+  NotificationRepositoryImpl(
+    this._notificationsPlugin,
+    this._actionHandler,
+  );
 
   Future<void> _ensureInitialized() async {
     if (_isInitialized) return;
@@ -123,6 +143,98 @@ class NotificationRepositoryImpl implements NotificationRepository {
       return Left(
         PermissionFailure('Failed to request exact alarm permission: $e'),
       );
+    }
+  }
+
+  /// Longest an unanswered adhan keeps ringing.
+  static const Duration adhanTimeout = Duration(minutes: 3);
+  static const String adhanStopAction = 'adhan_stop';
+
+  static const String _defaultSound = 'content://settings/system/alarm_alert';
+
+  /// Android fixes a channel's sound at creation, so each sound needs its own.
+  static String _adhanChannelId(String sound) => sound.isEmpty
+      ? 'adhan_alarm'
+      : 'adhan_alarm_${sound.codeUnits.fold(0, (h, c) => (h * 31 + c) & 0x7fffffff)}';
+
+  static AndroidNotificationDetails _adhanDetails(String sound) =>
+      AndroidNotificationDetails(
+        _adhanChannelId(sound),
+        'Adhan',
+        channelDescription: 'Rings at prayer time until you stop it',
+        importance: Importance.max,
+        priority: Priority.max,
+        category: AndroidNotificationCategory.alarm,
+        // The bundled res/raw adhan files are silent placeholders, so the user
+        // picks a sound on the phone instead.
+        sound: UriAndroidNotificationSound(
+          sound.isEmpty ? _defaultSound : sound,
+        ),
+        audioAttributesUsage: AudioAttributesUsage.alarm,
+        // FLAG_INSISTENT: loop the sound until stopped, swiped or timed out.
+        additionalFlags: Int32List.fromList(<int>[4]),
+        timeoutAfter: adhanTimeout.inMilliseconds,
+        fullScreenIntent: true,
+        actions: const [
+          AndroidNotificationAction(
+            adhanStopAction,
+            'Stop adhan',
+            cancelNotification: true,
+          ),
+        ],
+      );
+
+  @override
+  Future<Either<Failure, void>> scheduleAdhan({
+    required int id,
+    required PrayerName prayer,
+    required DateTime scheduledTime,
+    bool exact = true,
+    String sound = '',
+  }) async {
+    try {
+      await _ensureInitialized();
+      final tzTime = tz.TZDateTime.from(scheduledTime, tz.local);
+      if (tzTime.isBefore(tz.TZDateTime.now(tz.local))) {
+        return const Right(null);
+      }
+      await _notificationsPlugin.zonedSchedule(
+        id,
+        '${prayer.displayName} · ${prayer.arabicName}',
+        'It is time to pray.',
+        tzTime,
+        NotificationDetails(
+          android: _adhanDetails(sound),
+          iOS: const DarwinNotificationDetails(
+            presentAlert: true,
+            presentSound: true,
+          ),
+        ),
+        androidScheduleMode: exact
+            ? AndroidScheduleMode.alarmClock
+            : AndroidScheduleMode.inexactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: buildPayload(
+          route: '/adhan?prayer=${prayer.dbValue}&id=$id'
+              '&sound=${Uri.encodeQueryComponent(sound)}',
+          scheduledFor: scheduledTime,
+        ),
+      );
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to schedule adhan: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> stopAdhan(int id) async {
+    try {
+      await _ensureInitialized();
+      await _notificationsPlugin.cancel(id);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to stop adhan: $e'));
     }
   }
 
@@ -304,14 +416,9 @@ class NotificationRepositoryImpl implements NotificationRepository {
         }
       }
 
-      for (final time in _scheduledFireTimes.values) {
-        scheduledTimes.add(time);
-      }
-
-      final upcoming = scheduledTimes
-          .where((time) => time.isAfter(DateTime.now()))
-          .toList()
-        ..sort();
+      final upcoming =
+          scheduledTimes.where((time) => time.isAfter(DateTime.now())).toList()
+            ..sort();
 
       if (upcoming.isEmpty) return const Right(null);
       return Right(upcoming.first);
@@ -324,11 +431,149 @@ class NotificationRepositoryImpl implements NotificationRepository {
   Future<Either<Failure, void>> cancelAllReminders() async {
     try {
       await _ensureInitialized();
-      await _notificationsPlugin.cancelAll();
+      // Only what has not fired yet: cancelAll() would cut off a ringing adhan
+      // when a background job reschedules.
+      for (final r in await _notificationsPlugin.pendingNotificationRequests()) {
+        await _notificationsPlugin.cancel(r.id);
+      }
+      await cancelPrayerGateStickyReminder();
       _scheduledFireTimes.clear();
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to cancel reminders: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> showPrayerGateStickyReminder({
+    required String prayerName,
+    required String prayerDbValue,
+  }) async {
+    try {
+      await _ensureInitialized();
+
+      const androidDetails = AndroidNotificationDetails(
+        'prayer_gate_sticky',
+        'Prayer Gate Reminders',
+        channelDescription:
+            'Keeps a gentle prayer reminder visible during open windows',
+        importance: Importance.low,
+        priority: Priority.low,
+        ongoing: true,
+        autoCancel: false,
+        category: AndroidNotificationCategory.reminder,
+      );
+
+      const iosDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: false,
+        presentSound: false,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      );
+
+      const notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      );
+
+      await _notificationsPlugin.show(
+        prayerGateStickyNotificationId,
+        '$prayerName prayer window open',
+        'Take a moment to log your prayer when you are ready.',
+        notificationDetails,
+        payload: buildPayload(route: '/prayer-gate', prayer: prayerDbValue),
+      );
+
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to show prayer gate reminder: $e'));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> schedulePrayerGateWindowNotification({
+    required String prayerName,
+    required String prayerDbValue,
+    required DateTime windowStart,
+    required DateTime windowEnd,
+  }) async {
+    try {
+      await _ensureInitialized();
+
+      // Cancel any existing scheduled notification for this prayer first.
+      final notifId = _gateWindowNotificationId(prayerDbValue);
+      await _notificationsPlugin.cancel(notifId);
+
+      final tzStart = tz.TZDateTime.from(windowStart, tz.local);
+      if (tzStart.isBefore(tz.TZDateTime.now(tz.local))) {
+        return const Right(
+          null,
+        ); // Window already started — reactive path handles it.
+      }
+
+      const androidDetails = AndroidNotificationDetails(
+        'prayer_gate_sticky',
+        'Prayer Gate Reminders',
+        channelDescription:
+            'Keeps a gentle prayer reminder visible during open windows',
+        importance: Importance.low,
+        priority: Priority.low,
+        ongoing: true,
+        autoCancel: false,
+        category: AndroidNotificationCategory.reminder,
+      );
+
+      const iosDetails = DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: false,
+        presentSound: false,
+        interruptionLevel: InterruptionLevel.timeSensitive,
+      );
+
+      const notificationDetails = NotificationDetails(
+        android: androidDetails,
+        iOS: iosDetails,
+      );
+
+      await _notificationsPlugin.zonedSchedule(
+        notifId,
+        '$prayerName prayer window open',
+        'Take a moment to log your prayer when you are ready.',
+        tzStart,
+        notificationDetails,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        uiLocalNotificationDateInterpretation:
+            UILocalNotificationDateInterpretation.absoluteTime,
+        payload: buildPayload(
+          route: '/prayer-gate',
+          prayer: prayerDbValue,
+          scheduledFor: windowStart,
+        ),
+      );
+
+      _scheduledFireTimes[notifId] = windowStart;
+      return const Right(null);
+    } catch (e) {
+      return Left(
+        CacheFailure('Failed to schedule prayer gate notification: $e'),
+      );
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> cancelPrayerGateStickyReminder() async {
+    try {
+      await _ensureInitialized();
+      // Cancel the reactive sticky (91000) AND all pre-scheduled per-prayer
+      // notifications (91001–91005) scheduled via schedulePrayerGateWindowNotification.
+      // Using only 91000 would leave per-prayer notifications stuck as ongoing.
+      await _notificationsPlugin.cancel(prayerGateStickyNotificationId);
+      for (final prayer in ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA']) {
+        await _notificationsPlugin.cancel(_gateWindowNotificationId(prayer));
+      }
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to cancel prayer gate reminder: $e'));
     }
   }
 
@@ -345,20 +590,25 @@ class NotificationRepositoryImpl implements NotificationRepository {
     });
   }
 
-  DateTime? _scheduledTimeFromPendingRequest(PendingNotificationRequest request) {
+  DateTime? _scheduledTimeFromPendingRequest(
+    PendingNotificationRequest request,
+  ) {
     if (request.payload == null || request.payload!.isEmpty) return null;
 
     try {
       final decoded = jsonDecode(request.payload!) as Map<String, dynamic>;
       final scheduledAt = decoded['scheduledAt'];
       if (scheduledAt is int) {
-        return DateTime.fromMillisecondsSinceEpoch(scheduledAt, isUtc: true)
-            .toLocal();
+        return DateTime.fromMillisecondsSinceEpoch(
+          scheduledAt,
+          isUtc: true,
+        ).toLocal();
       }
       if (scheduledAt is String) {
-        return DateTime.fromMillisecondsSinceEpoch(int.parse(scheduledAt),
-                isUtc: true)
-            .toLocal();
+        return DateTime.fromMillisecondsSinceEpoch(
+          int.parse(scheduledAt),
+          isUtc: true,
+        ).toLocal();
       }
     } catch (_) {
       return null;

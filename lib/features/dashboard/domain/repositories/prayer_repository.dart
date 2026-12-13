@@ -11,6 +11,7 @@ abstract class PrayerRepository {
     required PrayerName prayerName,
     required PrayerStatus status,
     required LogMethod method,
+    DateTime? forDay,
   });
 
   /// Get the daily plan for a given date (today's current prayer + assigned Qaza).
@@ -25,8 +26,14 @@ abstract class PrayerRepository {
   /// Get prayer entries for the past 7 days for the weekly progress widget.
   Future<Either<Failure, List<PrayerEntry>>> getWeeklySummary();
 
+  /// Every calendar day (epoch day) with at least one prayer offered.
+  Future<Either<Failure, Set<int>>> getPrayedDays();
+
   /// Reactive stream of today's five prayer entries — rebuilt on any DB change.
   Stream<List<PrayerEntry>> watchTodaysPrayers();
+
+  /// Inserts today's five NOT_LOGGED rows in one batch when missing.
+  Future<Either<Failure, void>> ensureTodaysPrayersExist();
 
   /// Auto-mark unlogged prayers from a given date as MISSED (called by background worker).
   Future<Either<Failure, void>> autoMarkMissed(DateTime date);

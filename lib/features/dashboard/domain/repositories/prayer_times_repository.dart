@@ -14,7 +14,9 @@ abstract class PrayerTimesRepository {
     required String city,
     required String country,
     required int method,
+    required String madhab,
     required int year,
     required int month,
+    String? cacheSignature,
   });
 }

@@ -130,7 +130,7 @@ class LocationService {
     await _settingsRepository.saveSettings(
       settings.copyWith(
         city: city,
-        country: country.isEmpty ? null : country,
+        country: country,
         locationManualOverride: manualOverride,
       ),
     );

@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
-import 'package:noor/core/services/adhan_alarm_scheduler.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
@@ -11,8 +10,6 @@ import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 
 class MockNotificationRepository extends Mock
     implements NotificationRepository {}
-
-class MockAdhanAlarmScheduler extends Mock implements AdhanAlarmScheduler {}
 
 class MockAdhanReminderScheduler extends Mock implements AdhanReminderScheduler {}
 
@@ -26,7 +23,6 @@ void main() {
   late MockAdhanReminderScheduler adhanReminderScheduler;
   late MockQazaReminderScheduler qazaReminderScheduler;
   late MockSystemReminderScheduler systemReminderScheduler;
-  late MockAdhanAlarmScheduler adhanAlarmScheduler;
   late NotificationSchedulerService service;
 
   final settings = SettingsEntity(
@@ -41,18 +37,13 @@ void main() {
     adhanReminderScheduler = MockAdhanReminderScheduler();
     qazaReminderScheduler = MockQazaReminderScheduler();
     systemReminderScheduler = MockSystemReminderScheduler();
-    adhanAlarmScheduler = MockAdhanAlarmScheduler();
     service = NotificationSchedulerService(
       notificationRepository,
       adhanReminderScheduler,
       qazaReminderScheduler,
       systemReminderScheduler,
-      adhanAlarmScheduler,
     );
 
-    when(() => adhanAlarmScheduler.cancelAdhanAlarm(any())).thenAnswer(
-      (_) async {},
-    );
     when(
       () => adhanReminderScheduler.schedulePrayerReminders(
         settings,
@@ -77,9 +68,6 @@ void main() {
     );
     when(() => notificationRepository.canScheduleExactAlarms()).thenAnswer(
       (_) async => const Right(true),
-    );
-    when(() => adhanAlarmScheduler.ensureExactAlarmPermission()).thenAnswer(
-      (_) async => true,
     );
     when(() => notificationRepository.requestExactAlarmPermission()).thenAnswer(
       (_) async => const Right(true),

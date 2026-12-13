@@ -1,10 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:noor/core/widgets/qamar/qamar_state.dart';
+import 'package:noor/core/widgets/qamar/qamar_widget.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
-import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/core/theme/haptics_helper.dart';
 import 'package:noor/features/prayer_gate/presentation/bloc/prayer_gate_bloc.dart';
@@ -49,9 +50,20 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<PrayerGateBloc, PrayerGateState>(
+      listenWhen: (previous, current) =>
+          previous.status != current.status ||
+          previous.errorMessage != current.errorMessage,
       listener: (context, state) {
+        if (state.errorMessage != null && state.isGateActive) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not save. Please try again.')),
+          );
+          return;
+        }
+        // Inactive too: the window can close while this screen is open.
         if (state.status == PrayerGateStatus.logged ||
-            state.status == PrayerGateStatus.bypassed) {
+            state.status == PrayerGateStatus.bypassed ||
+            state.status == PrayerGateStatus.inactive) {
           context.read<PrayerGateBloc>().add(PrayerGateResetNavigation());
           context.go(widget.nextRoute);
         }
@@ -59,7 +71,7 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
       builder: (context, state) {
         final prayer = state.gateState.prayerName;
         if (prayer == null || !state.isGateActive) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: AppColors.surface,
             body: Center(child: CircularProgressIndicator()),
           );
@@ -68,7 +80,8 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
         return Scaffold(
           backgroundColor: AppColors.surface,
           body: SafeArea(
-            child: Padding(
+            child: Center(
+              child: SingleChildScrollView(
               padding: const EdgeInsets.all(AppSpacing.screenEdge),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -93,13 +106,13 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                   const SizedBox(height: AppSpacing.tight),
                   Text(
                     _formatRemaining(_remaining),
-                    style: const TextStyle(
-                      color: Color(0xFFE6A817),
+                    style: TextStyle(
+                      color: AppColors.primary,
                       fontSize: 13,
                     ),
                   ),
                   const SizedBox(height: AppSpacing.major),
-                  const Text(
+                  Text(
                     '"The most beloved of deeds to Allah is that which is consistent, even if it is small."',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -138,7 +151,7 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                           .read<PrayerGateBloc>()
                           .add(PrayerGateMissedTapped());
                     },
-                    child: const Text(
+                    child: Text(
                       'I missed this prayer',
                       style: TextStyle(color: AppColors.missedState),
                     ),
@@ -152,12 +165,12 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                             .read<PrayerGateBloc>()
                             .add(PrayerGateGraceBypassTapped());
                       },
-                      child: const Text(
+                      child: Text(
                         "I'll log this later  ›",
-                        style: TextStyle(color: Color(0xFFE6A817)),
+                        style: TextStyle(color: AppColors.primary),
                       ),
                     ),
-                    const Text(
+                    Text(
                       'You have until tomorrow to log this prayer.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -168,6 +181,7 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                   ],
                 ],
               ),
+              ),
             ),
           ),
         );
@@ -175,39 +189,8 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
     );
   }
 
-  Widget _buildQamarGlow() {
-    return Container(
-      width: 120,
-      height: 120,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: AppColors.surfaceVariant,
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.secondary.withValues(alpha: 0.35),
-            blurRadius: 32,
-            spreadRadius: 8,
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: Text(
-        'نور',
-        style: TextStyle(
-          fontFamily: AppTheme.arabicFontFamily,
-          fontSize: 48,
-          color: AppColors.secondary,
-        ),
-      ),
-    )
-        .animate(onPlay: (controller) => controller.repeat(reverse: true))
-        .scale(
-          begin: const Offset(1, 1),
-          end: const Offset(1.06, 1.06),
-          duration: 1200.ms,
-          curve: Curves.easeInOut,
-        );
-  }
+  Widget _buildQamarGlow() =>
+      const QamarWidget(state: QamarState.attentive, size: 140);
 
   String _formatRemaining(Duration remaining) {
     final hours = remaining.inHours;

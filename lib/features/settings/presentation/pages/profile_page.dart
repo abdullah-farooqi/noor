@@ -83,12 +83,14 @@ class _ProfilePageState extends State<ProfilePage> {
 
       final provider = context.read<PrayerProvider>();
 
+      // Empty strings, not null: copyWith keeps the old value for null.
+      final name = _nameController.text.trim();
       final updated = current.copyWith(
-        name: _nameController.text.trim().isEmpty
-            ? null
-            : _nameController.text.trim(),
+        name: name,
+        displayName: name,
         city: provider.currentCity,
-        country: provider.currentCountry.isEmpty ? null : provider.currentCountry,
+        country: provider.currentCountry,
+        locationManualOverride: !_useGPS,
       );
 
       context.read<SettingsBloc>().add(SaveSettingsEvent(updated));
@@ -119,9 +121,9 @@ class _ProfilePageState extends State<ProfilePage> {
           setState(() => _saving = false);
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: const Row(
+              content: Row(
                 children: [
-                  Icon(Icons.check_circle_outline, color: Colors.white, size: 18),
+                  Icon(Icons.check_circle_outline, color: AppColors.onPrimary, size: 18),
                   SizedBox(width: 8),
                   Text('Profile saved'),
                 ],
@@ -158,7 +160,7 @@ class _ProfilePageState extends State<ProfilePage> {
             backgroundColor: AppColors.surface,
             elevation: 0,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back_ios_new_rounded,
+              icon: Icon(Icons.arrow_back_ios_new_rounded,
                   color: AppColors.primary, size: 20),
               onPressed: () => Navigator.of(context).pop(),
             ),
@@ -173,7 +175,7 @@ class _ProfilePageState extends State<ProfilePage> {
             centerTitle: false,
           ),
           body: state.status == SettingsBlocStatus.loading && !_initialized
-              ? const Center(
+              ? Center(
                   child: CircularProgressIndicator(color: AppColors.primary))
               : SafeArea(
                   child: SingleChildScrollView(
@@ -198,7 +200,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     color: AppColors.primary.withValues(alpha: 0.3),
                                     width: 2),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.person_outline_rounded,
                                 color: AppColors.primary,
                                 size: 40,
@@ -218,7 +220,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(Icons.info_outline,
+                                Icon(Icons.info_outline,
                                     color: AppColors.primary, size: 16),
                                 const SizedBox(width: AppSpacing.tight),
                                 Expanded(
@@ -261,7 +263,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
+                                    prefixIcon: Icon(
                                         Icons.person_outline,
                                         color: AppColors.missedState,
                                         size: 20),
@@ -269,7 +271,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                 ),
                                 const SizedBox(height: AppSpacing.standard),
                                 SwitchListTile(
-                                  title: const Text(
+                                  title: Text(
                                     'Use GPS / Auto-Detect',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
@@ -313,7 +315,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
+                                    prefixIcon: Icon(
                                         Icons.location_city_outlined,
                                         color: AppColors.missedState,
                                         size: 20),
@@ -340,7 +342,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide.none,
                                     ),
-                                    prefixIcon: const Icon(
+                                    prefixIcon: Icon(
                                         Icons.flag_outlined,
                                         color: AppColors.missedState,
                                         size: 20),
@@ -356,17 +358,17 @@ class _ProfilePageState extends State<ProfilePage> {
                             onPressed: _saving ? null : () => _save(settings),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: AppColors.onPrimary,
                               minimumSize: const Size(double.infinity, 56),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(16)),
                             ),
                             child: _saving
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 20,
                                     height: 20,
                                     child: CircularProgressIndicator(
-                                        color: Colors.white, strokeWidth: 2),
+                                        color: AppColors.onPrimary, strokeWidth: 2),
                                   )
                                 : const Text(
                                     'Save Profile',

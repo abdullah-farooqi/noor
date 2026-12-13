@@ -1,3 +1,4 @@
+import 'package:noor/core/utils/epoch_day.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
@@ -25,15 +26,16 @@ class OnboardingState {
   final String city;
   final String country;
   final int calculationMethod;
+  final bool manualLocation;
   final String madhab;
   final bool graceModeEnabled;
   final bool hasExistingQaza;
   final int dailyQazaGoal;
-  final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final bool notificationsEnabled;
   final bool prayerGateEnabled;
-  
+  final bool systemOverlayEnabled;
+
   final OnboardingAwayDuration awayDuration;
   final PrayerName? startingPrayer;
   final int currentPageIndex;
@@ -45,14 +47,15 @@ class OnboardingState {
     this.city = '',
     this.country = '',
     this.calculationMethod = 1,
+    this.manualLocation = false,
     this.madhab = 'HANAFI',
     this.graceModeEnabled = true,
     this.hasExistingQaza = false,
     this.dailyQazaGoal = 1,
-    this.enableAdhanAlerts = true,
     this.enableQazaReminders = true,
     this.notificationsEnabled = true,
     this.prayerGateEnabled = false,
+    this.systemOverlayEnabled = false,
     this.awayDuration = OnboardingAwayDuration.skip,
     this.startingPrayer,
     this.currentPageIndex = 0,
@@ -65,14 +68,15 @@ class OnboardingState {
     String? city,
     String? country,
     int? calculationMethod,
+    bool? manualLocation,
     String? madhab,
     bool? graceModeEnabled,
     bool? hasExistingQaza,
     int? dailyQazaGoal,
-    bool? enableAdhanAlerts,
     bool? enableQazaReminders,
     bool? notificationsEnabled,
     bool? prayerGateEnabled,
+    bool? systemOverlayEnabled,
     OnboardingAwayDuration? awayDuration,
     PrayerName? startingPrayer,
     bool clearStartingPrayer = false,
@@ -85,14 +89,15 @@ class OnboardingState {
       city: city ?? this.city,
       country: country ?? this.country,
       calculationMethod: calculationMethod ?? this.calculationMethod,
+      manualLocation: manualLocation ?? this.manualLocation,
       madhab: madhab ?? this.madhab,
       graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
       hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
       dailyQazaGoal: dailyQazaGoal ?? this.dailyQazaGoal,
-      enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
       enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
+      systemOverlayEnabled: systemOverlayEnabled ?? this.systemOverlayEnabled,
       awayDuration: awayDuration ?? this.awayDuration,
       startingPrayer: clearStartingPrayer
           ? null
@@ -118,10 +123,12 @@ class OnboardingUpdateQ2Location extends OnboardingEvent {
   final String city;
   final String country;
   final int calculationMethod;
+  final bool manualLocation;
   OnboardingUpdateQ2Location({
     required this.city,
     required this.country,
     required this.calculationMethod,
+    this.manualLocation = false,
   });
 }
 
@@ -146,15 +153,15 @@ class OnboardingUpdateQ4QazaGoal extends OnboardingEvent {
 }
 
 class OnboardingUpdateQ5Notifications extends OnboardingEvent {
-  final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final bool notificationsEnabled;
   final bool prayerGateEnabled;
+  final bool systemOverlayEnabled;
   OnboardingUpdateQ5Notifications({
-    required this.enableAdhanAlerts,
     required this.enableQazaReminders,
     required this.notificationsEnabled,
     required this.prayerGateEnabled,
+    this.systemOverlayEnabled = false,
   });
 }
 
@@ -200,6 +207,7 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
         city: event.city,
         country: event.country,
         calculationMethod: event.calculationMethod,
+        manualLocation: event.manualLocation,
       ));
     });
 
@@ -220,10 +228,10 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
 
     on<OnboardingUpdateQ5Notifications>((event, emit) {
       emit(state.copyWith(
-        enableAdhanAlerts: event.enableAdhanAlerts,
         enableQazaReminders: event.enableQazaReminders,
         notificationsEnabled: event.notificationsEnabled,
         prayerGateEnabled: event.prayerGateEnabled,
+        systemOverlayEnabled: event.systemOverlayEnabled,
       ));
     });
 
@@ -245,6 +253,7 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           city: state.city.trim(),
           country: state.country.trim().isEmpty ? null : state.country.trim(),
           calculationMethod: state.calculationMethod,
+          locationManualOverride: state.manualLocation,
           madhab: state.madhab,
           dailyQazaGoal: state.dailyQazaGoal,
           notificationsEnabled: state.notificationsEnabled,
@@ -256,18 +265,23 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           email: fbUser?.email,
           isGuest: fbUser == null,
           hasExistingQaza: state.hasExistingQaza,
-          enableAdhanAlerts: state.enableAdhanAlerts,
           enableQazaReminders: state.enableQazaReminders,
           prayerGateEnabled: state.prayerGateEnabled,
+          systemOverlayEnabled: state.systemOverlayEnabled,
           graceModeEnabled: state.graceModeEnabled,
           createdAt: DateTime.now(),
         );
 
-        final saveDraftResult = await _settingsRepository.saveSettings(settings);
+        // Bug 1.10: Use transactional draft save that doesn't clear the
+        // prayer_times cache and enforces onboardingComplete: false.
+        final saveDraftResult =
+            await _settingsRepository.saveOnboardingSetup(settings);
         if (saveDraftResult.isLeft()) {
           emit(
             state.copyWith(
               status: OnboardingStatus.failure,
+              // Back to the last question so the button works again.
+              currentPageIndex: 4,
               errorMessage:
                   'Failed to save settings: ${saveDraftResult.getLeft().toNullable()}',
             ),
@@ -278,7 +292,7 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
         final daysToSeed = _daysToSeedForAwayDuration(state.awayDuration);
         if (daysToSeed > 0) {
           final now = DateTime.now();
-          final todayEpoch = now.toLocal().millisecondsSinceEpoch ~/ 86400000;
+          final todayEpoch = localEpochDay(now);
           final seedItems = <({PrayerName prayerName, int missedDate})>[];
 
           for (var dayOffset = daysToSeed; dayOffset >= 1; dayOffset--) {
@@ -294,6 +308,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
             emit(
               state.copyWith(
                 status: OnboardingStatus.failure,
+                // Back to the last question so the button works again.
+                currentPageIndex: 4,
                 errorMessage: 'Failed to seed Qaza history: $seedFailure',
               ),
             );
@@ -311,6 +327,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
             emit(
               state.copyWith(
                 status: OnboardingStatus.failure,
+                // Back to the last question so the button works again.
+                currentPageIndex: 4,
                 errorMessage:
                     'Failed to log starting prayer: ${logResult.getLeft().toNullable()}',
               ),
@@ -326,6 +344,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           emit(
             state.copyWith(
               status: OnboardingStatus.failure,
+              // Back to the last question so the button works again.
+              currentPageIndex: 4,
               errorMessage:
                   'Failed to assign daily qaza: ${assignResult.getLeft().toNullable()}',
             ),
@@ -347,6 +367,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           emit(
             state.copyWith(
               status: OnboardingStatus.failure,
+              // Back to the last question so the button works again.
+              currentPageIndex: 4,
               errorMessage: 'Failed to load prayer times: $timesFailure',
             ),
           );
@@ -369,6 +391,8 @@ class OnboardingBloc extends Bloc<OnboardingEvent, OnboardingState> {
           (failure) => emit(
             state.copyWith(
               status: OnboardingStatus.failure,
+              // Back to the last question so the button works again.
+              currentPageIndex: 4,
               errorMessage:
                   'Failed to complete onboarding: ${failure.toString()}',
             ),

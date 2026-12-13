@@ -1,61 +1,28 @@
 import 'dart:convert';
 
 import 'package:injectable/injectable.dart';
-import 'package:noor/core/constants/prayer_constants.dart';
-import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
-import 'package:noor/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 
-/// Routes notification taps to the dashboard and optional prayer logging.
+/// Routes notification taps. A tap never logs a prayer: reminders also fire
+/// before prayer time, so only the user's own tap on a card records one.
 @lazySingleton
 class NotificationActionHandler {
-  String? _pendingRoute;
-  PrayerName? _pendingPrayer;
   void Function(String route)? onNavigate;
 
-  String? get pendingRoute => _pendingRoute;
-  PrayerName? get pendingPrayer => _pendingPrayer;
+  /// Set when a notification launched the app; the splash screen opens it.
+  String? launchRoute;
 
-  void handlePayload(String? payload) {
-    _pendingRoute = null;
-    _pendingPrayer = null;
-
-    if (payload == null || payload.isEmpty) {
-      _pendingRoute = '/dashboard';
-      onNavigate?.call(_pendingRoute!);
-      return;
-    }
-
-    try {
-      final data = jsonDecode(payload) as Map<String, dynamic>;
-      _pendingRoute = data['route'] as String? ?? '/dashboard';
-      final prayerRaw = data['prayer'] as String?;
-      if (prayerRaw != null) {
-        _pendingPrayer = PrayerName.fromDb(prayerRaw);
+  String routeFor(String? payload) {
+    var route = '/dashboard';
+    if (payload != null && payload.isNotEmpty) {
+      try {
+        final data = jsonDecode(payload) as Map<String, dynamic>;
+        route = data['route'] as String? ?? route;
+      } on FormatException {
+        // Unknown payload: the dashboard is the safe destination.
       }
-    } catch (_) {
-      _pendingRoute = '/dashboard';
     }
-
-    onNavigate?.call(_pendingRoute ?? '/dashboard');
+    return route;
   }
 
-  void consumePendingForDashboard(DashboardBloc bloc) {
-    final prayer = _pendingPrayer;
-    _pendingPrayer = null;
-    _pendingRoute = null;
-
-    if (prayer != null) {
-      bloc.add(
-        LogPrayerEvent(
-          prayerName: prayer,
-          status: PrayerStatus.prayedOnTime,
-        ),
-      );
-    }
-  }
-
-  void clear() {
-    _pendingRoute = null;
-    _pendingPrayer = null;
-  }
+  void handlePayload(String? payload) => onNavigate?.call(routeFor(payload));
 }

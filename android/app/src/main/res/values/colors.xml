@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colours shared with the Flutter theme so Android window and Flutter UI match. -->
+<resources>
+    <!-- AppColors.surface — warm white, used as the launch background so there
+         is no visible flash before Flutter draws its first frame. -->
+    <color name="noor_surface">#FDFCF8</color>
+</resources>

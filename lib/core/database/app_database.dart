@@ -25,6 +25,10 @@ class Prayers extends Table {
   ];
 }
 
+// Top-level indices for Prayers
+Index get idxPrayersDate => Index('idx_prayers_date', 'CREATE INDEX IF NOT EXISTS idx_prayers_date ON prayers (date);');
+Index get idxPrayersStatus => Index('idx_prayers_status', 'CREATE INDEX IF NOT EXISTS idx_prayers_status ON prayers (status);');
+
 // qaza_queue table
 class QazaQueue extends Table {
   IntColumn get id => integer().autoIncrement()();
@@ -34,6 +38,12 @@ class QazaQueue extends Table {
   IntColumn get assignedDate => integer().nullable()(); // Epoch day assigned
   IntColumn get completedDate => integer().nullable()(); // Epoch day completed
 }
+
+// Top-level indices for QazaQueue
+Index get idxQazaMissedDate => Index('idx_qaza_missed_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_missed_date ON qaza_queue (missed_date);');
+Index get idxQazaStatus => Index('idx_qaza_status', 'CREATE INDEX IF NOT EXISTS idx_qaza_status ON qaza_queue (status);');
+Index get idxQazaAssignedDate => Index('idx_qaza_assigned_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_assigned_date ON qaza_queue (assigned_date);');
+Index get idxQazaCompletedDate => Index('idx_qaza_completed_date', 'CREATE INDEX IF NOT EXISTS idx_qaza_completed_date ON qaza_queue (completed_date);');
 
 // settings table (single row)
 class Settings extends Table {
@@ -64,10 +74,10 @@ class Settings extends Table {
   TextColumn get displayName => text().nullable()();       // from Q1
   BoolColumn get isGuest => boolean().withDefault(const Constant(false))();
   BoolColumn get hasExistingQaza => boolean().withDefault(const Constant(false))();
-  BoolColumn get enableAdhanAlerts => boolean().withDefault(const Constant(true))();
   BoolColumn get enableQazaReminders => boolean().withDefault(const Constant(true))();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   BoolColumn get graceModeEnabled => boolean().withDefault(const Constant(true))();
+  TextColumn get scheduledAlarmsJson => text().withDefault(const Constant('{}'))();
   TextColumn get prayerTimesCacheSignature => text().nullable()();
 
   // --- Prayer Gate ---
@@ -80,6 +90,13 @@ class Settings extends Table {
   TextColumn get lastGraceBypassed => text().nullable()();
   TextColumn get blockedAppPackages =>
       text().withDefault(const Constant('[]'))();
+
+  // --- Adhan ---
+  TextColumn get adhanPrayers =>
+      text().withDefault(const Constant('FAJR,DHUHR,ASR,MAGHRIB,ISHA'))();
+
+  /// content:// URI picked by the user; null means the phone's alarm sound.
+  TextColumn get adhanSound => text().nullable()();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -99,29 +116,12 @@ class PrayerTimes extends Table {
   Set<Column> get primaryKey => {date};
 }
 
-// adhan_preferences table
-@DataClassName('AdhanPreferenceRow')
-class AdhanPreferencesTable extends Table {
-  TextColumn get prayerName => text()(); // Primary key: FAJR | DHUHR | ASR | MAGHRIB | ISHA
-  BoolColumn get adhanEnabled => boolean().withDefault(const Constant(true))();
-  TextColumn get audioVariant => text().withDefault(const Constant('standard'))();
-  RealColumn get volume => real().withDefault(const Constant(1.0))();
-  IntColumn get snoozeDurationMinutes => integer().withDefault(const Constant(5))();
-  IntColumn get maxSnoozeCount => integer().withDefault(const Constant(2))();
-  IntColumn get preReminderMinutes => integer().withDefault(const Constant(10))();
-  BoolColumn get vibrateEnabled => boolean().withDefault(const Constant(true))();
-
-  @override
-  Set<Column> get primaryKey => {prayerName};
-}
-
 @lazySingleton
 @DriftDatabase(tables: [
   Prayers,
   QazaQueue,
   Settings,
   PrayerTimes,
-  AdhanPreferencesTable,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -129,7 +129,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.executor(super.executor);
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -138,15 +138,6 @@ class AppDatabase extends _$AppDatabase {
     },
     onCreate: (m) async {
       await m.createAll();
-      final prayersList = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
-      for (final prayer in prayersList) {
-        await into(adhanPreferencesTable).insert(
-          AdhanPreferencesTableCompanion.insert(
-            prayerName: prayer,
-            audioVariant: Value(prayer == 'FAJR' ? 'fajr_standard' : 'standard'),
-          ),
-        );
-      }
     },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
@@ -154,18 +145,6 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 3) {
         await m.addColumn(settings, settings.lastGraceModeResetDate);
-      }
-      if (from < 4) {
-        await m.createTable(adhanPreferencesTable);
-        final prayersList = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
-        for (final prayer in prayersList) {
-          await into(adhanPreferencesTable).insert(
-            AdhanPreferencesTableCompanion.insert(
-              prayerName: prayer,
-              audioVariant: Value(prayer == 'FAJR' ? 'fajr_standard' : 'standard'),
-            ),
-          );
-        }
       }
       if (from < 5) {
         await m.addColumn(settings, settings.locationManualOverride);
@@ -176,9 +155,17 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(settings, settings.displayName);
         await m.addColumn(settings, settings.isGuest);
         await m.addColumn(settings, settings.hasExistingQaza);
-        await m.addColumn(settings, settings.enableAdhanAlerts);
         await m.addColumn(settings, settings.enableQazaReminders);
-        await m.addColumn(settings, settings.createdAt);
+        // SQLite cannot add a column whose default is an expression. The
+        // rebuild at the end of this upgrade restores the real default.
+        await customStatement(
+          'ALTER TABLE settings ADD COLUMN created_at INTEGER NOT NULL '
+          'DEFAULT 0',
+        );
+        await customStatement(
+          "UPDATE settings SET created_at = CAST(strftime('%s', 'now') "
+          'AS INTEGER)',
+        );
         await m.addColumn(settings, settings.graceModeEnabled);
       }
       if (from < 7) {
@@ -192,6 +179,25 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(settings, settings.systemOverlayPermissionGranted);
         await m.addColumn(settings, settings.lastGraceBypassed);
         await m.addColumn(settings, settings.blockedAppPackages);
+      }
+      if (from < 9) {
+        await m.createIndex(idxPrayersDate);
+        await m.createIndex(idxPrayersStatus);
+        await m.createIndex(idxQazaMissedDate);
+        await m.createIndex(idxQazaStatus);
+        await m.createIndex(idxQazaAssignedDate);
+        await m.createIndex(idxQazaCompletedDate);
+      }
+      if (from < 10) {
+        // Persistent alarm index — survives process restarts (Bug 1.2).
+        await m.addColumn(settings, settings.scheduledAlarmsJson);
+      }
+      if (from < 11) {
+        await m.addColumn(settings, settings.adhanPrayers);
+        await m.addColumn(settings, settings.adhanSound);
+      }
+      if (from < 6) {
+        await m.alterTable(TableMigration(settings));
       }
     },
   );

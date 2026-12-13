@@ -16,4 +16,8 @@ class HapticsHelper {
   static Future<void> selectionClick() async {
     await HapticFeedback.selectionClick();
   }
+
+  static Future<void> errorImpact() async {
+    await HapticFeedback.heavyImpact();
+  }
 }

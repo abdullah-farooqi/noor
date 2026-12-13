@@ -1,34 +1,78 @@
+import 'package:noor/core/widgets/load_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/core/widgets/qamar/qamar_controller.dart';
+import 'package:noor/core/widgets/qamar/qamar_host.dart';
+import 'package:noor/core/widgets/qamar/qamar_state.dart';
+import 'package:noor/core/widgets/qamar/qamar_tooltip_sheet.dart';
 import 'package:noor/core/theme/animation_extensions.dart';
 import 'package:noor/core/theme/app_theme.dart';
+import 'package:noor/core/utils/user_profile_helper.dart';
 import 'package:noor/core/theme/haptics_helper.dart';
+import 'package:noor/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
 import 'package:noor/features/qaza/domain/entities/qaza_item.dart';
 import 'package:noor/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 
+bool _dashboardStaticChanged(DashboardState previous, DashboardState current) {
+  return previous.status != current.status ||
+      previous.todayPrayers != current.todayPrayers ||
+      previous.todayTimes != current.todayTimes ||
+      previous.weeklyProgress != current.weeklyProgress ||
+      previous.dailyPlan != current.dailyPlan ||
+      previous.showResetBanner != current.showResetBanner ||
+      previous.showCorrectionBanner != current.showCorrectionBanner ||
+      previous.correctionPrayer != current.correctionPrayer ||
+      previous.showBatteryBanner != current.showBatteryBanner ||
+      previous.showExactAlarmBanner != current.showExactAlarmBanner ||
+      previous.settings != current.settings ||
+      previous.streak != current.streak ||
+      previous.errorMessage != current.errorMessage;
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
-  String _formatDuration(Duration duration) {
-    if (duration.isNegative) return '00:00:00';
-    final hours = duration.inHours.toString().padLeft(2, '0');
-    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
-    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
-    return '$hours:$minutes:$seconds';
-  }
-
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<DashboardBloc, DashboardState>(
+    return BlocConsumer<DashboardBloc, DashboardState>(
+      listenWhen: (p, c) => p.errorMessage != c.errorMessage && c.errorMessage != null,
+      listener: (context, state) {
+        if (state.errorMessage != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(state.errorMessage!),
+              backgroundColor: AppColors.error,
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+        }
+      },
+      buildWhen: _dashboardStaticChanged,
       builder: (context, state) {
         if (state.status == DashboardStatus.loading ||
             state.status == DashboardStatus.initial) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: AppColors.surface,
             body: Center(
               child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+
+        if (state.status == DashboardStatus.failure &&
+            state.todayTimes == null) {
+          return Scaffold(
+            backgroundColor: AppColors.surface,
+            body: LoadFailure(
+              message:
+                  'Could not load today\'s prayer times. Check your connection '
+                  'and your city in Settings.',
+              onRetry: () =>
+                  context.read<DashboardBloc>().add(LoadDashboard()),
             ),
           );
         }
@@ -65,24 +109,48 @@ class DashboardPage extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(color: AppColors.missedState),
                             ),
-                            Text(
-                              state.settings?.name != null
-                                  ? 'Assalamu Alaikum, ${state.settings!.name}'
-                                  : 'Assalamu Alaikum',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.headlineMedium
-                                  ?.copyWith(
-                                    color: AppColors.primary,
-                                    fontWeight: FontWeight.bold,
-                                  ),
+                            BlocBuilder<AuthBloc, AuthState>(
+                              builder: (context, authState) {
+                                final settings = state.settings;
+                                final greetingName = settings == null
+                                    ? null
+                                    : UserProfileHelper.displayName(
+                                        settings,
+                                        authState,
+                                      );
+                                return Text(
+                                  greetingName != null &&
+                                          greetingName != 'Your Profile' &&
+                                          greetingName != 'Guest'
+                                      ? 'Assalamu Alaikum, $greetingName'
+                                      : 'Assalamu Alaikum',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .headlineMedium
+                                      ?.copyWith(
+                                        color: AppColors.primary,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                );
+                              },
                             ),
                           ],
                         ),
                       ),
                       const SizedBox(width: AppSpacing.tight),
                       IconButton(
-                        icon: const Icon(
+                        tooltip: 'Qibla direction',
+                        icon: Icon(
+                          Icons.explore_outlined,
+                          color: AppColors.primary,
+                        ),
+                        onPressed: () => context.push('/qibla'),
+                      ),
+                      IconButton(
+                        tooltip: 'Refresh',
+                        icon: Icon(
                           Icons.refresh,
                           color: AppColors.primary,
                         ),
@@ -114,9 +182,17 @@ class DashboardPage extends StatelessWidget {
                     const SizedBox(height: AppSpacing.tight),
                   ],
 
-                  // Next Prayer Hero Card (Breathing animation)
-                  BreathingCard(child: _buildHeroCard(context, state)),
+                  const Center(child: _DashboardMascot()),
+                  const SizedBox(height: AppSpacing.tight),
+
+                  const BreathingCard(child: _DashboardHeroCard()),
                   const SizedBox(height: AppSpacing.standard),
+
+                  if ((state.settings?.streaksVisible ?? false) &&
+                      state.streak != null) ...[
+                    _buildStreakCard(context, state.streak!),
+                    const SizedBox(height: AppSpacing.standard),
+                  ],
 
                   // Weekly Summary Card
                   _buildWeeklySummaryCard(context, state),
@@ -163,43 +239,61 @@ class DashboardPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.secondary.withValues(alpha: 0.4)),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.battery_alert, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.tight),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Battery Optimization',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(Icons.battery_alert, color: AppColors.primary),
+              const SizedBox(width: AppSpacing.tight),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Battery Optimization',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    Text(
+                      'Disable optimization for Nūr to ensure accurate notification alerts.',
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: AppColors.primary),
+                    ),
+                  ],
                 ),
-                Text(
-                  'Disable optimization for Nūr to ensure accurate notification alerts.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.primary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.tight),
-          TextButton(
-            onPressed: () {
-              HapticsHelper.lightImpact();
-              context.read<DashboardBloc>().add(DismissBatteryBannerEvent());
-            },
-            child: const Text(
-              'Dismiss',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
               ),
-            ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.tight),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              TextButton(
+                onPressed: () {
+                  HapticsHelper.lightImpact();
+                  context.read<DashboardBloc>().add(DismissBatteryBannerEvent());
+                },
+                child: const Text('Dismiss'),
+              ),
+              const SizedBox(width: AppSpacing.tight),
+              ElevatedButton(
+                onPressed: () {
+                  HapticsHelper.lightImpact();
+                  context.read<DashboardBloc>().add(OpenBatteryOptimizationEvent());
+                },
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(80, 36),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: const Text('Fix'),
+              ),
+            ],
           ),
         ],
       ),
@@ -216,7 +310,7 @@ class DashboardPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.alarm_on_outlined, color: AppColors.primary),
+          Icon(Icons.alarm_on_outlined, color: AppColors.primary),
           const SizedBox(width: AppSpacing.tight),
           Expanded(
             child: Column(
@@ -239,20 +333,19 @@ class DashboardPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.tight),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               HapticsHelper.lightImpact();
               context.read<DashboardBloc>().add(
                 RequestExactAlarmPermissionEvent(),
               );
             },
-            child: const Text(
-              'Allow',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(80, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
+            child: const Text('Allow'),
           ),
         ],
       ),
@@ -269,7 +362,7 @@ class DashboardPage extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.restart_alt, color: AppColors.primary),
+          Icon(Icons.auto_awesome, color: AppColors.primary, size: 40),
           const SizedBox(width: AppSpacing.tight),
           Expanded(
             child: Column(
@@ -292,18 +385,17 @@ class DashboardPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: AppSpacing.tight),
-          TextButton(
+          ElevatedButton(
             onPressed: () {
               HapticsHelper.mediumImpact();
               context.read<DashboardBloc>().add(ResetWeeklyStatsEvent());
             },
-            child: const Text(
-              'Reset',
-              style: TextStyle(
-                color: AppColors.primary,
-                fontWeight: FontWeight.bold,
-              ),
+            style: ElevatedButton.styleFrom(
+              minimumSize: const Size(80, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
             ),
+            child: const Text('Reset'),
           ),
         ],
       ),
@@ -314,16 +406,19 @@ class DashboardPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(AppSpacing.standard),
       decoration: BoxDecoration(
-        color: AppColors.error.withValues(alpha: 0.1),
+        color: AppColors.missedState.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+        border: Border.all(color: AppColors.missedState.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              const Icon(Icons.warning_amber_rounded, color: AppColors.error),
+              Icon(
+                Icons.warning_amber_rounded,
+                color: AppColors.missedState,
+              ),
               const SizedBox(width: AppSpacing.tight),
               Expanded(
                 child: Text(
@@ -337,36 +432,30 @@ class DashboardPage extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppSpacing.tight),
-          Wrap(
-            alignment: WrapAlignment.end,
+          OverflowBar(
+            alignment: MainAxisAlignment.end,
             spacing: AppSpacing.tight,
-            runSpacing: AppSpacing.tight,
             children: [
               TextButton(
                 onPressed: () {
                   HapticsHelper.lightImpact();
                   context.read<DashboardBloc>().add(ConfirmCorrectionEvent());
                 },
-                child: const Text(
+                child: Text(
                   'Yes, missed',
                   style: TextStyle(color: AppColors.missedState),
                 ),
               ),
               ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  minimumSize: Size.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
                 onPressed: () {
                   HapticsHelper.mediumImpact();
                   context.read<DashboardBloc>().add(RejectCorrectionEvent());
                 },
+                style: ElevatedButton.styleFrom(
+                  minimumSize: const Size(100, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
                 child: const Text('I prayed it'),
               ),
             ],
@@ -376,113 +465,46 @@ class DashboardPage extends StatelessWidget {
     );
   }
 
-  Widget _buildHeroCard(BuildContext context, DashboardState state) {
-    final hasNext = state.nextPrayer != null;
-    final nextName = hasNext ? state.nextPrayer!.displayName : 'Fajr';
-    final arabicName = hasNext ? state.nextPrayer!.arabicName : 'الفجر';
-
+  Widget _buildStreakCard(
+    BuildContext context,
+    ({int current, int best}) streak,
+  ) {
+    final text = Theme.of(context).textTheme;
+    final days = streak.current == 1 ? 'day' : 'days';
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.major),
+      padding: const EdgeInsets.all(AppSpacing.standard),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary,
-            AppColors.primary.withValues(alpha: 0.85),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
+        color: AppColors.secondary.withValues(alpha: 0.12),
+        borderRadius: AppShapes.card.borderRadius,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'NEXT PRAYER',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontFamily: 'Inter',
-                        fontSize: 12,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 2,
-                        color: AppColors.onPrimary.withValues(alpha: 0.6),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      nextName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontFamily: 'Rubik',
-                        fontSize: 32,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.onPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: AppSpacing.tight),
-              Flexible(
-                child: Text(
-                  arabicName,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 36,
-                    color: AppColors.onPrimary,
+          Icon(
+            Icons.local_fire_department_outlined,
+            color: AppColors.primary,
+            size: 32,
+          ),
+          const SizedBox(width: AppSpacing.standard),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  streak.current == 0
+                      ? 'One prayer starts a new streak'
+                      : '${streak.current} $days in a row',
+                  style: text.titleMedium?.copyWith(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.standard),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _formatDuration(state.countdown),
-              style: const TextStyle(
-                fontFamily: 'Rubik',
-                fontSize: 48,
-                fontWeight: FontWeight.w300,
-                color: AppColors.onPrimary,
-                letterSpacing: 2,
-              ),
+                Text(
+                  'Best so far: ${streak.best}',
+                  style:
+                      text.bodySmall?.copyWith(color: AppColors.missedState),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: AppSpacing.tight),
-          Row(
-            children: [
-              Icon(
-                Icons.location_on,
-                color: AppColors.onPrimary.withValues(alpha: 0.6),
-                size: 14,
-              ),
-              const SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  state.settings?.city ?? "Local",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: 12,
-                    color: AppColors.onPrimary.withValues(alpha: 0.6),
-                  ),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -494,7 +516,7 @@ class DashboardPage extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.standard),
       decoration: BoxDecoration(
         color: AppColors.surfaceVariant,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppShapes.card.borderRadius,
         border: Border.all(color: AppColors.outline.withValues(alpha: 0.1)),
       ),
       child: Row(
@@ -505,7 +527,7 @@ class DashboardPage extends StatelessWidget {
               color: AppColors.primary.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(
+            child: Icon(
               Icons.emoji_events_outlined,
               color: AppColors.primary,
               size: 28,
@@ -544,7 +566,7 @@ class DashboardPage extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.standard),
       decoration: BoxDecoration(
         color: AppColors.secondary.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppShapes.card.borderRadius,
         border: Border.all(color: AppColors.secondary.withValues(alpha: 0.35)),
       ),
       child: Column(
@@ -552,7 +574,7 @@ class DashboardPage extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.auto_awesome,
                 color: AppColors.primary,
                 size: 24,
@@ -626,18 +648,24 @@ class DashboardPage extends StatelessWidget {
               Expanded(
                 child: Text(
                   '${item.prayerName.displayName} Qaza',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
-              Text(
-                item.prayerName.arabicName,
-                style: const TextStyle(
-                  fontFamily: 'Amiri',
-                  fontSize: 20,
-                  color: AppColors.missedState,
+              Flexible(
+                child: Text(
+                  item.prayerName.arabicName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Amiri',
+                    fontSize: 20,
+                    color: AppColors.missedState,
+                  ),
                 ),
               ),
             ],
@@ -657,7 +685,7 @@ class DashboardPage extends StatelessWidget {
     final isQaza = prayer.status == PrayerStatus.qaza;
 
     Color cardColor = AppColors.surfaceVariant;
-    Color textColor = AppColors.onSecondary;
+    Color textColor = AppColors.onSurface;
     Color borderCol = AppColors.outline.withValues(alpha: 0.1);
 
     if (isLogged) {
@@ -665,19 +693,21 @@ class DashboardPage extends StatelessWidget {
       textColor = AppColors.primary;
       borderCol = AppColors.primary.withValues(alpha: 0.3);
     } else if (isMissed) {
-      cardColor = AppColors.error.withValues(alpha: 0.05);
-      textColor = AppColors.error;
-      borderCol = AppColors.error.withValues(alpha: 0.2);
+      cardColor = AppColors.missedState.withValues(alpha: 0.08);
+      textColor = AppColors.missedState;
+      borderCol = AppColors.missedState.withValues(alpha: 0.25);
     } else if (isQaza) {
       cardColor = AppColors.secondary.withValues(alpha: 0.1);
       textColor = AppColors.primary;
       borderCol = AppColors.secondary.withValues(alpha: 0.3);
     }
 
-    return GestureDetector(
+    return Semantics(
+      button: true,
+      checked: isLogged,
+      child: GestureDetector(
       onTap: () {
         HapticsHelper.selectionClick();
-        // Toggle: if not logged -> prayed. if prayed -> not logged.
         final nextStatus = isLogged
             ? PrayerStatus.notLogged
             : PrayerStatus.prayedOnTime;
@@ -690,7 +720,7 @@ class DashboardPage extends StatelessWidget {
         padding: const EdgeInsets.all(AppSpacing.standard),
         decoration: BoxDecoration(
           color: cardColor,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: AppShapes.card.borderRadius,
           border: Border.all(color: borderCol, width: 1.5),
         ),
         child: Row(
@@ -720,48 +750,368 @@ class DashboardPage extends StatelessWidget {
                       fontSize: 12,
                       color: isLogged
                           ? AppColors.primary
-                          : (isMissed
-                                ? AppColors.error
-                                : AppColors.missedState),
+                          : AppColors.missedState,
                     ),
                   ),
                 ],
               ),
             ),
             const SizedBox(width: AppSpacing.tight),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  prayer.prayerName.arabicName,
-                  style: TextStyle(
-                    fontFamily: 'Amiri',
-                    fontSize: 22,
-                    color: textColor.withValues(alpha: 0.6),
+            Flexible(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      prayer.prayerName.arabicName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: 22,
+                        color: textColor,
+                      ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: AppSpacing.standard),
-                if (isLogged)
-                  const Icon(
-                    Icons.check_circle,
-                    color: AppColors.primary,
-                    size: 24,
-                  )
-                else if (isMissed)
-                  const Icon(Icons.cancel, color: AppColors.error, size: 24)
-                else if (isQaza)
-                  const Icon(Icons.stars, color: AppColors.secondary, size: 24)
-                else
-                  const Icon(
-                    Icons.radio_button_unchecked,
-                    color: AppColors.outline,
-                    size: 24,
-                  ),
-              ],
+                  const SizedBox(width: AppSpacing.standard),
+                  if (isLogged)
+                    Icon(
+                      Icons.check_circle,
+                      color: AppColors.primary,
+                      size: 24,
+                    )
+                  else if (isMissed)
+                    Icon(
+                      Icons.radio_button_unchecked,
+                      color: AppColors.missedState,
+                      size: 24,
+                    )
+                  else if (isQaza)
+                    const Icon(Icons.stars, color: AppColors.secondary, size: 24)
+                  else
+                    Icon(
+                      Icons.radio_button_unchecked,
+                      color: AppColors.outline,
+                      size: 24,
+                    ),
+                ],
+              ),
             ),
           ],
         ),
       ),
+      ),
+    );
+  }
+}
+
+/// Qamar reacting to today's prayers. Selects only what changes the mood so
+/// the per-second countdown does not rebuild it.
+class _DashboardMascot extends StatelessWidget {
+  const _DashboardMascot();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocSelector<DashboardBloc, DashboardState,
+        (QamarState, PrayerName?)>(
+      selector: (s) {
+        final open = s.todayPrayers.any(
+          (p) =>
+              p.prayerName == s.activePrayer &&
+              p.status == PrayerStatus.notLogged,
+        );
+        return (
+          QamarController.resolve(
+            now: DateTime.now(),
+            todayPrayers: s.todayPrayers,
+            activePrayer: s.activePrayer,
+            lastAction: s.lastAction,
+            isWindowOpen: open,
+            allPrayersDone: s.todayPrayers.isNotEmpty &&
+                s.todayPrayers
+                    .every((p) => p.status == PrayerStatus.prayedOnTime),
+            isLongAbsence: s.isLongAbsence,
+            isFreshStart: s.isFreshStart,
+          ),
+          s.activePrayer,
+        );
+      },
+      builder: (context, data) {
+        final (mood, active) = data;
+        final line = QamarController.resolveCopy(
+          state: mood,
+          activePrayer: active,
+          rotationIndex: DateTime.now().day,
+        );
+        return QamarHost(
+          state: mood,
+          size: 112,
+          activePrayer: active,
+          copyLine: line,
+          tooltip: QamarTooltipData(
+            state: mood,
+            activePrayerLine:
+                active == null ? null : 'Now: ${active.displayName}',
+          ),
+        );
+      },
+    );
+  }
+}
+
+typedef _HeroCardData = ({
+  Duration countdown,
+  PrayerName? nextPrayer,
+  PrayerName? activePrayer,
+  List<PrayerEntry> todayPrayers,
+  String? city,
+});
+
+class _DashboardHeroCard extends StatelessWidget {
+  const _DashboardHeroCard();
+
+  String _formatDuration(Duration duration) {
+    if (duration.isNegative) return '00:00:00';
+    final hours = duration.inHours.toString().padLeft(2, '0');
+    final minutes = (duration.inMinutes % 60).toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$hours:$minutes:$seconds';
+  }
+
+  PrayerEntry? _activePrayerEntry(_HeroCardData data) {
+    final active = data.activePrayer;
+    if (active == null) return null;
+    for (final prayer in data.todayPrayers) {
+      if (prayer.prayerName == active) return prayer;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocSelector<DashboardBloc, DashboardState, _HeroCardData>(
+      selector: (state) => (
+        countdown: state.countdown,
+        nextPrayer: state.nextPrayer,
+        activePrayer: state.activePrayer,
+        todayPrayers: state.todayPrayers,
+        city: state.settings?.city,
+      ),
+      builder: (context, data) {
+        final hasNext = data.nextPrayer != null;
+        final nextName = hasNext ? data.nextPrayer!.displayName : 'Fajr';
+        final arabicName = hasNext ? data.nextPrayer!.arabicName : 'الفجر';
+        final entry = _activePrayerEntry(data);
+        final showActions =
+            entry != null && entry.status == PrayerStatus.notLogged;
+
+        return Container(
+          padding: const EdgeInsets.all(AppSpacing.major),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [
+                AppColors.hero,
+                AppColors.heroEnd,
+              ],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: [
+              BoxShadow(
+                color: AppColors.hero.withValues(alpha: 0.25),
+                blurRadius: 15,
+                offset: const Offset(0, 8),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'NEXT PRAYER',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 2,
+                            color: AppColors.onHero.withValues(alpha: 0.85),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          nextName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Rubik',
+                            fontSize: 32,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.onHero,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.tight),
+                  Flexible(
+                    child: Text(
+                      arabicName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.end,
+                      style: const TextStyle(
+                        fontFamily: 'Amiri',
+                        fontSize: 36,
+                        color: AppColors.onHero,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.standard),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  _formatDuration(data.countdown),
+                  style: const TextStyle(
+                    fontFamily: 'Rubik',
+                    fontSize: 48,
+                    fontWeight: FontWeight.w300,
+                    color: AppColors.onHero,
+                    letterSpacing: 2,
+                  ),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.tight),
+              Row(
+                children: [
+                  Icon(
+                    Icons.location_on,
+                    color: AppColors.onHero.withValues(alpha: 0.85),
+                    size: 14,
+                  ),
+                  const SizedBox(width: 4),
+                  Expanded(
+                    child: Text(
+                      data.city ?? 'Local',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 12,
+                        color: AppColors.onHero.withValues(alpha: 0.85),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (showActions) ...[
+                const SizedBox(height: AppSpacing.standard),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      '${entry.prayerName.displayName} window is open',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: AppColors.onHero,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: AppSpacing.tight),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () => _logActivePrayer(
+                              context,
+                              entry.prayerName,
+                              PrayerStatus.prayedOnTime,
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.onHero,
+                              foregroundColor: AppColors.hero,
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            child: const Text(
+                              'Prayed',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.tight),
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppColors.onHero,
+                              side: const BorderSide(color: AppColors.onHero),
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            onPressed: () => _logActivePrayer(
+                              context,
+                              entry.prayerName,
+                              PrayerStatus.qaza,
+                            ),
+                            child: const Text(
+                              'Qaza',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.tight),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () => _logActivePrayer(
+                              context,
+                              entry.prayerName,
+                              PrayerStatus.missed,
+                            ),
+                            style: TextButton.styleFrom(
+                              foregroundColor: AppColors.onHero.withValues(alpha: 0.8),
+                              minimumSize: const Size(0, 44),
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                            ),
+                            child: const Text(
+                              'Missed',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _logActivePrayer(
+    BuildContext context,
+    PrayerName prayer,
+    PrayerStatus status,
+  ) {
+    HapticsHelper.lightImpact();
+    context.read<DashboardBloc>().add(
+      LogPrayerEvent(prayerName: prayer, status: status),
     );
   }
 }

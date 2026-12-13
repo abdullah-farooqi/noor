@@ -3,7 +3,10 @@ import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
+import 'package:noor/features/background/domain/services/background_task_service.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
+import 'package:noor/features/prayer_gate/domain/services/prayer_gate_alarm_scheduler.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 import 'package:noor/features/settings/domain/repositories/settings_repository.dart';
 
@@ -14,10 +17,20 @@ class MockSettingsRepository extends Mock implements SettingsRepository {}
 class MockNotificationScheduler extends Mock
     implements NotificationSchedulerService {}
 
+class MockPrayerGateAlarmScheduler extends Mock
+    implements PrayerGateAlarmScheduler {}
+
+class MockBackgroundTaskService extends Mock implements BackgroundTaskService {}
+
+class MockPrayerTimesRepository extends Mock implements PrayerTimesRepository {}
+
 void main() {
   late MockPrayerRepository prayerRepository;
   late MockSettingsRepository settingsRepository;
   late MockNotificationScheduler notificationScheduler;
+  late MockPrayerGateAlarmScheduler prayerGateAlarmScheduler;
+  late MockBackgroundTaskService backgroundTaskService;
+  late MockPrayerTimesRepository prayerTimesRepository;
   late AppMaintenanceService service;
 
   final settings = SettingsEntity(
@@ -30,10 +43,20 @@ void main() {
     prayerRepository = MockPrayerRepository();
     settingsRepository = MockSettingsRepository();
     notificationScheduler = MockNotificationScheduler();
+    prayerGateAlarmScheduler = MockPrayerGateAlarmScheduler();
+    backgroundTaskService = MockBackgroundTaskService();
+    prayerTimesRepository = MockPrayerTimesRepository();
+
+    // Stub scheduleUpcomingWindows so tests that hit maintenance paths don't fail.
+    when(() => prayerGateAlarmScheduler.scheduleUpcomingWindows())
+        .thenAnswer((_) async {});
     service = AppMaintenanceService(
       prayerRepository,
       settingsRepository,
       notificationScheduler,
+      prayerGateAlarmScheduler,
+      backgroundTaskService,
+      prayerTimesRepository,
     );
     registerFallbackValue(settings);
   });

@@ -1,0 +1,179 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  prayer_gate_overlay.xml
+  Native overlay shown by PrayerGateMonitorService on top of other apps
+  during a prayer window. Styled to match the Nūr app identity.
+  Uses a dark sky gradient + gold Arabic text, consistent with the
+  prayer-specific themes in AdhanAlarmScreen.
+-->
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/prayer_gate_bg">
+
+    <!-- ── Dim scrim to de-focus the app below ── -->
+    <View
+        android:id="@+id/scrim"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="#99000000"
+        android:alpha="0.0"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- ── Card container ── -->
+    <androidx.cardview.widget.CardView
+        android:id="@+id/overlayCard"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:translationY="80dp"
+        android:alpha="0.0"
+        app:cardBackgroundColor="#F5F0E8"
+        app:cardCornerRadius="24dp"
+        app:cardElevation="24dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintVertical_bias="0.55">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="28dp">
+
+            <!-- Arabic prayer name -->
+            <TextView
+                android:id="@+id/prayerArabicText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:fontFamily="@font/amiri"
+                android:text="الصلاة"
+                android:textColor="#C4A574"
+                android:textSize="32sp"
+                android:textStyle="bold"
+                android:gravity="center"
+                android:layoutDirection="rtl" />
+
+            <!-- English name -->
+            <TextView
+                android:id="@+id/prayerTitleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="2dp"
+                android:fontFamily="sans-serif-medium"
+                android:text="Prayer time"
+                android:textColor="#2D5A4A"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                android:gravity="center" />
+
+            <!-- Divider -->
+            <View
+                android:layout_width="48dp"
+                android:layout_height="1dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="12dp"
+                android:background="#D4A373" />
+
+            <!-- Subtitle -->
+            <TextView
+                android:id="@+id/prayerSubtitleText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="28dp"
+                android:fontFamily="sans-serif"
+                android:text="Pause and connect."
+                android:textColor="#6B7280"
+                android:textSize="13sp"
+                android:gravity="center" />
+
+            <!-- PRIMARY: I prayed -->
+            <Button
+                android:id="@+id/btnPrayed"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginBottom="10dp"
+                android:backgroundTint="#2D5A4A"
+                android:text="I prayed"
+                android:textAllCaps="false"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                style="@style/Widget.Material3.Button" />
+
+            <!-- SECONDARY: Log as Qaza -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQaza"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:layout_marginBottom="10dp"
+                android:text="Log as Qaza"
+                android:textAllCaps="false"
+                android:textColor="#2D5A4A"
+                android:textSize="15sp"
+                app:strokeColor="#2D5A4A"
+                app:strokeWidth="1.5dp"
+                style="@style/Widget.Material3.Button.OutlinedButton" />
+
+            <!-- TERTIARY: I missed this prayer -->
+            <Button
+                android:id="@+id/btnMissed"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@android:color/transparent"
+                android:text="I missed this prayer"
+                android:textAllCaps="false"
+                android:textColor="#9B8B7A"
+                android:textSize="14sp" />
+
+            <!-- Divider before grace bypass -->
+            <View
+                android:id="@+id/graceDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="4dp"
+                android:background="#E8E3D8"
+                android:visibility="gone" />
+
+            <!-- GRACE: I'll log this later -->
+            <Button
+                android:id="@+id/btnDismiss"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:background="@android:color/transparent"
+                android:text="I'll log this later  ›"
+                android:textAllCaps="false"
+                android:textColor="#C4A574"
+                android:textSize="13sp"
+                android:visibility="gone" />
+
+        </LinearLayout>
+    </androidx.cardview.widget.CardView>
+
+    <!-- ── App name watermark, top left ── -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="52dp"
+        android:layout_marginStart="24dp"
+        android:fontFamily="sans-serif-light"
+        android:text="نور"
+        android:textColor="#F5F0E8"
+        android:textSize="28sp"
+        android:alpha="0.7"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

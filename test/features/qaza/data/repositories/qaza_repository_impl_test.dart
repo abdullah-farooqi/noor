@@ -1,5 +1,6 @@
 import 'dart:ffi';
 import 'package:sqlite3/open.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
@@ -60,6 +61,35 @@ void main() {
       },
     );
 
+    test('getRecentCompletedHistory returns only items within 7 days', () async {
+      final today =
+          DateTime.now().toLocal().millisecondsSinceEpoch ~/ 86400000;
+      final oldDay = today - 10;
+
+      await db.into(db.qazaQueue).insert(
+        QazaQueueCompanion(
+          prayerName: Value(PrayerName.fajr.dbValue),
+          missedDate: Value(oldDay),
+          status: Value(QazaStatus.completed.dbValue),
+          completedDate: Value(oldDay),
+        ),
+      );
+      await db.into(db.qazaQueue).insert(
+        QazaQueueCompanion(
+          prayerName: Value(PrayerName.maghrib.dbValue),
+          missedDate: Value(today - 1),
+          status: Value(QazaStatus.completed.dbValue),
+          completedDate: Value(today - 1),
+        ),
+      );
+
+      final result = await repository.getRecentCompletedHistory(withinDays: 7);
+      expect(result.isRight(), true);
+      final items = result.getOrElse((_) => throw Exception());
+      expect(items, hasLength(1));
+      expect(items.single.prayerName, PrayerName.maghrib);
+    });
+
     test(
       'completeQazaItem updates the item status to COMPLETED and sets date',
       () async {
@@ -80,7 +110,7 @@ void main() {
         final history = historyResult.getOrElse((_) => []);
         expect(history.length, 1);
         expect(history.first.status, QazaStatus.completed);
-        expect(history.first.completedDate, isNotNull);
+        expect(history.first.completedDate, isA<int>());
       },
     );
   });

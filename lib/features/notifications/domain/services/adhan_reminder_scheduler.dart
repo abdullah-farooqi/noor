@@ -1,8 +1,9 @@
+import 'dart:io';
+
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
-import 'package:noor/core/services/adhan_alarm_scheduler.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/data/repositories/notification_repository_impl.dart';
@@ -16,12 +17,10 @@ class AdhanReminderScheduler {
 
   final NotificationRepository _notificationRepository;
   final PrayerTimesRepository _prayerTimesRepository;
-  final AdhanAlarmScheduler _adhanAlarmScheduler;
 
   AdhanReminderScheduler(
     this._notificationRepository,
     this._prayerTimesRepository,
-    this._adhanAlarmScheduler,
   );
 
   Future<Either<Failure, void>> schedulePrayerReminders(
@@ -29,28 +28,12 @@ class AdhanReminderScheduler {
     bool cancelExisting = true,
   }) async {
     if (!settings.notificationsEnabled) {
-      final cancelResult = await _notificationRepository.cancelAllReminders();
-      return await cancelResult.fold(Left.new, (_) async {
-        for (final prayer in kDailyPrayers) {
-          await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-        }
-        return const Right(null);
-      });
-    }
-
-    if (!settings.enableAdhanAlerts) {
-      for (final prayer in kDailyPrayers) {
-        await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-      }
-      return const Right(null);
+      return _notificationRepository.cancelAllReminders();
     }
 
     if (cancelExisting) {
       final cancelResult = await _notificationRepository.cancelAllReminders();
       if (cancelResult.isLeft()) return cancelResult;
-      for (final prayer in kDailyPrayers) {
-        await _adhanAlarmScheduler.cancelAdhanAlarm(prayer.dbValue);
-      }
     }
 
     final now = DateTime.now();
@@ -68,6 +51,7 @@ class AdhanReminderScheduler {
             settings,
             now: now,
             scheduledAdhanPrayers: scheduledAdhanPrayers,
+            dayOffset: dayOffset,
           );
           return scheduleResult.fold((failure) => failure, (_) => null);
         },
@@ -83,6 +67,7 @@ class AdhanReminderScheduler {
     SettingsEntity settings, {
     required DateTime now,
     required Set<PrayerName> scheduledAdhanPrayers,
+    required int dayOffset,
   }) async {
     final reminders = <({PrayerName prayer, DateTime time, String body})>[
       (
@@ -113,12 +98,18 @@ class AdhanReminderScheduler {
     ];
 
     for (final reminder in reminders) {
-      if (reminder.time.isAfter(now) &&
-          scheduledAdhanPrayers.add(reminder.prayer)) {
-        await _adhanAlarmScheduler.scheduleAdhanAlarm(
-          prayerName: reminder.prayer.dbValue,
-          prayerTime: reminder.time,
+      // iOS keeps only 64 pending notifications.
+      if (settings.adhanOn(reminder.prayer) &&
+          reminder.time.isAfter(now) &&
+          (!Platform.isIOS || dayOffset < 3)) {
+        final adhan = await _notificationRepository.scheduleAdhan(
+          id: _notificationId(times.date, reminder.prayer) + 5,
+          prayer: reminder.prayer,
+          scheduledTime: reminder.time,
+          exact: settings.exactAlarmPermitted,
+          sound: settings.adhanSound,
         );
+        if (adhan.isLeft()) return adhan;
       }
 
       final scheduledTime = reminder.time.subtract(prayerReminderLead);
@@ -143,5 +134,13 @@ class AdhanReminderScheduler {
 
   int _notificationId(int epochDay, PrayerName prayer) {
     return epochDay * 10 + prayer.notificationIdOffset;
+  }
+
+  /// Called by the WorkManager heartbeat after an alarm fires so the next
+  /// upcoming slot is re-registered. (Bug 1.1)
+  Future<Either<Failure, void>> reschedulePendingAlarms(
+    SettingsEntity settings,
+  ) async {
+    return schedulePrayerReminders(settings, cancelExisting: true);
   }
 }

@@ -7,6 +7,8 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:noor/core/platform/battery_optimization_helper.dart';
+import 'package:noor/core/platform/prayer_gate_platform.dart';
+import 'package:noor/core/di/injection.dart';
 import 'package:noor/core/theme/animation_extensions.dart';
 import 'package:noor/core/theme/app_theme.dart';
 import 'package:noor/core/theme/haptics_helper.dart';
@@ -35,10 +37,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
   
   bool _graceModeEnabled = true;
   bool _hasExistingQaza = false;
-  bool _enableAdhanAlerts = true;
   bool _enableQazaReminders = true;
-  bool _notificationsEnabled = true;
+  final bool _notificationsEnabled = true;
   bool _prayerGateEnabled = false;
+  bool _systemOverlayEnabled = false;
   bool _requestedLocationPermission = false;
 
   int _currentHadithIndex = 0;
@@ -55,7 +57,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
   void initState() {
     super.initState();
     _hadithTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (mounted) {
+      // Only the building page shows these; reduced motion keeps the first.
+      final onBuildingPage = mounted &&
+          context.read<OnboardingBloc>().state.currentPageIndex == 5;
+      if (onBuildingPage && !MediaQuery.of(context).disableAnimations) {
         setState(() {
           _currentHadithIndex = (_currentHadithIndex + 1) % _hadiths.length;
         });
@@ -65,7 +70,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final provider = context.read<PrayerProvider>();
       
-      // If provider has resolved the location already, populate it.
       if (provider.currentCity.isNotEmpty) {
         _cityController.text = provider.currentCity;
       }
@@ -73,9 +77,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
         _countryController.text = provider.currentCountry;
       }
 
-      // Add a listener so that if it resolves after this page opens, we populate it
       provider.addListener(_onPrayerProviderChanged);
     });
+  }
+
+  /// An explicit tap replaces whatever is in the fields.
+  Future<void> _detectLocation() async {
+    final provider = context.read<PrayerProvider>();
+    await provider.refreshWithAutoLocation();
+    if (!mounted || provider.currentCity.isEmpty) return;
+    _cityController.text = provider.currentCity;
+    _countryController.text = provider.currentCountry;
   }
 
   void _onPrayerProviderChanged() {
@@ -127,6 +139,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
         city: _cityController.text.trim(),
         country: _countryController.text.trim(),
         calculationMethod: _selectedCalculationMethod,
+        // A typed city must not be replaced by GPS on the next launch.
+        manualLocation: _cityController.text.trim() !=
+            context.read<PrayerProvider>().currentCity,
       ));
       _nextPage(state);
     } else if (state.currentPageIndex == 2) {
@@ -144,10 +159,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
       _nextPage(state);
     } else if (state.currentPageIndex == 4) {
       context.read<OnboardingBloc>().add(OnboardingUpdateQ5Notifications(
-        enableAdhanAlerts: _enableAdhanAlerts,
         enableQazaReminders: _enableQazaReminders,
         notificationsEnabled: _notificationsEnabled,
         prayerGateEnabled: _prayerGateEnabled,
+        systemOverlayEnabled: _systemOverlayEnabled,
       ));
 
       _nextPage(state);
@@ -168,7 +183,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
           );
         } else if (state.status == OnboardingStatus.failure) {
           HapticsHelper.errorImpact();
-          // Fall back to notifications step so they can retry
           _pageController.animateToPage(
             4,
             duration: const Duration(milliseconds: 300),
@@ -196,7 +210,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             elevation: 0,
             leading: state.currentPageIndex > 0 && state.currentPageIndex < 5
                 ? IconButton(
-                    icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.primary),
+                    icon: Icon(Icons.arrow_back_ios_new, color: AppColors.primary),
                     onPressed: () {
                       HapticsHelper.lightImpact();
                       context.read<OnboardingBloc>().add(OnboardingPreviousPage());
@@ -207,7 +221,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     },
                   )
                 : null,
-            title: const Text(
+            title: Text(
               'NŪR',
               style: TextStyle(
                 fontFamily: 'Rubik',
@@ -232,7 +246,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       child: LinearProgressIndicator(
                         value: (state.currentPageIndex + 1) / 5.0,
                         backgroundColor: AppColors.surfaceVariant,
-                        valueColor: const AlwaysStoppedAnimation<Color>(
+                        valueColor: AlwaysStoppedAnimation<Color>(
                           AppColors.primary,
                         ),
                         minHeight: 6,
@@ -291,12 +305,11 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
           const SizedBox(height: AppSpacing.standard),
           
-          // Rotating encouragement Hadith card
           Container(
             padding: const EdgeInsets.all(AppSpacing.standard),
             decoration: BoxDecoration(
               color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppShapes.card.borderRadius,
               border: Border.all(color: AppColors.outline.withValues(alpha: 0.3)),
             ),
             child: AnimatedSwitcher(
@@ -319,7 +332,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
           
           const SizedBox(height: AppSpacing.section),
           
-          // Display Name field
           TextFormField(
             controller: _nameController,
             decoration: const InputDecoration(
@@ -365,22 +377,21 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   ),
             ),
             const SizedBox(height: AppSpacing.tight),
-            const Text(
+            Text(
               'Your location is used to calculate exact prayer times locally on your device.',
               style: TextStyle(color: AppColors.missedState),
             ),
             const SizedBox(height: AppSpacing.section),
             
-            // Detect location button
             OutlinedButton(
               onPressed: () {
                 HapticsHelper.lightImpact();
-                context.read<PrayerProvider>().refreshWithAutoLocation();
+                _detectLocation();
               },
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.my_location, color: AppColors.primary),
+                  Icon(Icons.my_location, color: AppColors.primary),
                   const SizedBox(width: AppSpacing.tight),
                   Flexible(
                     child: Text(
@@ -420,6 +431,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
               value: _selectedCalculationMethod,
               decoration: const InputDecoration(labelText: 'Calculation Method'),
               isExpanded: true,
+              dropdownColor: AppColors.surface,
               items: calcMethods.entries
                   .map(
                     (e) => DropdownMenuItem(
@@ -459,13 +471,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
           ),
           const SizedBox(height: AppSpacing.tight),
-          const Text(
+          Text(
             'Choose your preferred Islamic school of thought and prayer tracking settings.',
             style: TextStyle(color: AppColors.missedState),
           ),
           const SizedBox(height: AppSpacing.section),
 
-          // Madhab Selection
           Text(
             'Asr Calculation Method (Madhab)',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -477,80 +488,29 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Row(
             children: [
               Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    HapticsHelper.selectionClick();
-                    setState(() => _selectedMadhab = 'HANAFI');
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: _selectedMadhab == 'HANAFI'
-                          ? AppColors.primary
-                          : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _selectedMadhab == 'HANAFI'
-                            ? AppColors.primary
-                            : AppColors.outline.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Text(
-                      'Hanafi\n(Later Asr)',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _selectedMadhab == 'HANAFI'
-                            ? Colors.white
-                            : AppColors.primary,
-                      ),
-                    ),
-                  ),
+                child: _buildSelectionCard(
+                  title: 'Hanafi\n(Later Asr)',
+                  isSelected: _selectedMadhab == 'HANAFI',
+                  onTap: () => setState(() => _selectedMadhab = 'HANAFI'),
                 ),
               ),
               const SizedBox(width: AppSpacing.standard),
               Expanded(
-                child: GestureDetector(
-                  onTap: () {
-                    HapticsHelper.selectionClick();
-                    setState(() => _selectedMadhab = 'SHAFI');
-                  },
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    decoration: BoxDecoration(
-                      color: _selectedMadhab == 'SHAFI'
-                          ? AppColors.primary
-                          : AppColors.surfaceVariant,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: _selectedMadhab == 'SHAFI'
-                            ? AppColors.primary
-                            : AppColors.outline.withValues(alpha: 0.3),
-                      ),
-                    ),
-                    child: Text(
-                      'Shafi / Maliki / Hanbali\n(Earlier Asr)',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: _selectedMadhab == 'SHAFI'
-                            ? Colors.white
-                            : AppColors.primary,
-                      ),
-                    ),
-                  ),
+                child: _buildSelectionCard(
+                  title: 'Shafi / Maliki / Hanbali\n(Earlier Asr)',
+                  isSelected: _selectedMadhab == 'SHAFI',
+                  onTap: () => setState(() => _selectedMadhab = 'SHAFI'),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppSpacing.section),
 
-          // Grace Mode Toggle
           Container(
             padding: const EdgeInsets.all(AppSpacing.standard),
             decoration: BoxDecoration(
               color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: AppShapes.card.borderRadius,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,6 +555,42 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
+  Widget _buildSelectionCard({
+    required String title,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+      onTap: () {
+        HapticsHelper.selectionClick();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
+          ),
+        ),
+        child: Text(
+          title,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontWeight: FontWeight.bold,
+            color: isSelected ? AppColors.onPrimary : AppColors.primary,
+          ),
+        ),
+      ),
+    ),
+      );
+  }
+
   Widget _buildQazaRecoveryStep(OnboardingState state) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screenEdge),
@@ -609,102 +605,27 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
           ),
           const SizedBox(height: AppSpacing.tight),
-          const Text(
+          Text(
             'Nūr helps you recover missed prayers gracefully and shame-free. Do you have any missed prayers you wish to log?',
             style: TextStyle(color: AppColors.missedState),
           ),
           const SizedBox(height: AppSpacing.section),
 
-          // Radio option cards
-          GestureDetector(
-            onTap: () {
-              HapticsHelper.selectionClick();
-              setState(() => _hasExistingQaza = true);
-            },
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.standard),
-              decoration: BoxDecoration(
-                color: _hasExistingQaza ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _hasExistingQaza ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Yes, I have missed prayers to make up',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'We will set up a gentle daily recovery queue for you.',
-                          style: TextStyle(color: AppColors.missedState, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    _hasExistingQaza ? Icons.radio_button_checked : Icons.radio_button_off,
-                    color: AppColors.primary,
-                  ),
-                ],
-              ),
-            ),
+          _buildRadioOptionCard(
+            title: 'Yes, I have missed prayers to make up',
+            subtitle: 'We will set up a gentle daily recovery queue for you.',
+            isSelected: _hasExistingQaza,
+            onTap: () => setState(() => _hasExistingQaza = true),
           ),
           const SizedBox(height: AppSpacing.standard),
-          GestureDetector(
-            onTap: () {
-              HapticsHelper.selectionClick();
-              setState(() {
-                _hasExistingQaza = false;
-                _selectedDailyGoal = 0;
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.all(AppSpacing.standard),
-              decoration: BoxDecoration(
-                color: !_hasExistingQaza ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surfaceVariant,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: !_hasExistingQaza ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
-                ),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'No, I am starting fresh',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Start with an empty queue, and only log prayers from today onward.',
-                          style: TextStyle(color: AppColors.missedState, fontSize: 13),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    !_hasExistingQaza ? Icons.radio_button_checked : Icons.radio_button_off,
-                    color: AppColors.primary,
-                  ),
-                ],
-              ),
-            ),
+          _buildRadioOptionCard(
+            title: 'No, I am starting fresh',
+            subtitle: 'Start with an empty queue, and only log prayers from today onward.',
+            isSelected: !_hasExistingQaza,
+            onTap: () => setState(() {
+              _hasExistingQaza = false;
+              _selectedDailyGoal = 0;
+            }),
           ),
           const SizedBox(height: AppSpacing.section),
 
@@ -721,12 +642,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
               builder: (context, constraints) {
                 const gap = AppSpacing.tight;
                 final itemSize =
-                    ((constraints.maxWidth - gap * 5) / 6).clamp(36.0, 48.0);
-                return Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    ((constraints.maxWidth - gap * 5) / 6).clamp(48.0, 56.0);
+                return Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: gap,
+                  runSpacing: gap,
                   children: List.generate(6, (index) {
                     final isSelected = _selectedDailyGoal == index;
-                    return GestureDetector(
+                    return Semantics(
+                      button: true,
+                      selected: isSelected,
+                      child: GestureDetector(
                       onTap: () {
                         HapticsHelper.selectionClick();
                         setState(() => _selectedDailyGoal = index);
@@ -747,9 +673,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.bold,
-                            color: isSelected ? Colors.white : AppColors.primary,
+                            color: isSelected ? AppColors.onPrimary : AppColors.primary,
                           ),
                         ),
+                      ),
                       ),
                     );
                   }),
@@ -800,6 +727,61 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
+  Widget _buildRadioOptionCard({
+    required String title,
+    required String subtitle,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    return Semantics(
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
+      onTap: () {
+        HapticsHelper.selectionClick();
+        onTap();
+      },
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.standard),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primary.withValues(alpha: 0.1) : AppColors.surfaceVariant,
+          borderRadius: AppShapes.card.borderRadius,
+          border: Border.all(
+            color: isSelected ? AppColors.primary : AppColors.outline.withValues(alpha: 0.3),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: TextStyle(color: AppColors.missedState, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              isSelected ? Icons.radio_button_checked : Icons.radio_button_off,
+              color: AppColors.primary,
+            ),
+          ],
+        ),
+      ),
+    ),
+      );
+  }
+
   Widget _buildNotificationsStep(OnboardingState state) {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screenEdge),
@@ -814,90 +796,118 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
           ),
           const SizedBox(height: AppSpacing.tight),
-          const Text(
+          Text(
             'Remind yourself of your salah values gently. You can adjust alert configurations anytime in Settings.',
             style: TextStyle(color: AppColors.missedState),
           ),
           const SizedBox(height: AppSpacing.section),
 
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Enable Adhan Alerts',
-              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text(
-              'Sound notifications at prayer times',
-              style: TextStyle(color: AppColors.missedState),
-            ),
-            value: _enableAdhanAlerts,
-            activeColor: AppColors.primary,
-            onChanged: (val) {
-              HapticsHelper.selectionClick();
-              setState(() {
-                _enableAdhanAlerts = val;
-                _notificationsEnabled = _enableAdhanAlerts || _enableQazaReminders;
-              });
-            },
-          ),
-          const Divider(color: AppColors.outline),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Enable Qaza Reminders',
-              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text(
-              'A daily reminder for your recovery prayers',
-              style: TextStyle(color: AppColors.missedState),
-            ),
+          _buildSwitchTile(
+            title: 'Enable Qaza Reminders',
+            subtitle: 'A daily reminder for your recovery prayers',
             value: _enableQazaReminders,
-            activeColor: AppColors.primary,
             onChanged: (val) {
-              HapticsHelper.selectionClick();
               setState(() {
                 _enableQazaReminders = val;
-                _notificationsEnabled = _enableAdhanAlerts || _enableQazaReminders;
               });
             },
           ),
 
-          const Divider(color: AppColors.outline),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text(
-              'Prayer Gate',
-              style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
-            ),
-            subtitle: const Text(
-              'Show a gentle in-app reminder during open prayer windows.',
-              style: TextStyle(color: AppColors.missedState),
-            ),
+          Divider(color: AppColors.outline, height: 1),
+          _buildSwitchTile(
+            title: 'Prayer Gate',
+            subtitle: 'Show a gentle in-app reminder during open prayer windows.',
             value: _prayerGateEnabled,
-            activeColor: AppColors.primary,
             onChanged: (val) {
-              HapticsHelper.selectionClick();
-              setState(() => _prayerGateEnabled = val);
+              setState(() {
+                _prayerGateEnabled = val;
+                if (!val) _systemOverlayEnabled = false;
+              });
             },
           ),
 
-          if ((_enableAdhanAlerts || _enableQazaReminders) && (Platform.isAndroid)) ...[
+          if (Platform.isAndroid && _prayerGateEnabled) ...[
+            const SizedBox(height: AppSpacing.standard),
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.standard),
+              decoration: BoxDecoration(
+                color: AppColors.secondary.withValues(alpha: 0.12),
+                borderRadius: AppShapes.card.borderRadius,
+                border: Border.all(
+                  color: AppColors.secondary.withValues(alpha: 0.35),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.layers_outlined,
+                        color: AppColors.secondary,
+                        size: 18,
+                      ),
+                      SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                        'Block other apps too',
+                        style: TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.micro),
+                  Text(
+                    'On Android, Nūr can show a reminder over any app during prayer time. '
+                    'This requires draw-over-apps and usage access permissions.',
+                    style: TextStyle(color: AppColors.missedState, fontSize: 13),
+                  ),
+                  const SizedBox(height: AppSpacing.standard),
+                  _buildSwitchTile(
+                    title: 'Enable system overlay',
+                    value: _systemOverlayEnabled,
+                    onChanged: (val) async {
+                      if (val) {
+                        final platform = getIt<PrayerGatePlatform>();
+                        await platform.requestOverlayPermission();
+                        await platform.requestUsageStatsPermission();
+                      }
+                      setState(() => _systemOverlayEnabled = val);
+                    },
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                ],
+              ),
+            ),
+          ],
+
+          const SizedBox(height: AppSpacing.micro),
+          Text(
+            'You can always change this in Settings.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.missedState, fontSize: 11),
+          ),
+
+          if (_enableQazaReminders && Platform.isAndroid) ...[
             const SizedBox(height: AppSpacing.section),
             Container(
               padding: const EdgeInsets.all(AppSpacing.standard),
               decoration: BoxDecoration(
                 color: AppColors.secondary.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppShapes.card.borderRadius,
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'Android System Settings',
                     style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
                   ),
                   const SizedBox(height: AppSpacing.micro),
-                  const Text(
+                  Text(
                     'To ensure alerts trigger reliably without background delays, enable exact alarms and whitelist Nūr from battery optimization.',
                     style: TextStyle(color: AppColors.missedState, fontSize: 13),
                   ),
@@ -909,7 +919,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     },
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppColors.primary,
-                      side: const BorderSide(color: AppColors.primary),
+                      side: BorderSide(color: AppColors.primary),
+                      minimumSize: const Size(double.infinity, 48),
                     ),
                     child: const Text('Configure System Settings'),
                   ),
@@ -928,20 +939,53 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
+  Widget _buildSwitchTile({
+    required String title,
+    String? subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return SwitchListTile(
+      contentPadding: contentPadding ?? EdgeInsets.zero,
+      title: Text(
+        title,
+        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold),
+      ),
+      subtitle: subtitle != null
+          ? Text(
+              subtitle,
+              style: TextStyle(color: AppColors.missedState),
+            )
+          : null,
+      value: value,
+      activeColor: AppColors.primary,
+      onChanged: (val) {
+        HapticsHelper.selectionClick();
+        onChanged(val);
+      },
+    );
+  }
+
   Widget _buildPlanGenerationStep(OnboardingState state) {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.screenEdge),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Crescent star breathing animation
           Center(
             child: const Icon(
               Icons.blur_circular,
               size: 100,
               color: AppColors.secondary,
             )
-                .animate(onPlay: (controller) => controller.repeat(reverse: true))
+                .animate(
+                  onPlay: (controller) {
+                    if (!MediaQuery.of(context).disableAnimations) {
+                      controller.repeat(reverse: true);
+                    }
+                  },
+                )
                 .scale(
                   begin: const Offset(1.0, 1.0),
                   end: const Offset(1.15, 1.15),
@@ -959,7 +1003,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ),
           ),
           const SizedBox(height: AppSpacing.tight),
-          const Text(
+          Text(
             'رَبِّ يَسِّرْ وَلَا تُعَسِّرْ\n(My Lord, make things easy, and do not make them difficult)',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -981,7 +1025,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.08),
           
-          // 3 Animating Gold Stars
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -1013,10 +1056,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 ? 'May Allah bless your path to consistency. You\'ve set a recovery goal of $_selectedDailyGoal qaza prayer(s) daily.'
                 : 'May Allah bless your path to consistency. You are starting with a clean slate!',
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.missedState, fontSize: 15),
+            style: TextStyle(color: AppColors.missedState, fontSize: 15),
           ),
           const SizedBox(height: AppSpacing.section),
-          const Text(
+          Text(
             'مَعَ السَّلَامَة\n(Go with safety and peace)',
             textAlign: TextAlign.center,
             style: TextStyle(
@@ -1049,7 +1092,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
     return PrayerCardPulse(
       selected: isSelected,
-      child: GestureDetector(
+      child: Semantics(
+        button: true,
+        selected: isSelected,
+        child: GestureDetector(
         onTap: () {
           HapticsHelper.selectionClick();
           setState(() => _selectedAwayDuration = option);
@@ -1059,7 +1105,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           padding: const EdgeInsets.all(AppSpacing.standard),
           decoration: BoxDecoration(
             color: isSelected ? AppColors.primary : AppColors.surfaceVariant,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: AppShapes.card.borderRadius,
             border: Border.all(
               color: isSelected
                   ? AppColors.primary
@@ -1081,7 +1127,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                         fontWeight: FontWeight.bold,
                         color: isSelected
                             ? AppColors.onPrimary
-                            : AppColors.onSecondary,
+                            : AppColors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1104,6 +1150,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

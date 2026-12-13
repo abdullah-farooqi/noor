@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/database/app_database.dart';
+import 'package:noor/core/utils/epoch_day.dart';
 import 'package:noor/features/dashboard/data/repositories/prayer_repository_impl.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
 import 'package:noor/features/qaza/domain/entities/qaza_item.dart';
@@ -59,7 +60,7 @@ void main() {
       () async {
         final oldDate = DateTime.now().subtract(const Duration(days: 2));
         final oldEpochDay =
-            oldDate.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+            localEpochDay(oldDate);
 
         await db
             .into(db.prayers)
@@ -134,9 +135,9 @@ void main() {
       final firstUsedDate = DateTime.now().subtract(const Duration(days: 4));
       final missingDate = DateTime.now().subtract(const Duration(days: 2));
       final firstUsedEpochDay =
-          firstUsedDate.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+          localEpochDay(firstUsedDate);
       final missingEpochDay =
-          missingDate.millisecondsSinceEpoch ~/ Duration.millisecondsPerDay;
+          localEpochDay(missingDate);
 
       await db
           .into(db.prayers)
@@ -252,6 +253,27 @@ void main() {
         expect(prayer.isMutable, false);
       },
     );
+
+    test('assignQazaToToday returns early when daily goal is zero', () async {
+      await db
+          .into(db.qazaQueue)
+          .insert(
+            QazaQueueCompanion(
+              prayerName: Value(PrayerName.fajr.dbValue),
+              missedDate: const Value(19450),
+              status: Value(QazaStatus.pending.dbValue),
+            ),
+          );
+
+      final result = await repository.assignQazaToToday(0);
+      expect(result.isRight(), true);
+
+      final pending = await db.select(db.qazaQueue).get();
+      expect(
+        pending.every((q) => q.status == QazaStatus.pending.dbValue),
+        true,
+      );
+    });
 
     test(
       'assignQazaToToday assigns the oldest pending items up to the daily goal',
@@ -381,5 +403,69 @@ void main() {
         expect(prayer.isMutable, false);
       },
     );
+
+    test('one early log does not hide the other four prayers', () async {
+      await repository.logPrayer(
+        prayerName: PrayerName.fajr,
+        status: PrayerStatus.prayedOnTime,
+        method: LogMethod.manual,
+      );
+      await repository.ensureTodaysPrayersExist();
+
+      final rows = await db.select(db.prayers).get();
+      expect(rows.length, 5);
+    });
+
+    test('marking prayed after missed clears the debt', () async {
+      for (final status in [PrayerStatus.missed, PrayerStatus.prayedOnTime]) {
+        await repository.logPrayer(
+          prayerName: PrayerName.asr,
+          status: status,
+          method: LogMethod.manual,
+        );
+      }
+
+      expect(await db.select(db.qazaQueue).get(), isEmpty);
+    });
+
+    test('finishing the daily qaza goal does not assign another', () async {
+      for (final day in [1, 2]) {
+        await db.into(db.qazaQueue).insert(
+              QazaQueueCompanion(
+                prayerName: Value(PrayerName.fajr.dbValue),
+                missedDate: Value(day),
+                status: Value(QazaStatus.pending.dbValue),
+              ),
+            );
+      }
+      await repository.assignQazaToToday(1);
+      final assigned = (await db.select(db.qazaQueue).get())
+          .singleWhere((q) => q.status == QazaStatus.assignedToday.dbValue);
+      await repository.completeAssignedQaza(assigned.id);
+      await repository.assignQazaToToday(1);
+
+      final rows = await db.select(db.qazaQueue).get();
+      expect(
+        rows.where((q) => q.status == QazaStatus.pending.dbValue).length,
+        1,
+      );
+    });
+
+    test('ticking a prayer keeps a debt added by hand today', () async {
+      await db.into(db.qazaQueue).insert(
+            QazaQueueCompanion(
+              prayerName: Value(PrayerName.fajr.dbValue),
+              missedDate: Value(localEpochDay(DateTime.now())),
+              status: Value(QazaStatus.pending.dbValue),
+            ),
+          );
+      await repository.logPrayer(
+        prayerName: PrayerName.fajr,
+        status: PrayerStatus.prayedOnTime,
+        method: LogMethod.manual,
+      );
+
+      expect(await db.select(db.qazaQueue).get(), hasLength(1));
+    });
   });
 }

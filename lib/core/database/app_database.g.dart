@@ -944,16 +944,6 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("has_existing_qaza" IN (0, 1))'),
       defaultValue: const Constant(false));
-  static const VerificationMeta _enableAdhanAlertsMeta =
-      const VerificationMeta('enableAdhanAlerts');
-  @override
-  late final GeneratedColumn<bool> enableAdhanAlerts = GeneratedColumn<bool>(
-      'enable_adhan_alerts', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("enable_adhan_alerts" IN (0, 1))'),
-      defaultValue: const Constant(true));
   static const VerificationMeta _enableQazaRemindersMeta =
       const VerificationMeta('enableQazaReminders');
   @override
@@ -982,6 +972,14 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
       defaultConstraints: GeneratedColumn.constraintIsAlways(
           'CHECK ("grace_mode_enabled" IN (0, 1))'),
       defaultValue: const Constant(true));
+  static const VerificationMeta _scheduledAlarmsJsonMeta =
+      const VerificationMeta('scheduledAlarmsJson');
+  @override
+  late final GeneratedColumn<String> scheduledAlarmsJson =
+      GeneratedColumn<String>('scheduled_alarms_json', aliasedName, false,
+          type: DriftSqlType.string,
+          requiredDuringInsert: false,
+          defaultValue: const Constant('{}'));
   static const VerificationMeta _prayerTimesCacheSignatureMeta =
       const VerificationMeta('prayerTimesCacheSignature');
   @override
@@ -1033,6 +1031,20 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           type: DriftSqlType.string,
           requiredDuringInsert: false,
           defaultValue: const Constant('[]'));
+  static const VerificationMeta _adhanPrayersMeta =
+      const VerificationMeta('adhanPrayers');
+  @override
+  late final GeneratedColumn<String> adhanPrayers = GeneratedColumn<String>(
+      'adhan_prayers', aliasedName, false,
+      type: DriftSqlType.string,
+      requiredDuringInsert: false,
+      defaultValue: const Constant('FAJR,DHUHR,ASR,MAGHRIB,ISHA'));
+  static const VerificationMeta _adhanSoundMeta =
+      const VerificationMeta('adhanSound');
+  @override
+  late final GeneratedColumn<String> adhanSound = GeneratedColumn<String>(
+      'adhan_sound', aliasedName, true,
+      type: DriftSqlType.string, requiredDuringInsert: false);
   @override
   List<GeneratedColumn> get $columns => [
         id,
@@ -1054,16 +1066,18 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
         displayName,
         isGuest,
         hasExistingQaza,
-        enableAdhanAlerts,
         enableQazaReminders,
         createdAt,
         graceModeEnabled,
+        scheduledAlarmsJson,
         prayerTimesCacheSignature,
         prayerGateEnabled,
         systemOverlayEnabled,
         systemOverlayPermissionGranted,
         lastGraceBypassed,
-        blockedAppPackages
+        blockedAppPackages,
+        adhanPrayers,
+        adhanSound
       ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1176,12 +1190,6 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           hasExistingQaza.isAcceptableOrUnknown(
               data['has_existing_qaza']!, _hasExistingQazaMeta));
     }
-    if (data.containsKey('enable_adhan_alerts')) {
-      context.handle(
-          _enableAdhanAlertsMeta,
-          enableAdhanAlerts.isAcceptableOrUnknown(
-              data['enable_adhan_alerts']!, _enableAdhanAlertsMeta));
-    }
     if (data.containsKey('enable_qaza_reminders')) {
       context.handle(
           _enableQazaRemindersMeta,
@@ -1197,6 +1205,12 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           _graceModeEnabledMeta,
           graceModeEnabled.isAcceptableOrUnknown(
               data['grace_mode_enabled']!, _graceModeEnabledMeta));
+    }
+    if (data.containsKey('scheduled_alarms_json')) {
+      context.handle(
+          _scheduledAlarmsJsonMeta,
+          scheduledAlarmsJson.isAcceptableOrUnknown(
+              data['scheduled_alarms_json']!, _scheduledAlarmsJsonMeta));
     }
     if (data.containsKey('prayer_times_cache_signature')) {
       context.handle(
@@ -1235,6 +1249,18 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           _blockedAppPackagesMeta,
           blockedAppPackages.isAcceptableOrUnknown(
               data['blocked_app_packages']!, _blockedAppPackagesMeta));
+    }
+    if (data.containsKey('adhan_prayers')) {
+      context.handle(
+          _adhanPrayersMeta,
+          adhanPrayers.isAcceptableOrUnknown(
+              data['adhan_prayers']!, _adhanPrayersMeta));
+    }
+    if (data.containsKey('adhan_sound')) {
+      context.handle(
+          _adhanSoundMeta,
+          adhanSound.isAcceptableOrUnknown(
+              data['adhan_sound']!, _adhanSoundMeta));
     }
     return context;
   }
@@ -1286,14 +1312,15 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           .read(DriftSqlType.bool, data['${effectivePrefix}is_guest'])!,
       hasExistingQaza: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}has_existing_qaza'])!,
-      enableAdhanAlerts: attachedDatabase.typeMapping.read(
-          DriftSqlType.bool, data['${effectivePrefix}enable_adhan_alerts'])!,
       enableQazaReminders: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}enable_qaza_reminders'])!,
       createdAt: attachedDatabase.typeMapping
           .read(DriftSqlType.dateTime, data['${effectivePrefix}created_at'])!,
       graceModeEnabled: attachedDatabase.typeMapping.read(
           DriftSqlType.bool, data['${effectivePrefix}grace_mode_enabled'])!,
+      scheduledAlarmsJson: attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}scheduled_alarms_json'])!,
       prayerTimesCacheSignature: attachedDatabase.typeMapping.read(
           DriftSqlType.string,
           data['${effectivePrefix}prayer_times_cache_signature']),
@@ -1308,6 +1335,10 @@ class $SettingsTable extends Settings with TableInfo<$SettingsTable, Setting> {
           DriftSqlType.string, data['${effectivePrefix}last_grace_bypassed']),
       blockedAppPackages: attachedDatabase.typeMapping.read(
           DriftSqlType.string, data['${effectivePrefix}blocked_app_packages'])!,
+      adhanPrayers: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}adhan_prayers'])!,
+      adhanSound: attachedDatabase.typeMapping
+          .read(DriftSqlType.string, data['${effectivePrefix}adhan_sound']),
     );
   }
 
@@ -1337,16 +1368,20 @@ class Setting extends DataClass implements Insertable<Setting> {
   final String? displayName;
   final bool isGuest;
   final bool hasExistingQaza;
-  final bool enableAdhanAlerts;
   final bool enableQazaReminders;
   final DateTime createdAt;
   final bool graceModeEnabled;
+  final String scheduledAlarmsJson;
   final String? prayerTimesCacheSignature;
   final bool prayerGateEnabled;
   final bool systemOverlayEnabled;
   final bool systemOverlayPermissionGranted;
   final String? lastGraceBypassed;
   final String blockedAppPackages;
+  final String adhanPrayers;
+
+  /// content:// URI picked by the user; null means the phone's alarm sound.
+  final String? adhanSound;
   const Setting(
       {required this.id,
       this.name,
@@ -1367,16 +1402,18 @@ class Setting extends DataClass implements Insertable<Setting> {
       this.displayName,
       required this.isGuest,
       required this.hasExistingQaza,
-      required this.enableAdhanAlerts,
       required this.enableQazaReminders,
       required this.createdAt,
       required this.graceModeEnabled,
+      required this.scheduledAlarmsJson,
       this.prayerTimesCacheSignature,
       required this.prayerGateEnabled,
       required this.systemOverlayEnabled,
       required this.systemOverlayPermissionGranted,
       this.lastGraceBypassed,
-      required this.blockedAppPackages});
+      required this.blockedAppPackages,
+      required this.adhanPrayers,
+      this.adhanSound});
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
@@ -1412,10 +1449,10 @@ class Setting extends DataClass implements Insertable<Setting> {
     }
     map['is_guest'] = Variable<bool>(isGuest);
     map['has_existing_qaza'] = Variable<bool>(hasExistingQaza);
-    map['enable_adhan_alerts'] = Variable<bool>(enableAdhanAlerts);
     map['enable_qaza_reminders'] = Variable<bool>(enableQazaReminders);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['grace_mode_enabled'] = Variable<bool>(graceModeEnabled);
+    map['scheduled_alarms_json'] = Variable<String>(scheduledAlarmsJson);
     if (!nullToAbsent || prayerTimesCacheSignature != null) {
       map['prayer_times_cache_signature'] =
           Variable<String>(prayerTimesCacheSignature);
@@ -1428,6 +1465,10 @@ class Setting extends DataClass implements Insertable<Setting> {
       map['last_grace_bypassed'] = Variable<String>(lastGraceBypassed);
     }
     map['blocked_app_packages'] = Variable<String>(blockedAppPackages);
+    map['adhan_prayers'] = Variable<String>(adhanPrayers);
+    if (!nullToAbsent || adhanSound != null) {
+      map['adhan_sound'] = Variable<String>(adhanSound);
+    }
     return map;
   }
 
@@ -1461,10 +1502,10 @@ class Setting extends DataClass implements Insertable<Setting> {
           : Value(displayName),
       isGuest: Value(isGuest),
       hasExistingQaza: Value(hasExistingQaza),
-      enableAdhanAlerts: Value(enableAdhanAlerts),
       enableQazaReminders: Value(enableQazaReminders),
       createdAt: Value(createdAt),
       graceModeEnabled: Value(graceModeEnabled),
+      scheduledAlarmsJson: Value(scheduledAlarmsJson),
       prayerTimesCacheSignature:
           prayerTimesCacheSignature == null && nullToAbsent
               ? const Value.absent()
@@ -1476,6 +1517,10 @@ class Setting extends DataClass implements Insertable<Setting> {
           ? const Value.absent()
           : Value(lastGraceBypassed),
       blockedAppPackages: Value(blockedAppPackages),
+      adhanPrayers: Value(adhanPrayers),
+      adhanSound: adhanSound == null && nullToAbsent
+          ? const Value.absent()
+          : Value(adhanSound),
     );
   }
 
@@ -1507,11 +1552,12 @@ class Setting extends DataClass implements Insertable<Setting> {
       displayName: serializer.fromJson<String?>(json['displayName']),
       isGuest: serializer.fromJson<bool>(json['isGuest']),
       hasExistingQaza: serializer.fromJson<bool>(json['hasExistingQaza']),
-      enableAdhanAlerts: serializer.fromJson<bool>(json['enableAdhanAlerts']),
       enableQazaReminders:
           serializer.fromJson<bool>(json['enableQazaReminders']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       graceModeEnabled: serializer.fromJson<bool>(json['graceModeEnabled']),
+      scheduledAlarmsJson:
+          serializer.fromJson<String>(json['scheduledAlarmsJson']),
       prayerTimesCacheSignature:
           serializer.fromJson<String?>(json['prayerTimesCacheSignature']),
       prayerGateEnabled: serializer.fromJson<bool>(json['prayerGateEnabled']),
@@ -1523,6 +1569,8 @@ class Setting extends DataClass implements Insertable<Setting> {
           serializer.fromJson<String?>(json['lastGraceBypassed']),
       blockedAppPackages:
           serializer.fromJson<String>(json['blockedAppPackages']),
+      adhanPrayers: serializer.fromJson<String>(json['adhanPrayers']),
+      adhanSound: serializer.fromJson<String?>(json['adhanSound']),
     );
   }
   @override
@@ -1549,10 +1597,10 @@ class Setting extends DataClass implements Insertable<Setting> {
       'displayName': serializer.toJson<String?>(displayName),
       'isGuest': serializer.toJson<bool>(isGuest),
       'hasExistingQaza': serializer.toJson<bool>(hasExistingQaza),
-      'enableAdhanAlerts': serializer.toJson<bool>(enableAdhanAlerts),
       'enableQazaReminders': serializer.toJson<bool>(enableQazaReminders),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'graceModeEnabled': serializer.toJson<bool>(graceModeEnabled),
+      'scheduledAlarmsJson': serializer.toJson<String>(scheduledAlarmsJson),
       'prayerTimesCacheSignature':
           serializer.toJson<String?>(prayerTimesCacheSignature),
       'prayerGateEnabled': serializer.toJson<bool>(prayerGateEnabled),
@@ -1561,6 +1609,8 @@ class Setting extends DataClass implements Insertable<Setting> {
           serializer.toJson<bool>(systemOverlayPermissionGranted),
       'lastGraceBypassed': serializer.toJson<String?>(lastGraceBypassed),
       'blockedAppPackages': serializer.toJson<String>(blockedAppPackages),
+      'adhanPrayers': serializer.toJson<String>(adhanPrayers),
+      'adhanSound': serializer.toJson<String?>(adhanSound),
     };
   }
 
@@ -1584,16 +1634,18 @@ class Setting extends DataClass implements Insertable<Setting> {
           Value<String?> displayName = const Value.absent(),
           bool? isGuest,
           bool? hasExistingQaza,
-          bool? enableAdhanAlerts,
           bool? enableQazaReminders,
           DateTime? createdAt,
           bool? graceModeEnabled,
+          String? scheduledAlarmsJson,
           Value<String?> prayerTimesCacheSignature = const Value.absent(),
           bool? prayerGateEnabled,
           bool? systemOverlayEnabled,
           bool? systemOverlayPermissionGranted,
           Value<String?> lastGraceBypassed = const Value.absent(),
-          String? blockedAppPackages}) =>
+          String? blockedAppPackages,
+          String? adhanPrayers,
+          Value<String?> adhanSound = const Value.absent()}) =>
       Setting(
         id: id ?? this.id,
         name: name.present ? name.value : this.name,
@@ -1618,10 +1670,10 @@ class Setting extends DataClass implements Insertable<Setting> {
         displayName: displayName.present ? displayName.value : this.displayName,
         isGuest: isGuest ?? this.isGuest,
         hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
-        enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
         enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
         createdAt: createdAt ?? this.createdAt,
         graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
+        scheduledAlarmsJson: scheduledAlarmsJson ?? this.scheduledAlarmsJson,
         prayerTimesCacheSignature: prayerTimesCacheSignature.present
             ? prayerTimesCacheSignature.value
             : this.prayerTimesCacheSignature,
@@ -1633,6 +1685,8 @@ class Setting extends DataClass implements Insertable<Setting> {
             ? lastGraceBypassed.value
             : this.lastGraceBypassed,
         blockedAppPackages: blockedAppPackages ?? this.blockedAppPackages,
+        adhanPrayers: adhanPrayers ?? this.adhanPrayers,
+        adhanSound: adhanSound.present ? adhanSound.value : this.adhanSound,
       );
   Setting copyWithCompanion(SettingsCompanion data) {
     return Setting(
@@ -1677,9 +1731,6 @@ class Setting extends DataClass implements Insertable<Setting> {
       hasExistingQaza: data.hasExistingQaza.present
           ? data.hasExistingQaza.value
           : this.hasExistingQaza,
-      enableAdhanAlerts: data.enableAdhanAlerts.present
-          ? data.enableAdhanAlerts.value
-          : this.enableAdhanAlerts,
       enableQazaReminders: data.enableQazaReminders.present
           ? data.enableQazaReminders.value
           : this.enableQazaReminders,
@@ -1687,6 +1738,9 @@ class Setting extends DataClass implements Insertable<Setting> {
       graceModeEnabled: data.graceModeEnabled.present
           ? data.graceModeEnabled.value
           : this.graceModeEnabled,
+      scheduledAlarmsJson: data.scheduledAlarmsJson.present
+          ? data.scheduledAlarmsJson.value
+          : this.scheduledAlarmsJson,
       prayerTimesCacheSignature: data.prayerTimesCacheSignature.present
           ? data.prayerTimesCacheSignature.value
           : this.prayerTimesCacheSignature,
@@ -1706,6 +1760,11 @@ class Setting extends DataClass implements Insertable<Setting> {
       blockedAppPackages: data.blockedAppPackages.present
           ? data.blockedAppPackages.value
           : this.blockedAppPackages,
+      adhanPrayers: data.adhanPrayers.present
+          ? data.adhanPrayers.value
+          : this.adhanPrayers,
+      adhanSound:
+          data.adhanSound.present ? data.adhanSound.value : this.adhanSound,
     );
   }
 
@@ -1731,17 +1790,19 @@ class Setting extends DataClass implements Insertable<Setting> {
           ..write('displayName: $displayName, ')
           ..write('isGuest: $isGuest, ')
           ..write('hasExistingQaza: $hasExistingQaza, ')
-          ..write('enableAdhanAlerts: $enableAdhanAlerts, ')
           ..write('enableQazaReminders: $enableQazaReminders, ')
           ..write('createdAt: $createdAt, ')
           ..write('graceModeEnabled: $graceModeEnabled, ')
+          ..write('scheduledAlarmsJson: $scheduledAlarmsJson, ')
           ..write('prayerTimesCacheSignature: $prayerTimesCacheSignature, ')
           ..write('prayerGateEnabled: $prayerGateEnabled, ')
           ..write('systemOverlayEnabled: $systemOverlayEnabled, ')
           ..write(
               'systemOverlayPermissionGranted: $systemOverlayPermissionGranted, ')
           ..write('lastGraceBypassed: $lastGraceBypassed, ')
-          ..write('blockedAppPackages: $blockedAppPackages')
+          ..write('blockedAppPackages: $blockedAppPackages, ')
+          ..write('adhanPrayers: $adhanPrayers, ')
+          ..write('adhanSound: $adhanSound')
           ..write(')'))
         .toString();
   }
@@ -1767,16 +1828,18 @@ class Setting extends DataClass implements Insertable<Setting> {
         displayName,
         isGuest,
         hasExistingQaza,
-        enableAdhanAlerts,
         enableQazaReminders,
         createdAt,
         graceModeEnabled,
+        scheduledAlarmsJson,
         prayerTimesCacheSignature,
         prayerGateEnabled,
         systemOverlayEnabled,
         systemOverlayPermissionGranted,
         lastGraceBypassed,
-        blockedAppPackages
+        blockedAppPackages,
+        adhanPrayers,
+        adhanSound
       ]);
   @override
   bool operator ==(Object other) =>
@@ -1801,17 +1864,19 @@ class Setting extends DataClass implements Insertable<Setting> {
           other.displayName == this.displayName &&
           other.isGuest == this.isGuest &&
           other.hasExistingQaza == this.hasExistingQaza &&
-          other.enableAdhanAlerts == this.enableAdhanAlerts &&
           other.enableQazaReminders == this.enableQazaReminders &&
           other.createdAt == this.createdAt &&
           other.graceModeEnabled == this.graceModeEnabled &&
+          other.scheduledAlarmsJson == this.scheduledAlarmsJson &&
           other.prayerTimesCacheSignature == this.prayerTimesCacheSignature &&
           other.prayerGateEnabled == this.prayerGateEnabled &&
           other.systemOverlayEnabled == this.systemOverlayEnabled &&
           other.systemOverlayPermissionGranted ==
               this.systemOverlayPermissionGranted &&
           other.lastGraceBypassed == this.lastGraceBypassed &&
-          other.blockedAppPackages == this.blockedAppPackages);
+          other.blockedAppPackages == this.blockedAppPackages &&
+          other.adhanPrayers == this.adhanPrayers &&
+          other.adhanSound == this.adhanSound);
 }
 
 class SettingsCompanion extends UpdateCompanion<Setting> {
@@ -1834,16 +1899,18 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
   final Value<String?> displayName;
   final Value<bool> isGuest;
   final Value<bool> hasExistingQaza;
-  final Value<bool> enableAdhanAlerts;
   final Value<bool> enableQazaReminders;
   final Value<DateTime> createdAt;
   final Value<bool> graceModeEnabled;
+  final Value<String> scheduledAlarmsJson;
   final Value<String?> prayerTimesCacheSignature;
   final Value<bool> prayerGateEnabled;
   final Value<bool> systemOverlayEnabled;
   final Value<bool> systemOverlayPermissionGranted;
   final Value<String?> lastGraceBypassed;
   final Value<String> blockedAppPackages;
+  final Value<String> adhanPrayers;
+  final Value<String?> adhanSound;
   const SettingsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
@@ -1864,16 +1931,18 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.displayName = const Value.absent(),
     this.isGuest = const Value.absent(),
     this.hasExistingQaza = const Value.absent(),
-    this.enableAdhanAlerts = const Value.absent(),
     this.enableQazaReminders = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.graceModeEnabled = const Value.absent(),
+    this.scheduledAlarmsJson = const Value.absent(),
     this.prayerTimesCacheSignature = const Value.absent(),
     this.prayerGateEnabled = const Value.absent(),
     this.systemOverlayEnabled = const Value.absent(),
     this.systemOverlayPermissionGranted = const Value.absent(),
     this.lastGraceBypassed = const Value.absent(),
     this.blockedAppPackages = const Value.absent(),
+    this.adhanPrayers = const Value.absent(),
+    this.adhanSound = const Value.absent(),
   });
   SettingsCompanion.insert({
     this.id = const Value.absent(),
@@ -1895,16 +1964,18 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     this.displayName = const Value.absent(),
     this.isGuest = const Value.absent(),
     this.hasExistingQaza = const Value.absent(),
-    this.enableAdhanAlerts = const Value.absent(),
     this.enableQazaReminders = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.graceModeEnabled = const Value.absent(),
+    this.scheduledAlarmsJson = const Value.absent(),
     this.prayerTimesCacheSignature = const Value.absent(),
     this.prayerGateEnabled = const Value.absent(),
     this.systemOverlayEnabled = const Value.absent(),
     this.systemOverlayPermissionGranted = const Value.absent(),
     this.lastGraceBypassed = const Value.absent(),
     this.blockedAppPackages = const Value.absent(),
+    this.adhanPrayers = const Value.absent(),
+    this.adhanSound = const Value.absent(),
   });
   static Insertable<Setting> custom({
     Expression<int>? id,
@@ -1926,16 +1997,18 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     Expression<String>? displayName,
     Expression<bool>? isGuest,
     Expression<bool>? hasExistingQaza,
-    Expression<bool>? enableAdhanAlerts,
     Expression<bool>? enableQazaReminders,
     Expression<DateTime>? createdAt,
     Expression<bool>? graceModeEnabled,
+    Expression<String>? scheduledAlarmsJson,
     Expression<String>? prayerTimesCacheSignature,
     Expression<bool>? prayerGateEnabled,
     Expression<bool>? systemOverlayEnabled,
     Expression<bool>? systemOverlayPermissionGranted,
     Expression<String>? lastGraceBypassed,
     Expression<String>? blockedAppPackages,
+    Expression<String>? adhanPrayers,
+    Expression<String>? adhanSound,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -1962,11 +2035,12 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       if (displayName != null) 'display_name': displayName,
       if (isGuest != null) 'is_guest': isGuest,
       if (hasExistingQaza != null) 'has_existing_qaza': hasExistingQaza,
-      if (enableAdhanAlerts != null) 'enable_adhan_alerts': enableAdhanAlerts,
       if (enableQazaReminders != null)
         'enable_qaza_reminders': enableQazaReminders,
       if (createdAt != null) 'created_at': createdAt,
       if (graceModeEnabled != null) 'grace_mode_enabled': graceModeEnabled,
+      if (scheduledAlarmsJson != null)
+        'scheduled_alarms_json': scheduledAlarmsJson,
       if (prayerTimesCacheSignature != null)
         'prayer_times_cache_signature': prayerTimesCacheSignature,
       if (prayerGateEnabled != null) 'prayer_gate_enabled': prayerGateEnabled,
@@ -1977,6 +2051,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       if (lastGraceBypassed != null) 'last_grace_bypassed': lastGraceBypassed,
       if (blockedAppPackages != null)
         'blocked_app_packages': blockedAppPackages,
+      if (adhanPrayers != null) 'adhan_prayers': adhanPrayers,
+      if (adhanSound != null) 'adhan_sound': adhanSound,
     });
   }
 
@@ -2000,16 +2076,18 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       Value<String?>? displayName,
       Value<bool>? isGuest,
       Value<bool>? hasExistingQaza,
-      Value<bool>? enableAdhanAlerts,
       Value<bool>? enableQazaReminders,
       Value<DateTime>? createdAt,
       Value<bool>? graceModeEnabled,
+      Value<String>? scheduledAlarmsJson,
       Value<String?>? prayerTimesCacheSignature,
       Value<bool>? prayerGateEnabled,
       Value<bool>? systemOverlayEnabled,
       Value<bool>? systemOverlayPermissionGranted,
       Value<String?>? lastGraceBypassed,
-      Value<String>? blockedAppPackages}) {
+      Value<String>? blockedAppPackages,
+      Value<String>? adhanPrayers,
+      Value<String?>? adhanSound}) {
     return SettingsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
@@ -2033,10 +2111,10 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
       displayName: displayName ?? this.displayName,
       isGuest: isGuest ?? this.isGuest,
       hasExistingQaza: hasExistingQaza ?? this.hasExistingQaza,
-      enableAdhanAlerts: enableAdhanAlerts ?? this.enableAdhanAlerts,
       enableQazaReminders: enableQazaReminders ?? this.enableQazaReminders,
       createdAt: createdAt ?? this.createdAt,
       graceModeEnabled: graceModeEnabled ?? this.graceModeEnabled,
+      scheduledAlarmsJson: scheduledAlarmsJson ?? this.scheduledAlarmsJson,
       prayerTimesCacheSignature:
           prayerTimesCacheSignature ?? this.prayerTimesCacheSignature,
       prayerGateEnabled: prayerGateEnabled ?? this.prayerGateEnabled,
@@ -2045,6 +2123,8 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
           systemOverlayPermissionGranted ?? this.systemOverlayPermissionGranted,
       lastGraceBypassed: lastGraceBypassed ?? this.lastGraceBypassed,
       blockedAppPackages: blockedAppPackages ?? this.blockedAppPackages,
+      adhanPrayers: adhanPrayers ?? this.adhanPrayers,
+      adhanSound: adhanSound ?? this.adhanSound,
     );
   }
 
@@ -2111,9 +2191,6 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     if (hasExistingQaza.present) {
       map['has_existing_qaza'] = Variable<bool>(hasExistingQaza.value);
     }
-    if (enableAdhanAlerts.present) {
-      map['enable_adhan_alerts'] = Variable<bool>(enableAdhanAlerts.value);
-    }
     if (enableQazaReminders.present) {
       map['enable_qaza_reminders'] = Variable<bool>(enableQazaReminders.value);
     }
@@ -2122,6 +2199,10 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     }
     if (graceModeEnabled.present) {
       map['grace_mode_enabled'] = Variable<bool>(graceModeEnabled.value);
+    }
+    if (scheduledAlarmsJson.present) {
+      map['scheduled_alarms_json'] =
+          Variable<String>(scheduledAlarmsJson.value);
     }
     if (prayerTimesCacheSignature.present) {
       map['prayer_times_cache_signature'] =
@@ -2143,6 +2224,12 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
     }
     if (blockedAppPackages.present) {
       map['blocked_app_packages'] = Variable<String>(blockedAppPackages.value);
+    }
+    if (adhanPrayers.present) {
+      map['adhan_prayers'] = Variable<String>(adhanPrayers.value);
+    }
+    if (adhanSound.present) {
+      map['adhan_sound'] = Variable<String>(adhanSound.value);
     }
     return map;
   }
@@ -2169,17 +2256,19 @@ class SettingsCompanion extends UpdateCompanion<Setting> {
           ..write('displayName: $displayName, ')
           ..write('isGuest: $isGuest, ')
           ..write('hasExistingQaza: $hasExistingQaza, ')
-          ..write('enableAdhanAlerts: $enableAdhanAlerts, ')
           ..write('enableQazaReminders: $enableQazaReminders, ')
           ..write('createdAt: $createdAt, ')
           ..write('graceModeEnabled: $graceModeEnabled, ')
+          ..write('scheduledAlarmsJson: $scheduledAlarmsJson, ')
           ..write('prayerTimesCacheSignature: $prayerTimesCacheSignature, ')
           ..write('prayerGateEnabled: $prayerGateEnabled, ')
           ..write('systemOverlayEnabled: $systemOverlayEnabled, ')
           ..write(
               'systemOverlayPermissionGranted: $systemOverlayPermissionGranted, ')
           ..write('lastGraceBypassed: $lastGraceBypassed, ')
-          ..write('blockedAppPackages: $blockedAppPackages')
+          ..write('blockedAppPackages: $blockedAppPackages, ')
+          ..write('adhanPrayers: $adhanPrayers, ')
+          ..write('adhanSound: $adhanSound')
           ..write(')'))
         .toString();
   }
@@ -2552,475 +2641,6 @@ class PrayerTimesCompanion extends UpdateCompanion<PrayerTime> {
   }
 }
 
-class $AdhanPreferencesTableTable extends AdhanPreferencesTable
-    with TableInfo<$AdhanPreferencesTableTable, AdhanPreferenceRow> {
-  @override
-  final GeneratedDatabase attachedDatabase;
-  final String? _alias;
-  $AdhanPreferencesTableTable(this.attachedDatabase, [this._alias]);
-  static const VerificationMeta _prayerNameMeta =
-      const VerificationMeta('prayerName');
-  @override
-  late final GeneratedColumn<String> prayerName = GeneratedColumn<String>(
-      'prayer_name', aliasedName, false,
-      type: DriftSqlType.string, requiredDuringInsert: true);
-  static const VerificationMeta _adhanEnabledMeta =
-      const VerificationMeta('adhanEnabled');
-  @override
-  late final GeneratedColumn<bool> adhanEnabled = GeneratedColumn<bool>(
-      'adhan_enabled', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("adhan_enabled" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  static const VerificationMeta _audioVariantMeta =
-      const VerificationMeta('audioVariant');
-  @override
-  late final GeneratedColumn<String> audioVariant = GeneratedColumn<String>(
-      'audio_variant', aliasedName, false,
-      type: DriftSqlType.string,
-      requiredDuringInsert: false,
-      defaultValue: const Constant('standard'));
-  static const VerificationMeta _volumeMeta = const VerificationMeta('volume');
-  @override
-  late final GeneratedColumn<double> volume = GeneratedColumn<double>(
-      'volume', aliasedName, false,
-      type: DriftSqlType.double,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(1.0));
-  static const VerificationMeta _snoozeDurationMinutesMeta =
-      const VerificationMeta('snoozeDurationMinutes');
-  @override
-  late final GeneratedColumn<int> snoozeDurationMinutes = GeneratedColumn<int>(
-      'snooze_duration_minutes', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(5));
-  static const VerificationMeta _maxSnoozeCountMeta =
-      const VerificationMeta('maxSnoozeCount');
-  @override
-  late final GeneratedColumn<int> maxSnoozeCount = GeneratedColumn<int>(
-      'max_snooze_count', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(2));
-  static const VerificationMeta _preReminderMinutesMeta =
-      const VerificationMeta('preReminderMinutes');
-  @override
-  late final GeneratedColumn<int> preReminderMinutes = GeneratedColumn<int>(
-      'pre_reminder_minutes', aliasedName, false,
-      type: DriftSqlType.int,
-      requiredDuringInsert: false,
-      defaultValue: const Constant(10));
-  static const VerificationMeta _vibrateEnabledMeta =
-      const VerificationMeta('vibrateEnabled');
-  @override
-  late final GeneratedColumn<bool> vibrateEnabled = GeneratedColumn<bool>(
-      'vibrate_enabled', aliasedName, false,
-      type: DriftSqlType.bool,
-      requiredDuringInsert: false,
-      defaultConstraints: GeneratedColumn.constraintIsAlways(
-          'CHECK ("vibrate_enabled" IN (0, 1))'),
-      defaultValue: const Constant(true));
-  @override
-  List<GeneratedColumn> get $columns => [
-        prayerName,
-        adhanEnabled,
-        audioVariant,
-        volume,
-        snoozeDurationMinutes,
-        maxSnoozeCount,
-        preReminderMinutes,
-        vibrateEnabled
-      ];
-  @override
-  String get aliasedName => _alias ?? actualTableName;
-  @override
-  String get actualTableName => $name;
-  static const String $name = 'adhan_preferences_table';
-  @override
-  VerificationContext validateIntegrity(Insertable<AdhanPreferenceRow> instance,
-      {bool isInserting = false}) {
-    final context = VerificationContext();
-    final data = instance.toColumns(true);
-    if (data.containsKey('prayer_name')) {
-      context.handle(
-          _prayerNameMeta,
-          prayerName.isAcceptableOrUnknown(
-              data['prayer_name']!, _prayerNameMeta));
-    } else if (isInserting) {
-      context.missing(_prayerNameMeta);
-    }
-    if (data.containsKey('adhan_enabled')) {
-      context.handle(
-          _adhanEnabledMeta,
-          adhanEnabled.isAcceptableOrUnknown(
-              data['adhan_enabled']!, _adhanEnabledMeta));
-    }
-    if (data.containsKey('audio_variant')) {
-      context.handle(
-          _audioVariantMeta,
-          audioVariant.isAcceptableOrUnknown(
-              data['audio_variant']!, _audioVariantMeta));
-    }
-    if (data.containsKey('volume')) {
-      context.handle(_volumeMeta,
-          volume.isAcceptableOrUnknown(data['volume']!, _volumeMeta));
-    }
-    if (data.containsKey('snooze_duration_minutes')) {
-      context.handle(
-          _snoozeDurationMinutesMeta,
-          snoozeDurationMinutes.isAcceptableOrUnknown(
-              data['snooze_duration_minutes']!, _snoozeDurationMinutesMeta));
-    }
-    if (data.containsKey('max_snooze_count')) {
-      context.handle(
-          _maxSnoozeCountMeta,
-          maxSnoozeCount.isAcceptableOrUnknown(
-              data['max_snooze_count']!, _maxSnoozeCountMeta));
-    }
-    if (data.containsKey('pre_reminder_minutes')) {
-      context.handle(
-          _preReminderMinutesMeta,
-          preReminderMinutes.isAcceptableOrUnknown(
-              data['pre_reminder_minutes']!, _preReminderMinutesMeta));
-    }
-    if (data.containsKey('vibrate_enabled')) {
-      context.handle(
-          _vibrateEnabledMeta,
-          vibrateEnabled.isAcceptableOrUnknown(
-              data['vibrate_enabled']!, _vibrateEnabledMeta));
-    }
-    return context;
-  }
-
-  @override
-  Set<GeneratedColumn> get $primaryKey => {prayerName};
-  @override
-  AdhanPreferenceRow map(Map<String, dynamic> data, {String? tablePrefix}) {
-    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
-    return AdhanPreferenceRow(
-      prayerName: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}prayer_name'])!,
-      adhanEnabled: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}adhan_enabled'])!,
-      audioVariant: attachedDatabase.typeMapping
-          .read(DriftSqlType.string, data['${effectivePrefix}audio_variant'])!,
-      volume: attachedDatabase.typeMapping
-          .read(DriftSqlType.double, data['${effectivePrefix}volume'])!,
-      snoozeDurationMinutes: attachedDatabase.typeMapping.read(
-          DriftSqlType.int, data['${effectivePrefix}snooze_duration_minutes'])!,
-      maxSnoozeCount: attachedDatabase.typeMapping
-          .read(DriftSqlType.int, data['${effectivePrefix}max_snooze_count'])!,
-      preReminderMinutes: attachedDatabase.typeMapping.read(
-          DriftSqlType.int, data['${effectivePrefix}pre_reminder_minutes'])!,
-      vibrateEnabled: attachedDatabase.typeMapping
-          .read(DriftSqlType.bool, data['${effectivePrefix}vibrate_enabled'])!,
-    );
-  }
-
-  @override
-  $AdhanPreferencesTableTable createAlias(String alias) {
-    return $AdhanPreferencesTableTable(attachedDatabase, alias);
-  }
-}
-
-class AdhanPreferenceRow extends DataClass
-    implements Insertable<AdhanPreferenceRow> {
-  final String prayerName;
-  final bool adhanEnabled;
-  final String audioVariant;
-  final double volume;
-  final int snoozeDurationMinutes;
-  final int maxSnoozeCount;
-  final int preReminderMinutes;
-  final bool vibrateEnabled;
-  const AdhanPreferenceRow(
-      {required this.prayerName,
-      required this.adhanEnabled,
-      required this.audioVariant,
-      required this.volume,
-      required this.snoozeDurationMinutes,
-      required this.maxSnoozeCount,
-      required this.preReminderMinutes,
-      required this.vibrateEnabled});
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    map['prayer_name'] = Variable<String>(prayerName);
-    map['adhan_enabled'] = Variable<bool>(adhanEnabled);
-    map['audio_variant'] = Variable<String>(audioVariant);
-    map['volume'] = Variable<double>(volume);
-    map['snooze_duration_minutes'] = Variable<int>(snoozeDurationMinutes);
-    map['max_snooze_count'] = Variable<int>(maxSnoozeCount);
-    map['pre_reminder_minutes'] = Variable<int>(preReminderMinutes);
-    map['vibrate_enabled'] = Variable<bool>(vibrateEnabled);
-    return map;
-  }
-
-  AdhanPreferencesTableCompanion toCompanion(bool nullToAbsent) {
-    return AdhanPreferencesTableCompanion(
-      prayerName: Value(prayerName),
-      adhanEnabled: Value(adhanEnabled),
-      audioVariant: Value(audioVariant),
-      volume: Value(volume),
-      snoozeDurationMinutes: Value(snoozeDurationMinutes),
-      maxSnoozeCount: Value(maxSnoozeCount),
-      preReminderMinutes: Value(preReminderMinutes),
-      vibrateEnabled: Value(vibrateEnabled),
-    );
-  }
-
-  factory AdhanPreferenceRow.fromJson(Map<String, dynamic> json,
-      {ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return AdhanPreferenceRow(
-      prayerName: serializer.fromJson<String>(json['prayerName']),
-      adhanEnabled: serializer.fromJson<bool>(json['adhanEnabled']),
-      audioVariant: serializer.fromJson<String>(json['audioVariant']),
-      volume: serializer.fromJson<double>(json['volume']),
-      snoozeDurationMinutes:
-          serializer.fromJson<int>(json['snoozeDurationMinutes']),
-      maxSnoozeCount: serializer.fromJson<int>(json['maxSnoozeCount']),
-      preReminderMinutes: serializer.fromJson<int>(json['preReminderMinutes']),
-      vibrateEnabled: serializer.fromJson<bool>(json['vibrateEnabled']),
-    );
-  }
-  @override
-  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
-    serializer ??= driftRuntimeOptions.defaultSerializer;
-    return <String, dynamic>{
-      'prayerName': serializer.toJson<String>(prayerName),
-      'adhanEnabled': serializer.toJson<bool>(adhanEnabled),
-      'audioVariant': serializer.toJson<String>(audioVariant),
-      'volume': serializer.toJson<double>(volume),
-      'snoozeDurationMinutes': serializer.toJson<int>(snoozeDurationMinutes),
-      'maxSnoozeCount': serializer.toJson<int>(maxSnoozeCount),
-      'preReminderMinutes': serializer.toJson<int>(preReminderMinutes),
-      'vibrateEnabled': serializer.toJson<bool>(vibrateEnabled),
-    };
-  }
-
-  AdhanPreferenceRow copyWith(
-          {String? prayerName,
-          bool? adhanEnabled,
-          String? audioVariant,
-          double? volume,
-          int? snoozeDurationMinutes,
-          int? maxSnoozeCount,
-          int? preReminderMinutes,
-          bool? vibrateEnabled}) =>
-      AdhanPreferenceRow(
-        prayerName: prayerName ?? this.prayerName,
-        adhanEnabled: adhanEnabled ?? this.adhanEnabled,
-        audioVariant: audioVariant ?? this.audioVariant,
-        volume: volume ?? this.volume,
-        snoozeDurationMinutes:
-            snoozeDurationMinutes ?? this.snoozeDurationMinutes,
-        maxSnoozeCount: maxSnoozeCount ?? this.maxSnoozeCount,
-        preReminderMinutes: preReminderMinutes ?? this.preReminderMinutes,
-        vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,
-      );
-  AdhanPreferenceRow copyWithCompanion(AdhanPreferencesTableCompanion data) {
-    return AdhanPreferenceRow(
-      prayerName:
-          data.prayerName.present ? data.prayerName.value : this.prayerName,
-      adhanEnabled: data.adhanEnabled.present
-          ? data.adhanEnabled.value
-          : this.adhanEnabled,
-      audioVariant: data.audioVariant.present
-          ? data.audioVariant.value
-          : this.audioVariant,
-      volume: data.volume.present ? data.volume.value : this.volume,
-      snoozeDurationMinutes: data.snoozeDurationMinutes.present
-          ? data.snoozeDurationMinutes.value
-          : this.snoozeDurationMinutes,
-      maxSnoozeCount: data.maxSnoozeCount.present
-          ? data.maxSnoozeCount.value
-          : this.maxSnoozeCount,
-      preReminderMinutes: data.preReminderMinutes.present
-          ? data.preReminderMinutes.value
-          : this.preReminderMinutes,
-      vibrateEnabled: data.vibrateEnabled.present
-          ? data.vibrateEnabled.value
-          : this.vibrateEnabled,
-    );
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AdhanPreferenceRow(')
-          ..write('prayerName: $prayerName, ')
-          ..write('adhanEnabled: $adhanEnabled, ')
-          ..write('audioVariant: $audioVariant, ')
-          ..write('volume: $volume, ')
-          ..write('snoozeDurationMinutes: $snoozeDurationMinutes, ')
-          ..write('maxSnoozeCount: $maxSnoozeCount, ')
-          ..write('preReminderMinutes: $preReminderMinutes, ')
-          ..write('vibrateEnabled: $vibrateEnabled')
-          ..write(')'))
-        .toString();
-  }
-
-  @override
-  int get hashCode => Object.hash(
-      prayerName,
-      adhanEnabled,
-      audioVariant,
-      volume,
-      snoozeDurationMinutes,
-      maxSnoozeCount,
-      preReminderMinutes,
-      vibrateEnabled);
-  @override
-  bool operator ==(Object other) =>
-      identical(this, other) ||
-      (other is AdhanPreferenceRow &&
-          other.prayerName == this.prayerName &&
-          other.adhanEnabled == this.adhanEnabled &&
-          other.audioVariant == this.audioVariant &&
-          other.volume == this.volume &&
-          other.snoozeDurationMinutes == this.snoozeDurationMinutes &&
-          other.maxSnoozeCount == this.maxSnoozeCount &&
-          other.preReminderMinutes == this.preReminderMinutes &&
-          other.vibrateEnabled == this.vibrateEnabled);
-}
-
-class AdhanPreferencesTableCompanion
-    extends UpdateCompanion<AdhanPreferenceRow> {
-  final Value<String> prayerName;
-  final Value<bool> adhanEnabled;
-  final Value<String> audioVariant;
-  final Value<double> volume;
-  final Value<int> snoozeDurationMinutes;
-  final Value<int> maxSnoozeCount;
-  final Value<int> preReminderMinutes;
-  final Value<bool> vibrateEnabled;
-  final Value<int> rowid;
-  const AdhanPreferencesTableCompanion({
-    this.prayerName = const Value.absent(),
-    this.adhanEnabled = const Value.absent(),
-    this.audioVariant = const Value.absent(),
-    this.volume = const Value.absent(),
-    this.snoozeDurationMinutes = const Value.absent(),
-    this.maxSnoozeCount = const Value.absent(),
-    this.preReminderMinutes = const Value.absent(),
-    this.vibrateEnabled = const Value.absent(),
-    this.rowid = const Value.absent(),
-  });
-  AdhanPreferencesTableCompanion.insert({
-    required String prayerName,
-    this.adhanEnabled = const Value.absent(),
-    this.audioVariant = const Value.absent(),
-    this.volume = const Value.absent(),
-    this.snoozeDurationMinutes = const Value.absent(),
-    this.maxSnoozeCount = const Value.absent(),
-    this.preReminderMinutes = const Value.absent(),
-    this.vibrateEnabled = const Value.absent(),
-    this.rowid = const Value.absent(),
-  }) : prayerName = Value(prayerName);
-  static Insertable<AdhanPreferenceRow> custom({
-    Expression<String>? prayerName,
-    Expression<bool>? adhanEnabled,
-    Expression<String>? audioVariant,
-    Expression<double>? volume,
-    Expression<int>? snoozeDurationMinutes,
-    Expression<int>? maxSnoozeCount,
-    Expression<int>? preReminderMinutes,
-    Expression<bool>? vibrateEnabled,
-    Expression<int>? rowid,
-  }) {
-    return RawValuesInsertable({
-      if (prayerName != null) 'prayer_name': prayerName,
-      if (adhanEnabled != null) 'adhan_enabled': adhanEnabled,
-      if (audioVariant != null) 'audio_variant': audioVariant,
-      if (volume != null) 'volume': volume,
-      if (snoozeDurationMinutes != null)
-        'snooze_duration_minutes': snoozeDurationMinutes,
-      if (maxSnoozeCount != null) 'max_snooze_count': maxSnoozeCount,
-      if (preReminderMinutes != null)
-        'pre_reminder_minutes': preReminderMinutes,
-      if (vibrateEnabled != null) 'vibrate_enabled': vibrateEnabled,
-      if (rowid != null) 'rowid': rowid,
-    });
-  }
-
-  AdhanPreferencesTableCompanion copyWith(
-      {Value<String>? prayerName,
-      Value<bool>? adhanEnabled,
-      Value<String>? audioVariant,
-      Value<double>? volume,
-      Value<int>? snoozeDurationMinutes,
-      Value<int>? maxSnoozeCount,
-      Value<int>? preReminderMinutes,
-      Value<bool>? vibrateEnabled,
-      Value<int>? rowid}) {
-    return AdhanPreferencesTableCompanion(
-      prayerName: prayerName ?? this.prayerName,
-      adhanEnabled: adhanEnabled ?? this.adhanEnabled,
-      audioVariant: audioVariant ?? this.audioVariant,
-      volume: volume ?? this.volume,
-      snoozeDurationMinutes:
-          snoozeDurationMinutes ?? this.snoozeDurationMinutes,
-      maxSnoozeCount: maxSnoozeCount ?? this.maxSnoozeCount,
-      preReminderMinutes: preReminderMinutes ?? this.preReminderMinutes,
-      vibrateEnabled: vibrateEnabled ?? this.vibrateEnabled,
-      rowid: rowid ?? this.rowid,
-    );
-  }
-
-  @override
-  Map<String, Expression> toColumns(bool nullToAbsent) {
-    final map = <String, Expression>{};
-    if (prayerName.present) {
-      map['prayer_name'] = Variable<String>(prayerName.value);
-    }
-    if (adhanEnabled.present) {
-      map['adhan_enabled'] = Variable<bool>(adhanEnabled.value);
-    }
-    if (audioVariant.present) {
-      map['audio_variant'] = Variable<String>(audioVariant.value);
-    }
-    if (volume.present) {
-      map['volume'] = Variable<double>(volume.value);
-    }
-    if (snoozeDurationMinutes.present) {
-      map['snooze_duration_minutes'] =
-          Variable<int>(snoozeDurationMinutes.value);
-    }
-    if (maxSnoozeCount.present) {
-      map['max_snooze_count'] = Variable<int>(maxSnoozeCount.value);
-    }
-    if (preReminderMinutes.present) {
-      map['pre_reminder_minutes'] = Variable<int>(preReminderMinutes.value);
-    }
-    if (vibrateEnabled.present) {
-      map['vibrate_enabled'] = Variable<bool>(vibrateEnabled.value);
-    }
-    if (rowid.present) {
-      map['rowid'] = Variable<int>(rowid.value);
-    }
-    return map;
-  }
-
-  @override
-  String toString() {
-    return (StringBuffer('AdhanPreferencesTableCompanion(')
-          ..write('prayerName: $prayerName, ')
-          ..write('adhanEnabled: $adhanEnabled, ')
-          ..write('audioVariant: $audioVariant, ')
-          ..write('volume: $volume, ')
-          ..write('snoozeDurationMinutes: $snoozeDurationMinutes, ')
-          ..write('maxSnoozeCount: $maxSnoozeCount, ')
-          ..write('preReminderMinutes: $preReminderMinutes, ')
-          ..write('vibrateEnabled: $vibrateEnabled, ')
-          ..write('rowid: $rowid')
-          ..write(')'))
-        .toString();
-  }
-}
-
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3028,14 +2648,12 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $QazaQueueTable qazaQueue = $QazaQueueTable(this);
   late final $SettingsTable settings = $SettingsTable(this);
   late final $PrayerTimesTable prayerTimes = $PrayerTimesTable(this);
-  late final $AdhanPreferencesTableTable adhanPreferencesTable =
-      $AdhanPreferencesTableTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities =>
-      [prayers, qazaQueue, settings, prayerTimes, adhanPreferencesTable];
+      [prayers, qazaQueue, settings, prayerTimes];
 }
 
 typedef $$PrayersTableCreateCompanionBuilder = PrayersCompanion Function({
@@ -3446,16 +3064,18 @@ typedef $$SettingsTableCreateCompanionBuilder = SettingsCompanion Function({
   Value<String?> displayName,
   Value<bool> isGuest,
   Value<bool> hasExistingQaza,
-  Value<bool> enableAdhanAlerts,
   Value<bool> enableQazaReminders,
   Value<DateTime> createdAt,
   Value<bool> graceModeEnabled,
+  Value<String> scheduledAlarmsJson,
   Value<String?> prayerTimesCacheSignature,
   Value<bool> prayerGateEnabled,
   Value<bool> systemOverlayEnabled,
   Value<bool> systemOverlayPermissionGranted,
   Value<String?> lastGraceBypassed,
   Value<String> blockedAppPackages,
+  Value<String> adhanPrayers,
+  Value<String?> adhanSound,
 });
 typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<int> id,
@@ -3477,16 +3097,18 @@ typedef $$SettingsTableUpdateCompanionBuilder = SettingsCompanion Function({
   Value<String?> displayName,
   Value<bool> isGuest,
   Value<bool> hasExistingQaza,
-  Value<bool> enableAdhanAlerts,
   Value<bool> enableQazaReminders,
   Value<DateTime> createdAt,
   Value<bool> graceModeEnabled,
+  Value<String> scheduledAlarmsJson,
   Value<String?> prayerTimesCacheSignature,
   Value<bool> prayerGateEnabled,
   Value<bool> systemOverlayEnabled,
   Value<bool> systemOverlayPermissionGranted,
   Value<String?> lastGraceBypassed,
   Value<String> blockedAppPackages,
+  Value<String> adhanPrayers,
+  Value<String?> adhanSound,
 });
 
 class $$SettingsTableFilterComposer
@@ -3564,10 +3186,6 @@ class $$SettingsTableFilterComposer
       column: $table.hasExistingQaza,
       builder: (column) => ColumnFilters(column));
 
-  ColumnFilters<bool> get enableAdhanAlerts => $composableBuilder(
-      column: $table.enableAdhanAlerts,
-      builder: (column) => ColumnFilters(column));
-
   ColumnFilters<bool> get enableQazaReminders => $composableBuilder(
       column: $table.enableQazaReminders,
       builder: (column) => ColumnFilters(column));
@@ -3577,6 +3195,10 @@ class $$SettingsTableFilterComposer
 
   ColumnFilters<bool> get graceModeEnabled => $composableBuilder(
       column: $table.graceModeEnabled,
+      builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get scheduledAlarmsJson => $composableBuilder(
+      column: $table.scheduledAlarmsJson,
       builder: (column) => ColumnFilters(column));
 
   ColumnFilters<String> get prayerTimesCacheSignature => $composableBuilder(
@@ -3602,6 +3224,12 @@ class $$SettingsTableFilterComposer
   ColumnFilters<String> get blockedAppPackages => $composableBuilder(
       column: $table.blockedAppPackages,
       builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get adhanPrayers => $composableBuilder(
+      column: $table.adhanPrayers, builder: (column) => ColumnFilters(column));
+
+  ColumnFilters<String> get adhanSound => $composableBuilder(
+      column: $table.adhanSound, builder: (column) => ColumnFilters(column));
 }
 
 class $$SettingsTableOrderingComposer
@@ -3680,10 +3308,6 @@ class $$SettingsTableOrderingComposer
       column: $table.hasExistingQaza,
       builder: (column) => ColumnOrderings(column));
 
-  ColumnOrderings<bool> get enableAdhanAlerts => $composableBuilder(
-      column: $table.enableAdhanAlerts,
-      builder: (column) => ColumnOrderings(column));
-
   ColumnOrderings<bool> get enableQazaReminders => $composableBuilder(
       column: $table.enableQazaReminders,
       builder: (column) => ColumnOrderings(column));
@@ -3693,6 +3317,10 @@ class $$SettingsTableOrderingComposer
 
   ColumnOrderings<bool> get graceModeEnabled => $composableBuilder(
       column: $table.graceModeEnabled,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get scheduledAlarmsJson => $composableBuilder(
+      column: $table.scheduledAlarmsJson,
       builder: (column) => ColumnOrderings(column));
 
   ColumnOrderings<String> get prayerTimesCacheSignature => $composableBuilder(
@@ -3719,6 +3347,13 @@ class $$SettingsTableOrderingComposer
   ColumnOrderings<String> get blockedAppPackages => $composableBuilder(
       column: $table.blockedAppPackages,
       builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get adhanPrayers => $composableBuilder(
+      column: $table.adhanPrayers,
+      builder: (column) => ColumnOrderings(column));
+
+  ColumnOrderings<String> get adhanSound => $composableBuilder(
+      column: $table.adhanSound, builder: (column) => ColumnOrderings(column));
 }
 
 class $$SettingsTableAnnotationComposer
@@ -3787,9 +3422,6 @@ class $$SettingsTableAnnotationComposer
   GeneratedColumn<bool> get hasExistingQaza => $composableBuilder(
       column: $table.hasExistingQaza, builder: (column) => column);
 
-  GeneratedColumn<bool> get enableAdhanAlerts => $composableBuilder(
-      column: $table.enableAdhanAlerts, builder: (column) => column);
-
   GeneratedColumn<bool> get enableQazaReminders => $composableBuilder(
       column: $table.enableQazaReminders, builder: (column) => column);
 
@@ -3798,6 +3430,9 @@ class $$SettingsTableAnnotationComposer
 
   GeneratedColumn<bool> get graceModeEnabled => $composableBuilder(
       column: $table.graceModeEnabled, builder: (column) => column);
+
+  GeneratedColumn<String> get scheduledAlarmsJson => $composableBuilder(
+      column: $table.scheduledAlarmsJson, builder: (column) => column);
 
   GeneratedColumn<String> get prayerTimesCacheSignature => $composableBuilder(
       column: $table.prayerTimesCacheSignature, builder: (column) => column);
@@ -3818,6 +3453,12 @@ class $$SettingsTableAnnotationComposer
 
   GeneratedColumn<String> get blockedAppPackages => $composableBuilder(
       column: $table.blockedAppPackages, builder: (column) => column);
+
+  GeneratedColumn<String> get adhanPrayers => $composableBuilder(
+      column: $table.adhanPrayers, builder: (column) => column);
+
+  GeneratedColumn<String> get adhanSound => $composableBuilder(
+      column: $table.adhanSound, builder: (column) => column);
 }
 
 class $$SettingsTableTableManager extends RootTableManager<
@@ -3862,16 +3503,18 @@ class $$SettingsTableTableManager extends RootTableManager<
             Value<String?> displayName = const Value.absent(),
             Value<bool> isGuest = const Value.absent(),
             Value<bool> hasExistingQaza = const Value.absent(),
-            Value<bool> enableAdhanAlerts = const Value.absent(),
             Value<bool> enableQazaReminders = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<bool> graceModeEnabled = const Value.absent(),
+            Value<String> scheduledAlarmsJson = const Value.absent(),
             Value<String?> prayerTimesCacheSignature = const Value.absent(),
             Value<bool> prayerGateEnabled = const Value.absent(),
             Value<bool> systemOverlayEnabled = const Value.absent(),
             Value<bool> systemOverlayPermissionGranted = const Value.absent(),
             Value<String?> lastGraceBypassed = const Value.absent(),
             Value<String> blockedAppPackages = const Value.absent(),
+            Value<String> adhanPrayers = const Value.absent(),
+            Value<String?> adhanSound = const Value.absent(),
           }) =>
               SettingsCompanion(
             id: id,
@@ -3893,16 +3536,18 @@ class $$SettingsTableTableManager extends RootTableManager<
             displayName: displayName,
             isGuest: isGuest,
             hasExistingQaza: hasExistingQaza,
-            enableAdhanAlerts: enableAdhanAlerts,
             enableQazaReminders: enableQazaReminders,
             createdAt: createdAt,
             graceModeEnabled: graceModeEnabled,
+            scheduledAlarmsJson: scheduledAlarmsJson,
             prayerTimesCacheSignature: prayerTimesCacheSignature,
             prayerGateEnabled: prayerGateEnabled,
             systemOverlayEnabled: systemOverlayEnabled,
             systemOverlayPermissionGranted: systemOverlayPermissionGranted,
             lastGraceBypassed: lastGraceBypassed,
             blockedAppPackages: blockedAppPackages,
+            adhanPrayers: adhanPrayers,
+            adhanSound: adhanSound,
           ),
           createCompanionCallback: ({
             Value<int> id = const Value.absent(),
@@ -3924,16 +3569,18 @@ class $$SettingsTableTableManager extends RootTableManager<
             Value<String?> displayName = const Value.absent(),
             Value<bool> isGuest = const Value.absent(),
             Value<bool> hasExistingQaza = const Value.absent(),
-            Value<bool> enableAdhanAlerts = const Value.absent(),
             Value<bool> enableQazaReminders = const Value.absent(),
             Value<DateTime> createdAt = const Value.absent(),
             Value<bool> graceModeEnabled = const Value.absent(),
+            Value<String> scheduledAlarmsJson = const Value.absent(),
             Value<String?> prayerTimesCacheSignature = const Value.absent(),
             Value<bool> prayerGateEnabled = const Value.absent(),
             Value<bool> systemOverlayEnabled = const Value.absent(),
             Value<bool> systemOverlayPermissionGranted = const Value.absent(),
             Value<String?> lastGraceBypassed = const Value.absent(),
             Value<String> blockedAppPackages = const Value.absent(),
+            Value<String> adhanPrayers = const Value.absent(),
+            Value<String?> adhanSound = const Value.absent(),
           }) =>
               SettingsCompanion.insert(
             id: id,
@@ -3955,16 +3602,18 @@ class $$SettingsTableTableManager extends RootTableManager<
             displayName: displayName,
             isGuest: isGuest,
             hasExistingQaza: hasExistingQaza,
-            enableAdhanAlerts: enableAdhanAlerts,
             enableQazaReminders: enableQazaReminders,
             createdAt: createdAt,
             graceModeEnabled: graceModeEnabled,
+            scheduledAlarmsJson: scheduledAlarmsJson,
             prayerTimesCacheSignature: prayerTimesCacheSignature,
             prayerGateEnabled: prayerGateEnabled,
             systemOverlayEnabled: systemOverlayEnabled,
             systemOverlayPermissionGranted: systemOverlayPermissionGranted,
             lastGraceBypassed: lastGraceBypassed,
             blockedAppPackages: blockedAppPackages,
+            adhanPrayers: adhanPrayers,
+            adhanSound: adhanSound,
           ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -4176,241 +3825,6 @@ typedef $$PrayerTimesTableProcessedTableManager = ProcessedTableManager<
     (PrayerTime, BaseReferences<_$AppDatabase, $PrayerTimesTable, PrayerTime>),
     PrayerTime,
     PrefetchHooks Function()>;
-typedef $$AdhanPreferencesTableTableCreateCompanionBuilder
-    = AdhanPreferencesTableCompanion Function({
-  required String prayerName,
-  Value<bool> adhanEnabled,
-  Value<String> audioVariant,
-  Value<double> volume,
-  Value<int> snoozeDurationMinutes,
-  Value<int> maxSnoozeCount,
-  Value<int> preReminderMinutes,
-  Value<bool> vibrateEnabled,
-  Value<int> rowid,
-});
-typedef $$AdhanPreferencesTableTableUpdateCompanionBuilder
-    = AdhanPreferencesTableCompanion Function({
-  Value<String> prayerName,
-  Value<bool> adhanEnabled,
-  Value<String> audioVariant,
-  Value<double> volume,
-  Value<int> snoozeDurationMinutes,
-  Value<int> maxSnoozeCount,
-  Value<int> preReminderMinutes,
-  Value<bool> vibrateEnabled,
-  Value<int> rowid,
-});
-
-class $$AdhanPreferencesTableTableFilterComposer
-    extends Composer<_$AppDatabase, $AdhanPreferencesTableTable> {
-  $$AdhanPreferencesTableTableFilterComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnFilters<String> get prayerName => $composableBuilder(
-      column: $table.prayerName, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get adhanEnabled => $composableBuilder(
-      column: $table.adhanEnabled, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<String> get audioVariant => $composableBuilder(
-      column: $table.audioVariant, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<double> get volume => $composableBuilder(
-      column: $table.volume, builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get snoozeDurationMinutes => $composableBuilder(
-      column: $table.snoozeDurationMinutes,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get maxSnoozeCount => $composableBuilder(
-      column: $table.maxSnoozeCount,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<int> get preReminderMinutes => $composableBuilder(
-      column: $table.preReminderMinutes,
-      builder: (column) => ColumnFilters(column));
-
-  ColumnFilters<bool> get vibrateEnabled => $composableBuilder(
-      column: $table.vibrateEnabled,
-      builder: (column) => ColumnFilters(column));
-}
-
-class $$AdhanPreferencesTableTableOrderingComposer
-    extends Composer<_$AppDatabase, $AdhanPreferencesTableTable> {
-  $$AdhanPreferencesTableTableOrderingComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  ColumnOrderings<String> get prayerName => $composableBuilder(
-      column: $table.prayerName, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get adhanEnabled => $composableBuilder(
-      column: $table.adhanEnabled,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<String> get audioVariant => $composableBuilder(
-      column: $table.audioVariant,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<double> get volume => $composableBuilder(
-      column: $table.volume, builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get snoozeDurationMinutes => $composableBuilder(
-      column: $table.snoozeDurationMinutes,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get maxSnoozeCount => $composableBuilder(
-      column: $table.maxSnoozeCount,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<int> get preReminderMinutes => $composableBuilder(
-      column: $table.preReminderMinutes,
-      builder: (column) => ColumnOrderings(column));
-
-  ColumnOrderings<bool> get vibrateEnabled => $composableBuilder(
-      column: $table.vibrateEnabled,
-      builder: (column) => ColumnOrderings(column));
-}
-
-class $$AdhanPreferencesTableTableAnnotationComposer
-    extends Composer<_$AppDatabase, $AdhanPreferencesTableTable> {
-  $$AdhanPreferencesTableTableAnnotationComposer({
-    required super.$db,
-    required super.$table,
-    super.joinBuilder,
-    super.$addJoinBuilderToRootComposer,
-    super.$removeJoinBuilderFromRootComposer,
-  });
-  GeneratedColumn<String> get prayerName => $composableBuilder(
-      column: $table.prayerName, builder: (column) => column);
-
-  GeneratedColumn<bool> get adhanEnabled => $composableBuilder(
-      column: $table.adhanEnabled, builder: (column) => column);
-
-  GeneratedColumn<String> get audioVariant => $composableBuilder(
-      column: $table.audioVariant, builder: (column) => column);
-
-  GeneratedColumn<double> get volume =>
-      $composableBuilder(column: $table.volume, builder: (column) => column);
-
-  GeneratedColumn<int> get snoozeDurationMinutes => $composableBuilder(
-      column: $table.snoozeDurationMinutes, builder: (column) => column);
-
-  GeneratedColumn<int> get maxSnoozeCount => $composableBuilder(
-      column: $table.maxSnoozeCount, builder: (column) => column);
-
-  GeneratedColumn<int> get preReminderMinutes => $composableBuilder(
-      column: $table.preReminderMinutes, builder: (column) => column);
-
-  GeneratedColumn<bool> get vibrateEnabled => $composableBuilder(
-      column: $table.vibrateEnabled, builder: (column) => column);
-}
-
-class $$AdhanPreferencesTableTableTableManager extends RootTableManager<
-    _$AppDatabase,
-    $AdhanPreferencesTableTable,
-    AdhanPreferenceRow,
-    $$AdhanPreferencesTableTableFilterComposer,
-    $$AdhanPreferencesTableTableOrderingComposer,
-    $$AdhanPreferencesTableTableAnnotationComposer,
-    $$AdhanPreferencesTableTableCreateCompanionBuilder,
-    $$AdhanPreferencesTableTableUpdateCompanionBuilder,
-    (
-      AdhanPreferenceRow,
-      BaseReferences<_$AppDatabase, $AdhanPreferencesTableTable,
-          AdhanPreferenceRow>
-    ),
-    AdhanPreferenceRow,
-    PrefetchHooks Function()> {
-  $$AdhanPreferencesTableTableTableManager(
-      _$AppDatabase db, $AdhanPreferencesTableTable table)
-      : super(TableManagerState(
-          db: db,
-          table: table,
-          createFilteringComposer: () =>
-              $$AdhanPreferencesTableTableFilterComposer(
-                  $db: db, $table: table),
-          createOrderingComposer: () =>
-              $$AdhanPreferencesTableTableOrderingComposer(
-                  $db: db, $table: table),
-          createComputedFieldComposer: () =>
-              $$AdhanPreferencesTableTableAnnotationComposer(
-                  $db: db, $table: table),
-          updateCompanionCallback: ({
-            Value<String> prayerName = const Value.absent(),
-            Value<bool> adhanEnabled = const Value.absent(),
-            Value<String> audioVariant = const Value.absent(),
-            Value<double> volume = const Value.absent(),
-            Value<int> snoozeDurationMinutes = const Value.absent(),
-            Value<int> maxSnoozeCount = const Value.absent(),
-            Value<int> preReminderMinutes = const Value.absent(),
-            Value<bool> vibrateEnabled = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AdhanPreferencesTableCompanion(
-            prayerName: prayerName,
-            adhanEnabled: adhanEnabled,
-            audioVariant: audioVariant,
-            volume: volume,
-            snoozeDurationMinutes: snoozeDurationMinutes,
-            maxSnoozeCount: maxSnoozeCount,
-            preReminderMinutes: preReminderMinutes,
-            vibrateEnabled: vibrateEnabled,
-            rowid: rowid,
-          ),
-          createCompanionCallback: ({
-            required String prayerName,
-            Value<bool> adhanEnabled = const Value.absent(),
-            Value<String> audioVariant = const Value.absent(),
-            Value<double> volume = const Value.absent(),
-            Value<int> snoozeDurationMinutes = const Value.absent(),
-            Value<int> maxSnoozeCount = const Value.absent(),
-            Value<int> preReminderMinutes = const Value.absent(),
-            Value<bool> vibrateEnabled = const Value.absent(),
-            Value<int> rowid = const Value.absent(),
-          }) =>
-              AdhanPreferencesTableCompanion.insert(
-            prayerName: prayerName,
-            adhanEnabled: adhanEnabled,
-            audioVariant: audioVariant,
-            volume: volume,
-            snoozeDurationMinutes: snoozeDurationMinutes,
-            maxSnoozeCount: maxSnoozeCount,
-            preReminderMinutes: preReminderMinutes,
-            vibrateEnabled: vibrateEnabled,
-            rowid: rowid,
-          ),
-          withReferenceMapper: (p0) => p0
-              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
-              .toList(),
-          prefetchHooksCallback: null,
-        ));
-}
-
-typedef $$AdhanPreferencesTableTableProcessedTableManager
-    = ProcessedTableManager<
-        _$AppDatabase,
-        $AdhanPreferencesTableTable,
-        AdhanPreferenceRow,
-        $$AdhanPreferencesTableTableFilterComposer,
-        $$AdhanPreferencesTableTableOrderingComposer,
-        $$AdhanPreferencesTableTableAnnotationComposer,
-        $$AdhanPreferencesTableTableCreateCompanionBuilder,
-        $$AdhanPreferencesTableTableUpdateCompanionBuilder,
-        (
-          AdhanPreferenceRow,
-          BaseReferences<_$AppDatabase, $AdhanPreferencesTableTable,
-              AdhanPreferenceRow>
-        ),
-        AdhanPreferenceRow,
-        PrefetchHooks Function()>;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -4423,6 +3837,4 @@ class $AppDatabaseManager {
       $$SettingsTableTableManager(_db, _db.settings);
   $$PrayerTimesTableTableManager get prayerTimes =>
       $$PrayerTimesTableTableManager(_db, _db.prayerTimes);
-  $$AdhanPreferencesTableTableTableManager get adhanPreferencesTable =>
-      $$AdhanPreferencesTableTableTableManager(_db, _db.adhanPreferencesTable);
 }

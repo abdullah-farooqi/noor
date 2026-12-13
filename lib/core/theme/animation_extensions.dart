@@ -82,7 +82,16 @@ class _BreathingCardState extends State<BreathingCard>
       duration: const Duration(seconds: 4),
     );
     _pulse = CurvedAnimation(parent: _controller, curve: Curves.easeInOut);
-    _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.of(context).disableAnimations) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: true);
+    }
   }
 
   @override

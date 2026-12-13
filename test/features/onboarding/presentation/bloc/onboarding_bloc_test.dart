@@ -83,6 +83,9 @@ void main() {
     when(() => settingsRepository.saveSettings(any())).thenAnswer(
       (_) async => const Right(null),
     );
+    when(() => settingsRepository.saveOnboardingSetup(any())).thenAnswer(
+      (_) async => const Right(null),
+    );
     when(() => prayerRepository.assignQazaToToday(any())).thenAnswer(
       (_) async => const Right(null),
     );
@@ -114,7 +117,8 @@ void main() {
       ),
     ],
     verify: (_) {
-      verify(() => settingsRepository.saveSettings(any())).called(2);
+      verify(() => settingsRepository.saveOnboardingSetup(any())).called(1);
+      verify(() => settingsRepository.saveSettings(any())).called(1);
       verifyNever(
         () => notificationScheduler.configureNotifications(
           any(),
@@ -151,7 +155,8 @@ void main() {
     act: (b) => b.add(OnboardingSubmit()),
     verify: (b) {
       expect(b.state.status, OnboardingStatus.success);
-      verify(() => settingsRepository.saveSettings(any())).called(2);
+      verify(() => settingsRepository.saveOnboardingSetup(any())).called(1);
+      verify(() => settingsRepository.saveSettings(any())).called(1);
     },
   );
 
@@ -199,7 +204,7 @@ void main() {
     'submit ignores duplicate submissions while in progress',
     build: () {
       stubCommonSubmitSuccess();
-      when(() => settingsRepository.saveSettings(any())).thenAnswer(
+      when(() => settingsRepository.saveOnboardingSetup(any())).thenAnswer(
         (_) async {
           await Future<void>.delayed(const Duration(milliseconds: 50));
           return const Right(null);
@@ -217,7 +222,9 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 100));
     },
     verify: (_) {
-      verify(() => settingsRepository.saveSettings(any())).called(2);
+      verify(() => settingsRepository.saveOnboardingSetup(any())).called(1);
+      verify(() => settingsRepository.saveSettings(any())).called(1);
     },
   );
 }
+

@@ -32,7 +32,6 @@ class SettingsRepositoryImpl implements SettingsRepository {
       displayName: row.displayName,
       isGuest: row.isGuest,
       hasExistingQaza: row.hasExistingQaza,
-      enableAdhanAlerts: row.enableAdhanAlerts,
       enableQazaReminders: row.enableQazaReminders,
       createdAt: row.createdAt,
       graceModeEnabled: row.graceModeEnabled,
@@ -42,6 +41,8 @@ class SettingsRepositoryImpl implements SettingsRepository {
       systemOverlayPermissionGranted: row.systemOverlayPermissionGranted,
       lastGraceBypassed: row.lastGraceBypassed,
       blockedAppPackagesJson: row.blockedAppPackages,
+      adhanPrayers: row.adhanPrayers,
+      adhanSound: row.adhanSound ?? '',
     );
   }
 
@@ -58,6 +59,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
     } catch (e) {
       return Left(CacheFailure('Failed to get settings: $e'));
     }
+  }
+
+  @override
+  Stream<SettingsEntity> watchSettings() {
+    return (_db.select(_db.settings)..where((s) => s.id.equals(1)))
+        .watchSingleOrNull()
+        .map((row) => row != null ? _toDomainSettings(row) : SettingsEntity.empty());
   }
 
   @override
@@ -83,26 +91,75 @@ class SettingsRepositoryImpl implements SettingsRepository {
         displayName: Value(settings.displayName),
         isGuest: Value(settings.isGuest),
         hasExistingQaza: Value(settings.hasExistingQaza),
-        enableAdhanAlerts: Value(settings.enableAdhanAlerts),
         enableQazaReminders: Value(settings.enableQazaReminders),
         createdAt: Value(settings.createdAt ?? DateTime.now()),
         graceModeEnabled: Value(settings.graceModeEnabled),
-        prayerTimesCacheSignature: const Value(null),
         prayerGateEnabled: Value(settings.prayerGateEnabled),
         systemOverlayEnabled: Value(settings.systemOverlayEnabled),
         systemOverlayPermissionGranted:
             Value(settings.systemOverlayPermissionGranted),
         lastGraceBypassed: Value(settings.lastGraceBypassed),
         blockedAppPackages: Value(settings.blockedAppPackagesJson),
+        adhanPrayers: Value(settings.adhanPrayers),
+        adhanSound: Value(settings.adhanSound),
       );
 
-      // Clear cached prayer times so that they are re-fetched for the new settings/location
-      await _db.delete(_db.prayerTimes).go();
-
+      // Cached prayer times are invalidated by the location signature, not here.
       await _db.into(_db.settings).insertOnConflictUpdate(companion);
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to save settings: $e'));
+    }
+  }
+
+  /// Bug 1.10: Saves the onboarding draft inside a Drift transaction WITHOUT
+  /// clearing the prayer_times cache. Called as the very first DB write in the
+  /// onboarding submit flow so a process-kill mid-flow leaves the row consistent.
+  @override
+  Future<Either<Failure, void>> saveOnboardingSetup(
+    SettingsEntity settings,
+  ) async {
+    try {
+      await _db.transaction(() async {
+        final companion = SettingsCompanion(
+          id: const Value(1),
+          name: Value(settings.name),
+          city: Value(settings.city),
+          country: Value(settings.country),
+          calculationMethod: Value(settings.calculationMethod),
+          madhab: Value(settings.madhab),
+          dailyQazaGoal: Value(settings.dailyQazaGoal),
+          streaksVisible: Value(settings.streaksVisible),
+          notificationsEnabled: Value(settings.notificationsEnabled),
+          exactAlarmPermitted: Value(settings.exactAlarmPermitted),
+          batteryWhitelistConfirmed: Value(settings.batteryWhitelistConfirmed),
+          onboardingComplete: const Value(false), // Always false in draft phase.
+          locationManualOverride: Value(settings.locationManualOverride),
+          lastGraceModeResetDate: Value(settings.lastGraceModeResetDate),
+          firebaseUid: Value(settings.firebaseUid),
+          email: Value(settings.email),
+          displayName: Value(settings.displayName),
+          isGuest: Value(settings.isGuest),
+          hasExistingQaza: Value(settings.hasExistingQaza),
+          enableQazaReminders: Value(settings.enableQazaReminders),
+          createdAt: Value(settings.createdAt ?? DateTime.now()),
+          graceModeEnabled: Value(settings.graceModeEnabled),
+          prayerGateEnabled: Value(settings.prayerGateEnabled),
+          systemOverlayEnabled: Value(settings.systemOverlayEnabled),
+          systemOverlayPermissionGranted:
+              Value(settings.systemOverlayPermissionGranted),
+          lastGraceBypassed: Value(settings.lastGraceBypassed),
+          blockedAppPackages: Value(settings.blockedAppPackagesJson),
+        adhanPrayers: Value(settings.adhanPrayers),
+        adhanSound: Value(settings.adhanSound),
+          // Note: prayerTimesCacheSignature is NOT reset here — no cache exists
+          // yet during onboarding. Preserving the default null is correct.
+        );
+        await _db.into(_db.settings).insertOnConflictUpdate(companion);
+      });
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to save onboarding setup: $e'));
     }
   }
 
@@ -142,18 +199,7 @@ class SettingsRepositoryImpl implements SettingsRepository {
         await _db.delete(_db.prayers).go();
         await _db.delete(_db.qazaQueue).go();
         await _db.delete(_db.prayerTimes).go();
-        await _db.delete(_db.adhanPreferencesTable).go();
         await _db.delete(_db.settings).go();
-
-        final prayersList = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
-        for (final prayer in prayersList) {
-          await _db.into(_db.adhanPreferencesTable).insert(
-            AdhanPreferencesTableCompanion.insert(
-              prayerName: prayer,
-              audioVariant: Value(prayer == 'FAJR' ? 'fajr_standard' : 'standard'),
-            ),
-          );
-        }
       });
       return const Right(null);
     } catch (e) {

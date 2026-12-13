@@ -1,8 +1,11 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/errors/failures.dart';
+import 'package:noor/features/background/domain/services/background_task_service.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
+import 'package:noor/features/prayer_gate/domain/services/prayer_gate_alarm_scheduler.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 import 'package:noor/features/settings/domain/repositories/settings_repository.dart';
 
@@ -13,11 +16,17 @@ class AppMaintenanceService {
   final PrayerRepository _prayerRepository;
   final SettingsRepository _settingsRepository;
   final NotificationSchedulerService _notificationScheduler;
+  final PrayerGateAlarmScheduler _prayerGateAlarmScheduler;
+  final BackgroundTaskService _backgroundTaskService;
+  final PrayerTimesRepository _prayerTimesRepository;
 
   AppMaintenanceService(
     this._prayerRepository,
     this._settingsRepository,
     this._notificationScheduler,
+    this._prayerGateAlarmScheduler,
+    this._backgroundTaskService,
+    this._prayerTimesRepository,
   );
 
   Future<Either<Failure, SettingsEntity>> runAppOpenMaintenance() async {
@@ -30,6 +39,19 @@ class AppMaintenanceService {
 
       final autoMark = await runAutoMarkMaintenance();
       if (autoMark.isLeft()) return autoMark;
+
+      // Reschedule gate windows on every app open so alarms are always fresh.
+      await _prayerGateAlarmScheduler.scheduleUpcomingWindows();
+
+      // Bug 1.8: Schedule the daily plan WorkManager task here (mutation),
+      // not in _onLoadDashboard (which is a pure-read path).
+      final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(
+        DateTime.now(),
+      );
+      timesResult.fold(
+        (_) {},
+        (times) => _backgroundTaskService.scheduleDailyPlanAtFajr(times.fajr),
+      );
 
       final heartbeat = await runHeartbeatMaintenance();
       if (heartbeat.isLeft()) return heartbeat;
@@ -85,9 +107,16 @@ class AppMaintenanceService {
   Future<Either<Failure, SettingsEntity>> runHeartbeatMaintenance() async {
     final settingsResult = await _settingsRepository.getSettings();
     return settingsResult.fold(Left.new, (settings) async {
-      if (!settings.onboardingComplete || !settings.notificationsEnabled) {
-        return Right(settings);
+      if (!settings.onboardingComplete) return Right(settings);
+
+      // Bug 4: Gate alarms are independent of the notifications toggle.
+      // Reschedule them before checking notificationsEnabled so users who
+      // have notifications disabled but Prayer Gate enabled still get alarms.
+      if (settings.prayerGateEnabled && settings.systemOverlayEnabled) {
+        await _prayerGateAlarmScheduler.scheduleUpcomingWindows();
       }
+
+      if (!settings.notificationsEnabled) return Right(settings);
 
       final notificationResult = await _notificationScheduler
           .configureNotifications(settings, requestPermission: false);
@@ -107,9 +136,15 @@ class AppMaintenanceService {
   Future<Either<Failure, SettingsEntity>> runWatchdogMaintenance() async {
     final settingsResult = await _settingsRepository.getSettings();
     return settingsResult.fold(Left.new, (settings) async {
-      if (!settings.onboardingComplete || !settings.notificationsEnabled) {
-        return Right(settings);
+      if (!settings.onboardingComplete) return Right(settings);
+
+      // Bug 2: Gate alarms must be restored by the watchdog independently of
+      // notificationsEnabled (they were previously never rescheduled here).
+      if (settings.prayerGateEnabled && settings.systemOverlayEnabled) {
+        await _prayerGateAlarmScheduler.scheduleUpcomingWindows();
       }
+
+      if (!settings.notificationsEnabled) return Right(settings);
 
       final hasUpcoming = await _notificationScheduler
           .hasUpcomingNotificationsWithin(watchdogWindow);
