@@ -1,3 +1,5 @@
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/calendar/domain/hijri_date.dart';
 import 'package:noor/core/widgets/load_failure.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -108,6 +110,18 @@ class DashboardPage extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: Theme.of(context).textTheme.bodyLarge
                                   ?.copyWith(color: AppColors.missedState),
+                            ),
+                            Text(
+                              formatHijri(
+                                hijriOf(
+                                  now,
+                                  adjust: state.settings?.hijriAdjustment ?? 0,
+                                ),
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: AppColors.primary),
                             ),
                             BlocBuilder<AuthBloc, AuthState>(
                               builder: (context, authState) {
@@ -426,7 +440,7 @@ class DashboardPage extends StatelessWidget {
               const SizedBox(width: AppSpacing.tight),
               Expanded(
                 child: Text(
-                  'Your recent ${entry.prayerName.displayName} was marked missed. Did you pray it?',
+                  'Your recent ${entry.prayerName.nameOn(dateFromEpochDay(entry.date), attends: context.read<DashboardBloc>().state.settings?.jumuahEnabled ?? true)} was marked missed. Did you pray it?',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w500,
@@ -731,7 +745,10 @@ class DashboardPage extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      prayer.prayerName.displayName,
+                      prayer.prayerName.nameOn(
+                        dateFromEpochDay(prayer.date),
+                        attends: _attendsJumuah(context),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -764,7 +781,10 @@ class DashboardPage extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        prayer.prayerName.arabicName,
+                        prayer.prayerName.arabicNameOn(
+                          dateFromEpochDay(prayer.date),
+                          attends: _attendsJumuah(context),
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -812,6 +832,9 @@ class DashboardPage extends StatelessWidget {
 
 /// Qamar reacting to today's prayers. Selects only what changes the mood so
 /// the per-second countdown does not rebuild it.
+bool _attendsJumuah(BuildContext context) =>
+    context.read<DashboardBloc>().state.settings?.jumuahEnabled ?? true;
+
 class _DashboardMascot extends StatelessWidget {
   const _DashboardMascot();
 
@@ -876,6 +899,7 @@ typedef _HeroCardData = ({
   PrayerName? activePrayer,
   List<PrayerEntry> todayPrayers,
   String? city,
+  bool attendsJumuah,
 });
 
 class _DashboardHeroCard extends StatelessWidget {
@@ -907,11 +931,18 @@ class _DashboardHeroCard extends StatelessWidget {
         activePrayer: state.activePrayer,
         todayPrayers: state.todayPrayers,
         city: state.settings?.city,
+        attendsJumuah: state.settings?.jumuahEnabled ?? true,
       ),
       builder: (context, data) {
         final hasNext = data.nextPrayer != null;
-        final nextName = hasNext ? data.nextPrayer!.displayName : 'Fajr';
-        final arabicName = hasNext ? data.nextPrayer!.arabicName : 'الفجر';
+        final today = DateTime.now();
+        final attends = data.attendsJumuah;
+        final nextName = hasNext
+            ? data.nextPrayer!.nameOn(today, attends: attends)
+            : 'Fajr';
+        final arabicName = hasNext
+            ? data.nextPrayer!.arabicNameOn(today, attends: attends)
+            : 'الفجر';
         final entry = _activePrayerEntry(data);
         final showActions =
             entry != null && entry.status == PrayerStatus.notLogged;
@@ -1029,7 +1060,7 @@ class _DashboardHeroCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
-                      '${entry.prayerName.displayName} window is open',
+                      '${entry.prayerName.nameOn(today, attends: attends)} window is open',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppColors.onHero,
                         fontWeight: FontWeight.bold,

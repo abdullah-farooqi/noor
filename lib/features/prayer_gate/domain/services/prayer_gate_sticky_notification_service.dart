@@ -9,14 +9,17 @@ class PrayerGateStickyNotificationService {
 
   PrayerGateStickyNotificationService(this._notificationRepository);
 
-  Future<void> sync(GateState gateState) async {
+  Future<void> sync(GateState gateState, {bool attendsJumuah = true}) async {
     if (!gateState.isActive || gateState.prayerName == null) {
       await cancel();
       return;
     }
 
     await _notificationRepository.showPrayerGateStickyReminder(
-      prayerName: gateState.prayerName!.displayName,
+      prayerName: gateState.prayerName!.nameOn(
+        DateTime.now(),
+        attends: attendsJumuah,
+      ),
       prayerDbValue: gateState.prayerName!.dbValue,
     );
   }

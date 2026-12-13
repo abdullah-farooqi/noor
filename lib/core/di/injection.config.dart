@@ -170,6 +170,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i674.SettingsRepository>(),
       ),
     );
+    gh.factory<_i812.DeleteAccount>(
+      () => _i812.DeleteAccount(gh<_i589.IAuthRepository>()),
+    );
     gh.factory<_i447.ContinueAsGuest>(
       () => _i447.ContinueAsGuest(gh<_i589.IAuthRepository>()),
     );
@@ -188,9 +191,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i222.SignInWithGoogle>(
       () => _i222.SignInWithGoogle(gh<_i589.IAuthRepository>()),
-    );
-    gh.factory<_i812.DeleteAccount>(
-      () => _i812.DeleteAccount(gh<_i589.IAuthRepository>()),
     );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(

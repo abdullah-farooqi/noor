@@ -1,5 +1,6 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter/services.dart';
+import 'package:noor/features/calendar/presentation/widgets/calendar_settings_card.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'dart:io';
@@ -525,6 +526,9 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: AppSpacing.standard),
 
                   _AdhanCard(settings: settings, onSave: _autoSave),
+                  const SizedBox(height: AppSpacing.standard),
+
+                  CalendarSettingsCard(settings: settings, onSave: _autoSave),
                   const SizedBox(height: AppSpacing.standard),
 
                   // Account Card

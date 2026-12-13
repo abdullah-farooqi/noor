@@ -42,6 +42,12 @@ class SaveSettingsEvent extends SettingsEvent {
   SaveSettingsEvent(this.settings);
 }
 
+/// Saved without rescheduling: ticks change no reminder.
+class SaveFridaySunnahs extends SettingsEvent {
+  final String done;
+  SaveFridaySunnahs(this.done);
+}
+
 class ClearAllDataEvent extends SettingsEvent {
   final bool deleteAccount;
   ClearAllDataEvent({this.deleteAccount = false});
@@ -63,6 +69,27 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
     on<LoadSettings>(_onLoadSettings);
     on<SaveSettingsEvent>(_onSaveSettings);
     on<ClearAllDataEvent>(_onClearAllData);
+    on<SaveFridaySunnahs>(_onSaveFridaySunnahs);
+  }
+
+  Future<void> _onSaveFridaySunnahs(
+    SaveFridaySunnahs event,
+    Emitter<SettingsState> emit,
+  ) async {
+    final settings = state.settings;
+    if (settings == null) return;
+    // The settings stream then updates the screen.
+    final result = await _settingsRepository.saveSettings(
+      settings.copyWith(jumuahDone: event.done),
+    );
+    result.mapLeft(
+      (failure) => emit(
+        state.copyWith(
+          status: SettingsBlocStatus.failure,
+          errorMessage: 'Could not save: $failure',
+        ),
+      ),
+    );
   }
 
   Future<void> _onLoadSettings(

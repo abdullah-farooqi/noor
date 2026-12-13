@@ -89,7 +89,10 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                     _buildQamarGlow(),
                     const SizedBox(height: AppSpacing.section),
                     Text(
-                      prayer.arabicName,
+                      prayer.arabicNameOn(
+                        DateTime.now(),
+                        attends: state.attendsJumuah,
+                      ),
                       style: Theme.of(context).textTheme.displayMedium
                           ?.copyWith(
                             fontFamily: AppTheme.arabicFontFamily,
@@ -99,7 +102,7 @@ class _PrayerGateOverlayPageState extends State<PrayerGateOverlayPage> {
                     ).animate().fadeIn(duration: 400.ms),
                     const SizedBox(height: AppSpacing.tight),
                     Text(
-                      '${prayer.displayName} time',
+                      '${prayer.nameOn(DateTime.now(), attends: state.attendsJumuah)} time',
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
                         color: AppColors.missedState,
                       ),
