@@ -304,6 +304,7 @@ class _DialPainter extends CustomPainter {
         text: 'N',
         style: TextStyle(
           color: AppColors.primary,
+          fontFamily: 'Rubik',
           fontSize: 18,
           fontWeight: FontWeight.bold,
         ),
