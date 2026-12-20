@@ -89,6 +89,20 @@ Then run it:
 flutter run
 ```
 
+## Build with Docker
+
+To check or build without installing Flutter, a JDK or the Android SDK:
+
+```sh
+docker build --target check .                 # format, analyze, test
+docker build --target apk -o build/docker .   # build/docker/app-debug.apk
+docker build --target apk --build-arg MODE=release -o build/docker .   # to hand out
+```
+
+This needs Docker with BuildKit on an x86-64 machine, and about 10 GB of disk.
+Your Firebase files are used if they exist, otherwise the placeholders. The image
+holds whatever Firebase files you have, so do not push it to a public registry.
+
 ## Checks
 
 ```sh

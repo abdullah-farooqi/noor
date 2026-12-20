@@ -1,0 +1,23 @@
+# Signing keys and local secrets never go into an image.
+**/key.properties
+**/*.jks
+**/*.keystore
+**/*.p12
+**/*.pem
+**/.env*
+
+# Rebuilt inside the image; host copies hold host paths.
+build/
+.dart_tool/
+.flutter-plugins*
+android/.gradle/
+android/app/.cxx/
+**/local.properties
+
+# Not needed to build.
+.git/
+.idea/
+.agents/
+graphify-out/
+Requirment_Documents/
+*.zip
