@@ -30,13 +30,19 @@ abstract class PrayerRepository {
   Future<Either<Failure, Set<int>>> getPrayedDays();
 
   /// Reactive stream of today's five prayer entries — rebuilt on any DB change.
-  Stream<List<PrayerEntry>> watchTodaysPrayers();
+  Stream<List<PrayerEntry>> watchTodaysPrayers([DateTime? day]);
 
   /// Inserts today's five NOT_LOGGED rows in one batch when missing.
-  Future<Either<Failure, void>> ensureTodaysPrayersExist();
+  Future<Either<Failure, void>> ensureTodaysPrayersExist([DateTime? day]);
 
   /// Auto-mark unlogged prayers from a given date as MISSED (called by background worker).
-  Future<Either<Failure, void>> autoMarkMissed(DateTime date);
+  /// Re-runs live queries after another isolate wrote to the database.
+  void refresh();
+
+  Future<Either<Failure, void>> autoMarkMissed(
+    DateTime date, {
+    Iterable<PrayerName> prayers = kDailyPrayers,
+  });
 
   /// Allow the user to correct an auto-marked entry within the 7-day mutable window.
   Future<Either<Failure, void>> correctPrayer(

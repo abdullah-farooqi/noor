@@ -1,6 +1,11 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:noor/core/errors/failures.dart';
 import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
 import 'package:noor/features/background/domain/services/background_task_service.dart';
@@ -60,6 +65,7 @@ void main() {
       prayerTimesRepository,
     );
     registerFallbackValue(settings);
+    registerFallbackValue(DateTime(2026));
   });
 
   test(
@@ -69,13 +75,25 @@ void main() {
         () => settingsRepository.getSettings(),
       ).thenAnswer((_) async => Right(settings));
       when(
-        () => prayerRepository.autoMarkMissed(any()),
+        () => prayerRepository.autoMarkMissed(
+          any(),
+          prayers: any(named: 'prayers'),
+        ),
       ).thenAnswer((_) async => const Right(null));
+      // No times: today and yesterday must be left alone.
+      when(
+        () => prayerTimesRepository.getPrayerTimesForDay(any()),
+      ).thenAnswer((_) async => const Left(CacheFailure('offline')));
 
       final result = await service.runAutoMarkMaintenance();
 
       expect(result.isRight(), true);
-      verify(() => prayerRepository.autoMarkMissed(any())).called(6);
+      verify(
+        () => prayerRepository.autoMarkMissed(
+          any(),
+          prayers: any(named: 'prayers'),
+        ),
+      ).called(6);
       verifyNever(
         () => notificationScheduler.configureNotifications(
           any(),
@@ -84,6 +102,45 @@ void main() {
       );
     },
   );
+
+  test('a prayer is marked missed as soon as its window closes', () async {
+    final now = DateTime.now();
+    final today = DateUtils.dateOnly(now);
+    // Today's Fajr window has closed; the later ones have not.
+    when(
+      () => settingsRepository.getSettings(),
+    ).thenAnswer((_) async => Right(settings.copyWith(createdAt: today)));
+    when(() => prayerTimesRepository.getPrayerTimesForDay(any())).thenAnswer((
+      invocation,
+    ) async {
+      final day = DateUtils.dateOnly(
+        invocation.positionalArguments.first as DateTime,
+      );
+      final later = now.add(const Duration(hours: 1));
+      return Right(
+        PrayerTimesEntity(
+          date: localEpochDay(day),
+          fajr: today,
+          dhuhr: now.subtract(const Duration(seconds: 1)),
+          asr: later,
+          maghrib: later,
+          isha: later,
+        ),
+      );
+    });
+    when(
+      () => prayerRepository.autoMarkMissed(
+        any(),
+        prayers: any(named: 'prayers'),
+      ),
+    ).thenAnswer((_) async => const Right(null));
+
+    await service.runAutoMarkMaintenance();
+
+    verify(
+      () => prayerRepository.autoMarkMissed(today, prayers: {PrayerName.fajr}),
+    ).called(1);
+  });
 
   test('runDailyPlanMaintenance assigns qaza for today', () async {
     when(

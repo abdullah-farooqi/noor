@@ -148,6 +148,9 @@ class CompleteAssignedQazaEvent extends DashboardEvent {
   CompleteAssignedQazaEvent(this.qazaItemId);
 }
 
+/// A prayer window closed, or the app came back to the front.
+class RefreshDashboard extends DashboardEvent {}
+
 class DashboardMaintenanceComplete extends DashboardEvent {
   final String? errorMessage;
   DashboardMaintenanceComplete({this.errorMessage});
@@ -165,6 +168,11 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
   Timer? _countdownTimer;
   Timer? _actionTimer;
   int? _loadedDay;
+
+  /// Before Fajr the screen still shows yesterday, so last night's Isha can be
+  /// logged. [_shownDay] is that day, and [_rollover] today's Fajr.
+  DateTime? _shownDay;
+  DateTime? _rollover;
 
   DashboardBloc(
     this._prayerRepository,
@@ -186,6 +194,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     on<RequestExactAlarmPermissionEvent>(_onRequestExactAlarmPermission);
     on<CompleteAssignedQazaEvent>(_onCompleteAssignedQaza);
     on<DashboardMaintenanceComplete>(_onMaintenanceComplete);
+    on<RefreshDashboard>(_onRefresh);
 
     // Start ticker
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -243,8 +252,42 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     if (event.errorMessage != null) {
       emit(state.copyWith(errorMessage: event.errorMessage));
     }
-    // Maintenance assigns today's Qaza after the first read of the plan.
+    await _showLoggedState(emit);
+  }
+
+  Future<void> _onRefresh(
+    RefreshDashboard event,
+    Emitter<DashboardState> emit,
+  ) async {
+    if (state.status != DashboardStatus.success) return;
+    // The notification's "Yes" writes from another isolate.
+    _prayerRepository.refresh();
+    // Not the full app-open run: rescheduling right as an alarm is due could
+    // cancel it.
+    final result = await _appMaintenanceService.runAutoMarkMaintenance();
+    result.fold(
+      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
+      (_) {},
+    );
+    await _showLoggedState(emit);
+  }
+
+  /// Plan, weekly line and "did you miss it?" banner, after logs changed
+  /// behind the screen's back.
+  Future<void> _showLoggedState(Emitter<DashboardState> emit) async {
     await _refreshDailyPlan(emit);
+    final logs = (await _prayerRepository.getWeeklySummary()).toNullable();
+    if (logs == null) return;
+    final missed = logs.where(
+      (l) => l.status == PrayerStatus.missed && l.isMutable,
+    );
+    emit(
+      state.copyWith(
+        showCorrectionBanner: missed.isNotEmpty,
+        correctionPrayer: missed.firstOrNull,
+      ),
+    );
+    await _updateWeeklyProgress(emit);
   }
 
   Future<void> _onLoadDashboard(
@@ -295,7 +338,27 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
               ),
             );
           },
-          (times) async {
+          (todayTimes) async {
+            var times = todayTimes;
+            _shownDay = null;
+            _rollover = null;
+            final since = settings.createdAt;
+            // Not on the first day of use: there is no yesterday to show.
+            if (now.isBefore(todayTimes.fajr) &&
+                since != null &&
+                since.isBefore(DateTime(now.year, now.month, now.day))) {
+              final yesterday = DateTime(now.year, now.month, now.day - 1);
+              final lastNight =
+                  (await _prayerTimesRepository.getPrayerTimesForDay(
+                    yesterday,
+                  )).toNullable();
+              if (lastNight != null) {
+                await _prayerRepository.ensureTodaysPrayersExist(yesterday);
+                times = lastNight;
+                _shownDay = yesterday;
+                _rollover = todayTimes.fajr;
+              }
+            }
             await _prayersSubscription?.cancel();
 
             final dailyPlanFuture = _prayerRepository.getDailyPlan(now);
@@ -304,7 +367,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
                 BatteryOptimizationHelper.isIgnoringBatteryOptimizations();
 
             _prayersSubscription = _prayerRepository
-                .watchTodaysPrayers()
+                .watchTodaysPrayers(_shownDay)
                 .listen((prayers) {
                   add(UpdateTodaysPrayers(prayers));
                 });
@@ -384,7 +447,16 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       add(LoadDashboard());
       return;
     }
+    final rollover = _rollover;
+    if (rollover != null && !DateTime.now().isBefore(rollover)) {
+      _rollover = null;
+      add(LoadDashboard());
+      return;
+    }
+    final before = state.nextPrayer;
     _updateActiveAndNextPrayers(emit);
+    // A new prayer time began, so the previous window just closed.
+    if (before != null && state.nextPrayer != before) add(RefreshDashboard());
   }
 
   Future<void> _onLogPrayer(
@@ -395,12 +467,17 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       prayerName: event.prayerName,
       status: event.status,
       method: LogMethod.manual,
+      forDay: _shownDay,
     );
     if (result.isLeft()) {
       emit(
         state.copyWith(errorMessage: result.getLeft().toNullable().toString()),
       );
       return;
+    }
+
+    if (event.status != PrayerStatus.notLogged) {
+      await _notificationScheduler.cancelCheckIn(event.prayerName, _shownDay);
     }
 
     final action = _lastActionForStatus(event.status);
@@ -415,8 +492,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       _scheduleTransientQamarState(emit);
     }
 
-    await _refreshDailyPlan(emit);
-    await _updateWeeklyProgress(emit);
+    await _showLoggedState(emit);
   }
 
   Future<void> _onConfirmCorrection(

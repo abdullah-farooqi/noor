@@ -65,6 +65,17 @@ class MainActivity : FlutterActivity() {
                 }
             }
 
+        // In case the system stopped it since the app was last open.
+        KeepAliveService.ensureRunning(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/keep_alive")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isOn" -> result.success(KeepAliveService.isOn(this))
+                    "set" -> result.success(KeepAliveService.set(this, call.arguments == true))
+                    else -> result.notImplemented()
+                }
+            }
+
         EventChannel(
             flutterEngine.dartExecutor.binaryMessenger,
             prayerGateEventsName,
@@ -184,10 +195,6 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-
-        // Deliver any pending gate action that was stored in the launch Intent
-        // (set by PrayerGateMonitorService.sendAndHide when engine was not running).
-        deliverPendingGateAction(intent)
     }
 
     private var soundResult: MethodChannel.Result? = null
@@ -235,30 +242,6 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         PrayerGateEventBridge.eventSink = null
         super.cleanUpFlutterEngine(flutterEngine)
-    }
-
-    /**
-     * Called when MainActivity is already running (singleTop) and receives a
-     * new Intent — e.g. user taps Prayed on the native overlay while Noor is
-     * in the background.
-     */
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        deliverPendingGateAction(intent)
-    }
-
-    /** Forwards an overlay button press that arrived through the launch Intent. */
-    private fun deliverPendingGateAction(intent: Intent?) {
-        val action = intent?.getStringExtra(
-            PrayerGateMonitorService.EXTRA_PENDING_GATE_ACTION,
-        ) ?: return
-        val prayerName = intent.getStringExtra(
-            PrayerGateMonitorService.EXTRA_PENDING_PRAYER_NAME,
-        ).orEmpty()
-        // Clear the extra so it isn't re-delivered on configuration changes.
-        intent.removeExtra(PrayerGateMonitorService.EXTRA_PENDING_GATE_ACTION)
-        PrayerGateEventBridge.sendAction(action, prayerName)
     }
 
     private fun getLaunchableApps(): List<Map<String, Any?>> {

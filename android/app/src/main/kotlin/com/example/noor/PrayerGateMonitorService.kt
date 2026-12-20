@@ -57,6 +57,13 @@ class PrayerGateMonitorService : Service() {
 
         activePrayer = prayerName
         startForeground(NOTIFICATION_ID, buildNotification())
+        startPending = false
+        if (stopWhenStarted) {
+            stopWhenStarted = false
+            activePrayer = null
+            stopSelf()
+            return START_NOT_STICKY
+        }
         handler.removeCallbacks(pollRunnable)
         handler.post(pollRunnable)
         // Redeliver so a system restart does not come back with an empty block list.
@@ -151,8 +158,7 @@ class PrayerGateMonitorService : Service() {
             WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.MATCH_PARENT,
             layoutType,
-            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
-                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.CENTER
@@ -193,18 +199,13 @@ class PrayerGateMonitorService : Service() {
 
     private fun sendAndHide(action: String) {
         hideOverlay()
-        // Try the live EventChannel first (Flutter engine running in foreground)
-        if (PrayerGateEventBridge.eventSink != null) {
-            PrayerGateEventBridge.sendAction(action, prayerName)
-            return
-        }
-        // Flutter engine is not running (app killed / in background).
-        // Launch MainActivity with the action as an Intent extra so the engine
-        // boots up and dispatches the action to PrayerGateBloc via onNewIntent.
+        // Queued in the bridge when no engine is listening. Never passed in the
+        // launch intent: MainActivity is exported, so any app could send one.
+        val listening = PrayerGateEventBridge.eventSink != null
+        PrayerGateEventBridge.sendAction(action, prayerName)
+        if (listening) return
         val intent = packageManager.getLaunchIntentForPackage(packageName)?.apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra(EXTRA_PENDING_GATE_ACTION, action)
-            putExtra(EXTRA_PENDING_PRAYER_NAME, prayerName)
         } ?: return
         startActivity(intent)
     }
@@ -304,8 +305,11 @@ class PrayerGateMonitorService : Service() {
         const val EXTRA_BLOCKED_PACKAGES = "blockedPackages"
         const val EXTRA_PRAYER_NAME = "prayerName"
         const val EXTRA_GRACE_BYPASS = "graceBypassAvailable"
-        const val EXTRA_PENDING_GATE_ACTION = "prayer_gate_action"
-        const val EXTRA_PENDING_PRAYER_NAME = "prayer_gate_prayer_name"
+        // Held alarms can arrive as start then stop with no gap, and Android
+        // crashes an app that stops a foreground service before it is one.
+        private var startPending = false
+        private var stopWhenStarted = false
+
         private const val CHANNEL_ID = "prayer_gate_monitor"
         private const val NOTIFICATION_ID = 61001
         private const val POLL_INTERVAL_MS = 1000L
@@ -325,7 +329,9 @@ class PrayerGateMonitorService : Service() {
                 putExtra(EXTRA_PRAYER_NAME, prayerName)
                 putExtra(EXTRA_GRACE_BYPASS, graceBypassAvailable)
             }
+            stopWhenStarted = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startPending = true
                 context.startForegroundService(intent)
             } else {
                 context.startService(intent)
@@ -334,6 +340,10 @@ class PrayerGateMonitorService : Service() {
 
         // stopService, not startForegroundService: a stop must never create the service.
         fun stop(context: Context) {
+            if (startPending) {
+                stopWhenStarted = true
+                return
+            }
             context.stopService(Intent(context, PrayerGateMonitorService::class.java))
         }
 

@@ -10,9 +10,13 @@ import 'package:noor/features/calendar/domain/hijri_date.dart';
 import 'package:noor/features/calendar/domain/islamic_events.dart';
 import 'package:noor/features/calendar/domain/jumuah.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/data/repositories/notification_repository_impl.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:noor/features/notifications/domain/services/check_in.dart';
+import 'package:noor/features/prayer_gate/domain/utils/blocked_apps_codec.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 
 @lazySingleton
@@ -20,14 +24,22 @@ class AdhanReminderScheduler {
   static const int scheduleAheadDays = 6;
   static const Duration prayerReminderLead = Duration(minutes: 10);
   static const Duration jumuahReminderLead = Duration(hours: 1);
+  static const Duration checkInDelay = Duration(minutes: 30);
 
   final NotificationRepository _notificationRepository;
   final PrayerTimesRepository _prayerTimesRepository;
+  final PrayerRepository _prayerRepository;
 
   AdhanReminderScheduler(
     this._notificationRepository,
     this._prayerTimesRepository,
+    this._prayerRepository,
   );
+
+  Future<Either<Failure, void>> checkTimes() async =>
+      (await _prayerTimesRepository.getPrayerTimesForDay(
+        DateTime.now(),
+      )).map((_) {});
 
   Future<Either<Failure, void>> schedulePrayerReminders(
     SettingsEntity settings, {
@@ -38,12 +50,31 @@ class AdhanReminderScheduler {
     }
 
     if (cancelExisting) {
-      final cancelResult = await _notificationRepository.cancelAllReminders();
+      final cancelResult = await _notificationRepository.cancelAllReminders(
+        keepSnoozes: true,
+      );
       if (cancelResult.isLeft()) return cancelResult;
     }
 
     final now = DateTime.now();
+    // App blocking asks on its own screen, and a "Yes" given to a closed app
+    // could not switch the native blocker off.
+    final gateAsks =
+        settings.prayerGateEnabled &&
+        settings.systemOverlayEnabled &&
+        parseBlockedAppPackages(settings.blockedAppPackagesJson).isNotEmpty;
+    final logs = (await _prayerRepository.getWeeklySummary()).toNullable();
+    final logged = <int>{
+      for (final l in logs ?? const <PrayerEntry>[])
+        if (l.status != PrayerStatus.notLogged) checkInId(l.date, l.prayerName),
+    };
     final scheduledAdhanPrayers = <PrayerName>{};
+    // Some phones hold alarms while an app is closed and fire them all when it
+    // is opened. Clear the ones too old to be ringing.
+    final yesterday = localEpochDay(DateTime(now.year, now.month, now.day - 1));
+    for (final prayer in PrayerName.values) {
+      await _clearDelivered(yesterday, prayer);
+    }
     for (var dayOffset = 0; dayOffset < scheduleAheadDays; dayOffset++) {
       final date = now.add(Duration(days: dayOffset));
       final timesResult = await _prayerTimesRepository.getPrayerTimesForDay(
@@ -56,6 +87,8 @@ class AdhanReminderScheduler {
             times,
             settings,
             now: now,
+            logged: logged,
+            checkIns: !Platform.isIOS && !gateAsks,
             scheduledAdhanPrayers: scheduledAdhanPrayers,
             dayOffset: dayOffset,
           );
@@ -71,7 +104,11 @@ class AdhanReminderScheduler {
           return calendarResult.getLeft().toNullable();
         },
       );
-      if (failure != null) return Left(failure);
+      if (failure != null) {
+        // A later day without times must not stop the reminders after this one.
+        if (dayOffset == 0) return Left(failure);
+        break;
+      }
     }
 
     return const Right(null);
@@ -81,6 +118,8 @@ class AdhanReminderScheduler {
     PrayerTimesEntity times,
     SettingsEntity settings, {
     required DateTime now,
+    required Set<int> logged,
+    required bool checkIns,
     required Set<PrayerName> scheduledAdhanPrayers,
     required int dayOffset,
   }) async {
@@ -113,6 +152,11 @@ class AdhanReminderScheduler {
     ];
 
     for (final reminder in reminders) {
+      if (!reminder.time
+          .add(NotificationRepository.adhanTimeout)
+          .isAfter(now)) {
+        await _clearDelivered(times.date, reminder.prayer);
+      }
       final jumuah = reminder.prayer.isJumuahOn(
         reminder.time,
         attends: settings.jumuahEnabled,
@@ -130,6 +174,28 @@ class AdhanReminderScheduler {
           sound: settings.adhanSound,
         );
         if (adhan.isLeft()) return adhan;
+      }
+
+      final checkAt =
+          (jumuah
+                  ? jumuahTimeOn(
+                      reminder.time,
+                      settings.jumuahTime,
+                      reminder.time,
+                    )!
+                  : reminder.time)
+              .add(checkInDelay);
+      final checkIn = checkInId(times.date, reminder.prayer);
+      if (checkIns && checkAt.isAfter(now) && !logged.contains(checkIn)) {
+        final asked = await _notificationRepository.scheduleCheckIn(
+          id: checkIn,
+          title:
+              'Did you pray ${reminder.prayer.nameOn(reminder.time, attends: settings.jumuahEnabled)}?',
+          scheduledTime: checkAt,
+          payload: checkInPayload(times.date, reminder.prayer),
+          exact: settings.exactAlarmPermitted,
+        );
+        if (asked.isLeft()) return asked;
       }
 
       if (jumuah && settings.jumuahReminder) {
@@ -238,6 +304,12 @@ class AdhanReminderScheduler {
       }
     }
     return const Right(null);
+  }
+
+  Future<void> _clearDelivered(int epochDay, PrayerName prayer) async {
+    final id = _notificationId(epochDay, prayer);
+    await _notificationRepository.cancel(id);
+    await _notificationRepository.cancel(id + 5);
   }
 
   int _notificationId(int epochDay, PrayerName prayer) {

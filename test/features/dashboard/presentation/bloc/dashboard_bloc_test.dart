@@ -1,3 +1,6 @@
+import 'package:noor/core/errors/failures.dart';
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
 import 'package:noor/features/dashboard/domain/entities/daily_plan.dart';
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -59,6 +62,9 @@ void main() {
     registerFallbackValue(PrayerName.fajr);
     registerFallbackValue(PrayerStatus.prayedOnTime);
     registerFallbackValue(LogMethod.manual);
+    when(
+      () => notificationScheduler.cancelCheckIn(any()),
+    ).thenAnswer((_) async {});
   });
 
   tearDown(() => bloc.close());
@@ -153,4 +159,75 @@ void main() {
       predicate<DashboardState>((s) => s.showBatteryBanner == false),
     ],
   );
+
+  test('before Fajr, last night is shown and logged as yesterday', () async {
+    final now = DateTime.now();
+    final yesterday = DateTime(now.year, now.month, now.day - 1);
+    PrayerTimesEntity times(DateTime day, DateTime at) => PrayerTimesEntity(
+      date: localEpochDay(day),
+      fajr: at,
+      dhuhr: at,
+      asr: at,
+      maghrib: at,
+      isha: at,
+    );
+    final soon = now.add(const Duration(hours: 1));
+    final earlier = now.subtract(const Duration(hours: 5));
+    when(
+      () => appMaintenanceService.runAppOpenMaintenance(),
+    ).thenAnswer((_) async => const Left(CacheFailure('not under test')));
+    when(() => settingsRepository.getSettings()).thenAnswer(
+      (_) async => Right(
+        settings.copyWith(createdAt: now.subtract(const Duration(days: 3))),
+      ),
+    );
+    when(() => prayerTimesRepository.getPrayerTimesForDay(any())).thenAnswer((
+      invocation,
+    ) async {
+      final day = invocation.positionalArguments.first as DateTime;
+      return Right(
+        day.day == now.day ? times(now, soon) : times(yesterday, earlier),
+      );
+    });
+    when(
+      () => prayerRepository.ensureTodaysPrayersExist(any()),
+    ).thenAnswer((_) async => const Right(null));
+    when(
+      () => prayerRepository.watchTodaysPrayers(any()),
+    ).thenAnswer((_) => const Stream.empty());
+    when(
+      () => prayerRepository.getDailyPlan(any()),
+    ).thenAnswer((_) async => const Left(CacheFailure('no plan')));
+    when(
+      () => prayerRepository.getWeeklySummary(),
+    ).thenAnswer((_) async => const Right([]));
+    when(
+      () => prayerRepository.logPrayer(
+        prayerName: any(named: 'prayerName'),
+        status: any(named: 'status'),
+        method: any(named: 'method'),
+        forDay: any(named: 'forDay'),
+      ),
+    ).thenAnswer((_) async => const Left(CacheFailure('stop here')));
+
+    bloc.add(LoadDashboard());
+    await bloc.stream.firstWhere((s) => s.status == DashboardStatus.success);
+    bloc.add(
+      LogPrayerEvent(
+        prayerName: PrayerName.isha,
+        status: PrayerStatus.prayedOnTime,
+      ),
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+
+    verify(() => prayerRepository.watchTodaysPrayers(yesterday)).called(1);
+    verify(
+      () => prayerRepository.logPrayer(
+        prayerName: PrayerName.isha,
+        status: PrayerStatus.prayedOnTime,
+        method: LogMethod.manual,
+        forDay: yesterday,
+      ),
+    ).called(1);
+  });
 }

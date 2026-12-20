@@ -86,12 +86,10 @@ object PrayerGateAlarms {
         }
     }
 
-    /** Cancels gate window alarms for all five daily prayers for yesterday (still open), today and tomorrow. */
+    /** Cancels all five prayers for the seven days from today (0-6) and last night (7). */
     fun cancelAll(context: Context) {
         for (prayer in PRAYERS) {
-            cancel(context, prayer, 0)
-            cancel(context, prayer, 1)
-            cancel(context, prayer, 2)
+            for (day in 0..7) cancel(context, prayer, day)
         }
     }
 

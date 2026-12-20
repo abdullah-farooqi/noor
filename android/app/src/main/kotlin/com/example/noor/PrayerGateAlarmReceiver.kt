@@ -34,7 +34,10 @@ class PrayerGateAlarmReceiver : BroadcastReceiver() {
             }
 
             Intent.ACTION_BOOT_COMPLETED,
-            Intent.ACTION_MY_PACKAGE_REPLACED -> PrayerGateAlarms.restore(context)
+            Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                PrayerGateAlarms.restore(context)
+                KeepAliveService.ensureRunning(context)
+            }
 
             ACTION_STOP -> {
                 // One window ends as the next starts; a late STOP must not kill the new one.

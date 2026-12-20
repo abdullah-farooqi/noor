@@ -29,3 +29,7 @@ class PermissionFailure extends Failure {
 class AuthFailure extends Failure {
   const AuthFailure([super.message = 'Authentication error occurred.']);
 }
+
+class ValidationFailure extends Failure {
+  const ValidationFailure([super.message = 'That is not allowed.']);
+}

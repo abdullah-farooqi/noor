@@ -1,5 +1,8 @@
+import 'package:flutter/material.dart' show DateUtils;
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/features/dashboard/domain/services/ended_prayers.dart';
 import 'package:noor/core/errors/failures.dart';
 import 'package:noor/features/background/domain/services/background_task_service.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
@@ -11,8 +14,6 @@ import 'package:noor/features/settings/domain/repositories/settings_repository.d
 
 @lazySingleton
 class AppMaintenanceService {
-  static const Duration watchdogWindow = Duration(hours: 2);
-
   final PrayerRepository _prayerRepository;
   final SettingsRepository _settingsRepository;
   final NotificationSchedulerService _notificationScheduler;
@@ -29,7 +30,14 @@ class AppMaintenanceService {
     this._prayerTimesRepository,
   );
 
-  Future<Either<Failure, SettingsEntity>> runAppOpenMaintenance() async {
+  Future<Either<Failure, SettingsEntity>>? _appOpenRun;
+
+  /// Start, resume and the dashboard all ask; overlapping runs share one, so
+  /// one never cancels what another is scheduling.
+  Future<Either<Failure, SettingsEntity>> runAppOpenMaintenance() =>
+      _appOpenRun ??= _runAppOpen().whenComplete(() => _appOpenRun = null);
+
+  Future<Either<Failure, SettingsEntity>> _runAppOpen() async {
     final settingsResult = await _settingsRepository.getSettings();
     return settingsResult.fold(Left.new, (settings) async {
       if (!settings.onboardingComplete) return Right(settings);
@@ -39,6 +47,8 @@ class AppMaintenanceService {
 
       final autoMark = await runAutoMarkMaintenance();
       if (autoMark.isLeft()) return autoMark;
+      // Again: a prayer just marked missed may be today's first to make up.
+      await _prayerRepository.assignQazaToToday(settings.dailyQazaGoal);
 
       // Reschedule gate windows on every app open so alarms are always fresh.
       await _prayerGateAlarmScheduler.scheduleUpcomingWindows();
@@ -87,21 +97,46 @@ class AppMaintenanceService {
       if (!settings.onboardingComplete) return Right(settings);
 
       final now = DateTime.now();
-      final results = await Future.wait(
-        List.generate(
-          6,
-          (i) => _prayerRepository.autoMarkMissed(
-            now.subtract(Duration(days: i + 2)),
-          ),
-        ),
-      );
-      for (final markResult in results) {
-        if (markResult.isLeft()) {
-          return markResult.map((_) => settings);
-        }
+      final since = settings.createdAt;
+      for (var daysAgo = 0; daysAgo <= 7; daysAgo++) {
+        final day = DateTime(now.year, now.month, now.day - daysAgo);
+        // Today, yesterday and the first day of use need the prayer windows;
+        // any other day is wholly over.
+        final partial =
+            daysAgo <= 1 || (since != null && DateUtils.isSameDay(day, since));
+        final prayers = partial
+            ? await _endedOn(day, now, since)
+            : kDailyPrayers.toSet();
+        if (prayers.isEmpty) continue;
+        final result = await _prayerRepository.autoMarkMissed(
+          day,
+          prayers: prayers,
+        );
+        if (result.isLeft()) return result.map((_) => settings);
       }
       return Right(settings);
     });
+  }
+
+  /// Without prayer times nothing is marked: better late than wrong.
+  Future<Set<PrayerName>> _endedOn(
+    DateTime day,
+    DateTime now,
+    DateTime? since,
+  ) async {
+    final times = (await _prayerTimesRepository.getPrayerTimesForDay(
+      day,
+    )).toNullable();
+    if (times == null) return {};
+    final next = (await _prayerTimesRepository.getPrayerTimesForDay(
+      DateTime(day.year, day.month, day.day + 1),
+    )).toNullable();
+    return endedPrayers(
+      times,
+      next?.fajr ?? times.fajr.add(const Duration(days: 1)),
+      now,
+      since: since,
+    );
   }
 
   Future<Either<Failure, SettingsEntity>> runHeartbeatMaintenance() async {
@@ -145,10 +180,6 @@ class AppMaintenanceService {
       }
 
       if (!settings.notificationsEnabled) return Right(settings);
-
-      final hasUpcoming = await _notificationScheduler
-          .hasUpcomingNotificationsWithin(watchdogWindow);
-      if (hasUpcoming) return Right(settings);
 
       final scheduleResult = await _notificationScheduler.scheduleAllReminders(
         settings,

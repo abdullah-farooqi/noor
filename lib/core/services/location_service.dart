@@ -139,6 +139,7 @@ class LocationService {
   }
 
   Map<String, String> _defaultLocation() {
-    return {'city': 'Makkah', 'country': 'Saudi Arabia'};
+    // Unknown stays unknown: onboarding then asks for the city.
+    return {'city': '', 'country': ''};
   }
 }

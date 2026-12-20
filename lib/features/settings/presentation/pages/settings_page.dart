@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:noor/features/calendar/presentation/widgets/calendar_settings_card.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/core/platform/battery_optimization_helper.dart';
+import 'package:noor/features/notifications/presentation/widgets/keep_awake_tile.dart';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -462,6 +464,21 @@ class _SettingsPageState extends State<SettingsPage> {
                               );
                             },
                           ),
+                          if (Platform.isAndroid) const KeepAwakeTile(),
+                          if (Platform.isAndroid)
+                            ListTile(
+                              title: const Text(
+                                'Battery settings',
+                                style: TextStyle(fontWeight: FontWeight.bold),
+                              ),
+                              subtitle: const Text(
+                                'Let Nūr run in the background.',
+                              ),
+                              trailing: const Icon(Icons.chevron_right),
+                              contentPadding: EdgeInsets.zero,
+                              onTap: BatteryOptimizationHelper
+                                  .openBatteryOptimizationSettings,
+                            ),
                           SwitchListTile(
                             title: const Text(
                               'Qaza Reminders',

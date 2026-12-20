@@ -85,7 +85,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
   Future<void> _detectLocation() async {
     final provider = context.read<PrayerProvider>();
     await provider.refreshWithAutoLocation();
-    if (!mounted || provider.currentCity.isEmpty) return;
+    if (!mounted) return;
+    if (provider.currentCity.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not find your location. Type your city.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
     _cityController.text = provider.currentCity;
     _countryController.text = provider.currentCountry;
   }
@@ -908,7 +917,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   const SizedBox(height: AppSpacing.micro),
                   Text(
                     'On Android, Nūr can show a reminder over any app during prayer time. '
-                    'This requires draw-over-apps and usage access permissions.',
+                    'This requires draw-over-apps and usage access permissions. '
+                    'Then choose the apps in Settings, under Blocked apps.',
                     style: TextStyle(
                       color: AppColors.missedState,
                       fontSize: 13,

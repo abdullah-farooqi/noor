@@ -401,6 +401,49 @@ void main() {
       },
     );
 
+    test('a prayer cannot be logged before its time', () async {
+      final now = DateTime.now();
+      final today = localEpochDay(now);
+      final past = now.subtract(const Duration(hours: 1));
+      final later = now.add(const Duration(hours: 1));
+      await db
+          .into(db.prayerTimes)
+          .insert(
+            PrayerTimesCompanion(
+              date: Value(today),
+              fajr: Value(past.millisecondsSinceEpoch),
+              dhuhr: Value(past.millisecondsSinceEpoch),
+              asr: Value(past.millisecondsSinceEpoch),
+              maghrib: Value(past.millisecondsSinceEpoch),
+              isha: Value(later.millisecondsSinceEpoch),
+              fetchedAt: Value(now.millisecondsSinceEpoch),
+            ),
+          );
+      Future<bool> log(
+        PrayerName prayer,
+        PrayerStatus status, {
+        DateTime? forDay,
+      }) async => (await repository.logPrayer(
+        prayerName: prayer,
+        status: status,
+        method: LogMethod.manual,
+        forDay: forDay,
+      )).isRight();
+
+      expect(await log(PrayerName.isha, PrayerStatus.prayedOnTime), false);
+      expect(await log(PrayerName.isha, PrayerStatus.missed), false);
+      expect(await db.select(db.prayers).get(), isEmpty);
+      expect(await db.select(db.qazaQueue).get(), isEmpty);
+      expect(await log(PrayerName.fajr, PrayerStatus.prayedOnTime), true);
+      // Undoing is always allowed.
+      expect(await log(PrayerName.isha, PrayerStatus.notLogged), true);
+      final tomorrow = DateTime(now.year, now.month, now.day + 1);
+      expect(
+        await log(PrayerName.fajr, PrayerStatus.prayedOnTime, forDay: tomorrow),
+        false,
+      );
+    });
+
     test('one early log does not hide the other four prayers', () async {
       await repository.logPrayer(
         prayerName: PrayerName.fajr,

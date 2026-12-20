@@ -23,6 +23,7 @@ bool _dashboardStaticChanged(DashboardState previous, DashboardState current) {
   return previous.status != current.status ||
       previous.todayPrayers != current.todayPrayers ||
       previous.todayTimes != current.todayTimes ||
+      previous.activePrayer != current.activePrayer ||
       previous.weeklyProgress != current.weeklyProgress ||
       previous.dailyPlan != current.dailyPlan ||
       previous.showResetBanner != current.showResetBanner ||
@@ -35,210 +36,248 @@ bool _dashboardStaticChanged(DashboardState previous, DashboardState current) {
       previous.errorMessage != current.errorMessage;
 }
 
+class _OnResume extends StatefulWidget {
+  const _OnResume({required this.onResume, required this.child});
+
+  final VoidCallback onResume;
+  final Widget child;
+
+  @override
+  State<_OnResume> createState() => _OnResumeState();
+}
+
+class _OnResumeState extends State<_OnResume> {
+  late final AppLifecycleListener _listener;
+
+  @override
+  void initState() {
+    super.initState();
+    _listener = AppLifecycleListener(onResume: () => widget.onResume());
+  }
+
+  @override
+  void dispose() {
+    _listener.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class DashboardPage extends StatelessWidget {
   const DashboardPage({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<DashboardBloc, DashboardState>(
-      listenWhen: (p, c) =>
-          p.errorMessage != c.errorMessage && c.errorMessage != null,
-      listener: (context, state) {
-        if (state.errorMessage != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(state.errorMessage!),
-              backgroundColor: AppColors.error,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
-      },
-      buildWhen: _dashboardStaticChanged,
-      builder: (context, state) {
-        if (state.status == DashboardStatus.loading ||
-            state.status == DashboardStatus.initial) {
+    return _OnResume(
+      onResume: () => context.read<DashboardBloc>().add(RefreshDashboard()),
+      child: BlocConsumer<DashboardBloc, DashboardState>(
+        listenWhen: (p, c) =>
+            p.errorMessage != c.errorMessage && c.errorMessage != null,
+        listener: (context, state) {
+          if (state.errorMessage != null) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(state.errorMessage!),
+                backgroundColor: AppColors.error,
+                behavior: SnackBarBehavior.floating,
+              ),
+            );
+          }
+        },
+        buildWhen: _dashboardStaticChanged,
+        builder: (context, state) {
+          if (state.status == DashboardStatus.loading ||
+              state.status == DashboardStatus.initial) {
+            return Scaffold(
+              backgroundColor: AppColors.surface,
+              body: Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              ),
+            );
+          }
+
+          if (state.status == DashboardStatus.failure &&
+              state.todayTimes == null) {
+            return Scaffold(
+              backgroundColor: AppColors.surface,
+              body: LoadFailure(
+                message:
+                    'Could not load today\'s prayer times. Check your connection '
+                    'and your city in Settings.',
+                onRetry: () =>
+                    context.read<DashboardBloc>().add(LoadDashboard()),
+              ),
+            );
+          }
+
+          final now = DateTime.now();
+          final formattedDate = DateFormat('EEEE, MMMM d').format(now);
+
           return Scaffold(
             backgroundColor: AppColors.surface,
-            body: Center(
-              child: CircularProgressIndicator(color: AppColors.primary),
-            ),
-          );
-        }
-
-        if (state.status == DashboardStatus.failure &&
-            state.todayTimes == null) {
-          return Scaffold(
-            backgroundColor: AppColors.surface,
-            body: LoadFailure(
-              message:
-                  'Could not load today\'s prayer times. Check your connection '
-                  'and your city in Settings.',
-              onRetry: () => context.read<DashboardBloc>().add(LoadDashboard()),
-            ),
-          );
-        }
-
-        final now = DateTime.now();
-        final formattedDate = DateFormat('EEEE, MMMM d').format(now);
-
-        return Scaffold(
-          backgroundColor: AppColors.surface,
-          body: SafeArea(
-            child: RefreshIndicator(
-              color: AppColors.primary,
-              onRefresh: () async {
-                context.read<DashboardBloc>().add(LoadDashboard());
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.screenEdge,
-                  vertical: AppSpacing.standard,
-                ),
-                children: [
-                  // Header Area
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              formattedDate,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyLarge
-                                  ?.copyWith(color: AppColors.missedState),
-                            ),
-                            Text(
-                              formatHijri(
-                                hijriOf(
-                                  now,
-                                  adjust: state.settings?.hijriAdjustment ?? 0,
-                                ),
+            body: SafeArea(
+              child: RefreshIndicator(
+                color: AppColors.primary,
+                onRefresh: () async {
+                  context.read<DashboardBloc>().add(LoadDashboard());
+                },
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.screenEdge,
+                    vertical: AppSpacing.standard,
+                  ),
+                  children: [
+                    // Header Area
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                formattedDate,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(color: AppColors.missedState),
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium
-                                  ?.copyWith(color: AppColors.primary),
-                            ),
-                            BlocBuilder<AuthBloc, AuthState>(
-                              builder: (context, authState) {
-                                final settings = state.settings;
-                                final greetingName = settings == null
-                                    ? null
-                                    : UserProfileHelper.displayName(
-                                        settings,
-                                        authState,
-                                      );
-                                return Text(
-                                  greetingName != null &&
-                                          greetingName != 'Your Profile' &&
-                                          greetingName != 'Guest'
-                                      ? 'Assalamu Alaikum, $greetingName'
-                                      : 'Assalamu Alaikum',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .headlineMedium
-                                      ?.copyWith(
-                                        color: AppColors.primary,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                );
-                              },
-                            ),
-                          ],
+                              Text(
+                                formatHijri(
+                                  hijriOf(
+                                    now,
+                                    adjust:
+                                        state.settings?.hijriAdjustment ?? 0,
+                                  ),
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: AppColors.primary),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: AppSpacing.tight),
-                      IconButton(
-                        tooltip: 'Qibla direction',
-                        icon: Icon(
-                          Icons.explore_outlined,
-                          color: AppColors.primary,
+                        const SizedBox(width: AppSpacing.tight),
+                        IconButton(
+                          tooltip: 'Qibla direction',
+                          icon: Icon(
+                            Icons.explore_outlined,
+                            color: AppColors.primary,
+                          ),
+                          onPressed: () => context.push('/qibla'),
                         ),
-                        onPressed: () => context.push('/qibla'),
-                      ),
-                      IconButton(
-                        tooltip: 'Refresh',
-                        icon: Icon(Icons.refresh, color: AppColors.primary),
-                        onPressed: () {
-                          HapticsHelper.lightImpact();
-                          context.read<DashboardBloc>().add(LoadDashboard());
-                        },
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.standard),
-
-                  // Banners Staggered
-                  if (state.showBatteryBanner) ...[
-                    _buildBatteryBanner(context),
-                    const SizedBox(height: AppSpacing.tight),
-                  ],
-                  if (state.showExactAlarmBanner) ...[
-                    _buildExactAlarmBanner(context),
-                    const SizedBox(height: AppSpacing.tight),
-                  ],
-                  if (state.showResetBanner) ...[
-                    _buildResetBanner(context),
-                    const SizedBox(height: AppSpacing.tight),
-                  ],
-                  if (state.showCorrectionBanner &&
-                      state.correctionPrayer != null) ...[
-                    _buildCorrectionBanner(context, state.correctionPrayer!),
-                    const SizedBox(height: AppSpacing.tight),
-                  ],
-
-                  const Center(child: _DashboardMascot()),
-                  const SizedBox(height: AppSpacing.tight),
-
-                  const BreathingCard(child: _DashboardHeroCard()),
-                  const SizedBox(height: AppSpacing.standard),
-
-                  if ((state.settings?.streaksVisible ?? false) &&
-                      state.streak != null) ...[
-                    _buildStreakCard(context, state.streak!),
-                    const SizedBox(height: AppSpacing.standard),
-                  ],
-
-                  // Weekly Summary Card
-                  _buildWeeklySummaryCard(context, state),
-                  const SizedBox(height: AppSpacing.standard),
-
-                  if (state.dailyPlan != null &&
-                      state.dailyPlan!.qazaItems.isNotEmpty) ...[
-                    _buildRecoveryPlanCard(context, state),
-                    const SizedBox(height: AppSpacing.standard),
-                  ],
-
-                  // Today's Prayers Section Header
-                  Text(
-                    "Today's Prayers",
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      color: AppColors.primary,
-                      fontWeight: FontWeight.bold,
+                        IconButton(
+                          tooltip: 'Refresh',
+                          icon: Icon(Icons.refresh, color: AppColors.primary),
+                          onPressed: () {
+                            HapticsHelper.lightImpact();
+                            context.read<DashboardBloc>().add(LoadDashboard());
+                          },
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: AppSpacing.tight),
+                    BlocBuilder<AuthBloc, AuthState>(
+                      builder: (context, authState) {
+                        final settings = state.settings;
+                        final greetingName = settings == null
+                            ? null
+                            : UserProfileHelper.displayName(
+                                settings,
+                                authState,
+                              );
+                        return Text(
+                          greetingName != null &&
+                                  greetingName != 'Your Profile' &&
+                                  greetingName != 'Guest'
+                              ? 'Assalamu Alaikum, $greetingName'
+                              : 'Assalamu Alaikum',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.bold,
+                              ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: AppSpacing.standard),
 
-                  // Today's Prayers List
-                  ...List.generate(state.todayPrayers.length, (index) {
-                    final prayer = state.todayPrayers[index];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.tight),
-                      child: _buildPrayerCard(context, prayer, state),
-                    );
-                  }),
-                ],
+                    // Banners Staggered
+                    if (state.showBatteryBanner) ...[
+                      _buildBatteryBanner(context),
+                      const SizedBox(height: AppSpacing.tight),
+                    ],
+                    if (state.showExactAlarmBanner) ...[
+                      _buildExactAlarmBanner(context),
+                      const SizedBox(height: AppSpacing.tight),
+                    ],
+                    if (state.showResetBanner) ...[
+                      _buildResetBanner(context),
+                      const SizedBox(height: AppSpacing.tight),
+                    ],
+                    if (state.showCorrectionBanner &&
+                        state.correctionPrayer != null) ...[
+                      _buildCorrectionBanner(context, state.correctionPrayer!),
+                      const SizedBox(height: AppSpacing.tight),
+                    ],
+
+                    const Center(child: _DashboardMascot()),
+                    const SizedBox(height: AppSpacing.tight),
+
+                    const BreathingCard(child: _DashboardHeroCard()),
+                    const SizedBox(height: AppSpacing.standard),
+
+                    if ((state.settings?.streaksVisible ?? false) &&
+                        state.streak != null) ...[
+                      _buildStreakCard(context, state.streak!),
+                      const SizedBox(height: AppSpacing.standard),
+                    ],
+
+                    // Weekly Summary Card
+                    _buildWeeklySummaryCard(context, state),
+                    const SizedBox(height: AppSpacing.standard),
+
+                    if (state.dailyPlan != null &&
+                        state.dailyPlan!.qazaItems.isNotEmpty) ...[
+                      _buildRecoveryPlanCard(context, state),
+                      const SizedBox(height: AppSpacing.standard),
+                    ],
+
+                    // Today's Prayers Section Header
+                    Text(
+                      state.todayPrayers.isNotEmpty &&
+                              state.todayPrayers.first.date <
+                                  localEpochDay(DateTime.now())
+                          ? "Yesterday's Prayers"
+                          : "Today's Prayers",
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.tight),
+
+                    // Today's Prayers List
+                    ...List.generate(state.todayPrayers.length, (index) {
+                      final prayer = state.todayPrayers[index];
+                      return Padding(
+                        padding: const EdgeInsets.only(
+                          bottom: AppSpacing.tight,
+                        ),
+                        child: _buildPrayerCard(context, prayer, state),
+                      );
+                    }),
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
@@ -440,7 +479,7 @@ class DashboardPage extends StatelessWidget {
               const SizedBox(width: AppSpacing.tight),
               Expanded(
                 child: Text(
-                  'Your recent ${entry.prayerName.nameOn(dateFromEpochDay(entry.date), attends: context.read<DashboardBloc>().state.settings?.jumuahEnabled ?? true)} was marked missed. Did you pray it?',
+                  'Your ${DateFormat.MMMEd().format(dateFromEpochDay(entry.date))} ${entry.prayerName.nameOn(dateFromEpochDay(entry.date), attends: context.read<DashboardBloc>().state.settings?.jumuahEnabled ?? true)} was marked missed. Did you pray it?',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: AppColors.primary,
                     fontWeight: FontWeight.w500,
@@ -698,6 +737,12 @@ class DashboardPage extends StatelessWidget {
     final isLogged = prayer.status == PrayerStatus.prayedOnTime;
     final isMissed = prayer.status == PrayerStatus.missed;
     final isQaza = prayer.status == PrayerStatus.qaza;
+    final startsAt = state.todayTimes?.startOf(prayer.prayerName);
+    // Nothing to tick before its time. A tick made early can still be undone.
+    final upcoming =
+        prayer.status == PrayerStatus.notLogged &&
+        startsAt != null &&
+        startsAt.isAfter(DateTime.now());
 
     Color cardColor = AppColors.surfaceVariant;
     Color textColor = AppColors.onSurface;
@@ -719,10 +764,24 @@ class DashboardPage extends StatelessWidget {
 
     return Semantics(
       button: true,
+      enabled: !upcoming,
       checked: isLogged,
       child: GestureDetector(
         onTap: () {
           HapticsHelper.selectionClick();
+          if (upcoming) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'You can log ${prayer.prayerName.nameOn(startsAt, attends: _attendsJumuah(context))} from ${DateFormat.jm().format(startsAt)}.',
+                  ),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            return;
+          }
           final nextStatus = isLogged
               ? PrayerStatus.notLogged
               : PrayerStatus.prayedOnTime;
@@ -760,7 +819,9 @@ class DashboardPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      prayer.status.displayName,
+                      upcoming
+                          ? 'Starts at ${DateFormat.jm().format(startsAt)}'
+                          : prayer.status.displayName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -768,6 +829,8 @@ class DashboardPage extends StatelessWidget {
                         fontSize: 12,
                         color: isLogged
                             ? AppColors.primary
+                            : upcoming
+                            ? textColor.withValues(alpha: 0.75)
                             : AppColors.missedState,
                       ),
                     ),

@@ -40,7 +40,12 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
+        app:layout_constrainedHeight="true"
         app:layout_constraintVertical_bias="0.55">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -104,16 +109,16 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginBottom="10dp"
-                android:backgroundTint="#2D5A4A"
+                android:background="@drawable/gate_button_filled"
                 android:text="I prayed"
                 android:textAllCaps="false"
                 android:textColor="#FFFFFF"
                 android:textSize="16sp"
                 android:textStyle="bold"
-                style="@style/Widget.Material3.Button" />
+                android:stateListAnimator="@null" />
 
             <!-- SECONDARY: Log as Qaza -->
-            <com.google.android.material.button.MaterialButton
+            <Button
                 android:id="@+id/btnQaza"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
@@ -122,9 +127,8 @@
                 android:textAllCaps="false"
                 android:textColor="#2D5A4A"
                 android:textSize="15sp"
-                app:strokeColor="#2D5A4A"
-                app:strokeWidth="1.5dp"
-                style="@style/Widget.Material3.Button.OutlinedButton" />
+                android:background="@drawable/gate_button_outline"
+                android:stateListAnimator="@null" />
 
             <!-- TERTIARY: I missed this prayer -->
             <Button
@@ -134,7 +138,7 @@
                 android:background="@android:color/transparent"
                 android:text="I missed this prayer"
                 android:textAllCaps="false"
-                android:textColor="#9B8B7A"
+                android:textColor="#75665A"
                 android:textSize="14sp" />
 
             <!-- Divider before grace bypass -->
@@ -155,11 +159,12 @@
                 android:background="@android:color/transparent"
                 android:text="I'll log this later  ›"
                 android:textAllCaps="false"
-                android:textColor="#C4A574"
+                android:textColor="#7D6231"
                 android:textSize="13sp"
                 android:visibility="gone" />
 
         </LinearLayout>
+        </ScrollView>
     </androidx.cardview.widget.CardView>
 
     <!-- ── App name watermark, top left ── -->

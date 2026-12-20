@@ -158,6 +158,17 @@ class SettingsBloc extends Bloc<SettingsEvent, SettingsState> {
 
     // Sync native gate alarms now rather than at the next heartbeat.
     unawaited(_prayerGateAlarmScheduler.scheduleUpcomingWindows());
+    if (shouldRequestPermission && !saved.notificationsEnabled) {
+      emit(
+        state.copyWith(
+          status: SettingsBlocStatus.failure,
+          errorMessage:
+              'Android is blocking notifications. Allow them for Nūr in your phone settings.',
+          settings: saved,
+        ),
+      );
+      return;
+    }
     emit(state.copyWith(status: SettingsBlocStatus.success, settings: saved));
   }
 

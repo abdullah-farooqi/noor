@@ -163,7 +163,9 @@ class QazaCalendarView extends StatelessWidget {
                               : FontWeight.w500,
                         ),
                       ),
-                      if (showColors && summary != null && summary.hasActivity)
+                      // The dot is how a day with qaza is found, so it shows
+                      // even with streaks off.
+                      if (summary != null && summary.hasActivity)
                         Container(
                           width: 6,
                           height: 6,

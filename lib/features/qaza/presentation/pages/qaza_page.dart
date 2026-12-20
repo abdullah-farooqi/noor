@@ -204,6 +204,7 @@ class _QazaPageState extends State<QazaPage> {
           }
 
           if (state.assignedToday.isEmpty &&
+              state.waiting.isEmpty &&
               state.completedHistory.isEmpty &&
               state.viewMode == QazaViewMode.list) {
             return RefreshIndicator(
@@ -327,6 +328,23 @@ class _QazaPageState extends State<QazaPage> {
                       ),
                     );
                   }),
+                  const SizedBox(height: AppSpacing.standard),
+                ],
+                if (state.waiting.isNotEmpty) ...[
+                  Text(
+                    'Waiting',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.primary,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.tight),
+                  ...state.waiting.map(
+                    (item) => Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.tight),
+                      child: _buildQueueItemCard(item),
+                    ),
+                  ),
                   const SizedBox(height: AppSpacing.standard),
                 ],
                 if (state.completedHistory.isNotEmpty) ...[

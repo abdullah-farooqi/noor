@@ -24,6 +24,9 @@ abstract class QazaRepository {
   Future<Either<Failure, void>> completeQazaItem(int qazaItemId);
 
   /// Add a new entry to the Qaza queue when a prayer is marked missed.
+  /// A debt from before the app, typed in by hand.
+  Future<Either<Failure, void>> addManualQazaItem(PrayerName prayerName);
+
   Future<Either<Failure, void>> addQazaItem(
     PrayerName prayerName,
     int missedDate,

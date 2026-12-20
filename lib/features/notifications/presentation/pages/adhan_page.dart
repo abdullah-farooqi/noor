@@ -34,8 +34,9 @@ class AdhanPage extends StatelessWidget {
     final messenger = ScaffoldMessenger.of(context);
     var result = await repo.stopAdhan(notificationId);
     if (later && result.isRight()) {
+      const base = NotificationRepository.snoozeIdBase;
       result = await repo.scheduleAdhan(
-        id: notificationId,
+        id: notificationId >= base ? notificationId : notificationId + base,
         prayer: prayer,
         scheduledTime: DateTime.now().add(snooze),
         sound: sound,
