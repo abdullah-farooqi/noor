@@ -136,6 +136,8 @@ class AppMaintenanceService {
       next?.fajr ?? times.fajr.add(const Duration(days: 1)),
       now,
       since: since,
+      madhab:
+          (await _settingsRepository.getSettings()).toNullable()?.madhab ?? '',
     );
   }
 

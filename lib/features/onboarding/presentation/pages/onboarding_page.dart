@@ -6,7 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 
-import 'package:noor/core/platform/battery_optimization_helper.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
+import 'package:noor/features/notifications/presentation/widgets/reminder_setup_card.dart';
 import 'package:noor/core/platform/prayer_gate_platform.dart';
 import 'package:noor/core/di/injection.dart';
 import 'package:noor/core/theme/animation_extensions.dart';
@@ -383,14 +384,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 
   Widget _buildLocationAndMethodStep(OnboardingState state) {
-    final calcMethods = {
-      1: 'University of Islamic Sciences, Karachi',
-      2: 'Islamic Society of North America (ISNA)',
-      3: 'Muslim World League (MWL)',
-      4: 'Umm Al-Qura University, Makkah',
-      5: 'Egyptian General Authority of Survey',
-    };
-
     return SingleChildScrollView(
       padding: const EdgeInsets.all(AppSpacing.screenEdge),
       child: Form(
@@ -460,13 +453,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
             ),
             const SizedBox(height: AppSpacing.section),
             DropdownButtonFormField<int>(
+              key: ValueKey(_selectedMadhab),
               value: _selectedCalculationMethod,
               decoration: const InputDecoration(
                 labelText: 'Calculation Method',
               ),
               isExpanded: true,
               dropdownColor: AppColors.surface,
-              items: calcMethods.entries
+              items: calculationMethodsFor(_selectedMadhab).entries
                   .map(
                     (e) => DropdownMenuItem(
                       value: e.key,
@@ -512,7 +506,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           const SizedBox(height: AppSpacing.section),
 
           Text(
-            'Asr Calculation Method (Madhab)',
+            'School of thought (Madhab)',
             style: Theme.of(context).textTheme.labelLarge?.copyWith(
               color: AppColors.primary,
               fontWeight: FontWeight.bold,
@@ -525,7 +519,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: _buildSelectionCard(
                   title: 'Hanafi\n(Later Asr)',
                   isSelected: _selectedMadhab == 'HANAFI',
-                  onTap: () => setState(() => _selectedMadhab = 'HANAFI'),
+                  onTap: () => _selectMadhab('HANAFI'),
                 ),
               ),
               const SizedBox(width: AppSpacing.standard),
@@ -533,10 +527,16 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 child: _buildSelectionCard(
                   title: 'Shafi / Maliki / Hanbali\n(Earlier Asr)',
                   isSelected: _selectedMadhab == 'SHAFI',
-                  onTap: () => setState(() => _selectedMadhab = 'SHAFI'),
+                  onTap: () => _selectMadhab('SHAFI'),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.standard),
+          _buildSelectionCard(
+            title: 'Shia (Ja\'fari)\n(Its own Fajr, Maghrib and Isha)',
+            isSelected: _selectedMadhab == kJafariMadhab,
+            onTap: () => _selectMadhab(kJafariMadhab),
           ),
           const SizedBox(height: AppSpacing.section),
 
@@ -588,6 +588,14 @@ class _OnboardingPageState extends State<OnboardingPage> {
       ),
     );
   }
+
+  void _selectMadhab(String madhab) => setState(() {
+    _selectedMadhab = madhab;
+    _selectedCalculationMethod = calculationMethodFor(
+      madhab,
+      _selectedCalculationMethod,
+    );
+  });
 
   Widget _buildSelectionCard({
     required String title,
@@ -856,6 +864,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
           ),
           const SizedBox(height: AppSpacing.section),
 
+          const ReminderSetupCard(showWhenDone: true),
           _buildSwitchTile(
             title: 'Enable Qaza Reminders',
             subtitle: 'A daily reminder for your recovery prayers',
@@ -949,50 +958,6 @@ class _OnboardingPageState extends State<OnboardingPage> {
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.missedState, fontSize: 11),
           ),
-
-          if (_enableQazaReminders && Platform.isAndroid) ...[
-            const SizedBox(height: AppSpacing.section),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.standard),
-              decoration: BoxDecoration(
-                color: AppColors.secondary.withValues(alpha: 0.12),
-                borderRadius: AppShapes.card.borderRadius,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Android System Settings',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.micro),
-                  Text(
-                    'To ensure alerts trigger reliably without background delays, enable exact alarms and whitelist Nūr from battery optimization.',
-                    style: TextStyle(
-                      color: AppColors.missedState,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.standard),
-                  OutlinedButton(
-                    onPressed: () async {
-                      HapticsHelper.lightImpact();
-                      await BatteryOptimizationHelper.openBatteryOptimizationSettings();
-                    },
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: BorderSide(color: AppColors.primary),
-                      minimumSize: const Size(double.infinity, 48),
-                    ),
-                    child: const Text('Configure System Settings'),
-                  ),
-                ],
-              ),
-            ),
-          ],
 
           const SizedBox(height: AppSpacing.section),
           ElevatedButton(

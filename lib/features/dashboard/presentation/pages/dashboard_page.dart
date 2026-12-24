@@ -1,3 +1,4 @@
+import 'package:noor/features/notifications/presentation/widgets/reminder_setup_card.dart';
 import 'package:noor/core/utils/epoch_day.dart';
 import 'package:noor/features/calendar/domain/hijri_date.dart';
 import 'package:noor/core/widgets/load_failure.dart';
@@ -29,8 +30,6 @@ bool _dashboardStaticChanged(DashboardState previous, DashboardState current) {
       previous.showResetBanner != current.showResetBanner ||
       previous.showCorrectionBanner != current.showCorrectionBanner ||
       previous.correctionPrayer != current.correctionPrayer ||
-      previous.showBatteryBanner != current.showBatteryBanner ||
-      previous.showExactAlarmBanner != current.showExactAlarmBanner ||
       previous.settings != current.settings ||
       previous.streak != current.streak ||
       previous.errorMessage != current.errorMessage;
@@ -207,14 +206,8 @@ class DashboardPage extends StatelessWidget {
                     const SizedBox(height: AppSpacing.standard),
 
                     // Banners Staggered
-                    if (state.showBatteryBanner) ...[
-                      _buildBatteryBanner(context),
-                      const SizedBox(height: AppSpacing.tight),
-                    ],
-                    if (state.showExactAlarmBanner) ...[
-                      _buildExactAlarmBanner(context),
-                      const SizedBox(height: AppSpacing.tight),
-                    ],
+                    if (state.settings?.notificationsEnabled ?? false)
+                      const ReminderSetupCard(dismissible: true),
                     if (state.showResetBanner) ...[
                       _buildResetBanner(context),
                       const SizedBox(height: AppSpacing.tight),
@@ -277,135 +270,6 @@ class DashboardPage extends StatelessWidget {
             ),
           );
         },
-      ),
-    );
-  }
-
-  Widget _buildBatteryBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.standard),
-      decoration: BoxDecoration(
-        color: AppColors.secondary.withValues(alpha: 0.15),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.secondary.withValues(alpha: 0.4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(Icons.battery_alert, color: AppColors.primary),
-              const SizedBox(width: AppSpacing.tight),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Battery Optimization',
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                        color: AppColors.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      'Disable optimization for Nūr to ensure accurate notification alerts.',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodySmall?.copyWith(color: AppColors.primary),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.tight),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
-            children: [
-              TextButton(
-                onPressed: () {
-                  HapticsHelper.lightImpact();
-                  context.read<DashboardBloc>().add(
-                    DismissBatteryBannerEvent(),
-                  );
-                },
-                child: const Text('Dismiss'),
-              ),
-              const SizedBox(width: AppSpacing.tight),
-              ElevatedButton(
-                onPressed: () {
-                  HapticsHelper.lightImpact();
-                  context.read<DashboardBloc>().add(
-                    OpenBatteryOptimizationEvent(),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  minimumSize: const Size(80, 36),
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                child: const Text('Fix'),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildExactAlarmBanner(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.standard),
-      decoration: BoxDecoration(
-        color: AppColors.tertiary.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.tertiary.withValues(alpha: 0.35)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.alarm_on_outlined, color: AppColors.primary),
-          const SizedBox(width: AppSpacing.tight),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Reminder Reliability',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppColors.primary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                Text(
-                  'Allow exact alarms so prayer reminders arrive on time.',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodySmall?.copyWith(color: AppColors.primary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.tight),
-          ElevatedButton(
-            onPressed: () {
-              HapticsHelper.lightImpact();
-              context.read<DashboardBloc>().add(
-                RequestExactAlarmPermissionEvent(),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              minimumSize: const Size(80, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: const Text('Allow'),
-          ),
-        ],
       ),
     );
   }

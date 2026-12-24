@@ -10,7 +10,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import android.media.AudioManager
 import android.media.RingtoneManager
@@ -29,25 +28,11 @@ class MainActivity : FlutterActivity() {
         const val PICK_SOUND = 4201
     }
 
-    private val channelName = "noor/battery"
     private val prayerGateChannelName = "com.noor.app/prayer_gate_overlay"
     private val prayerGateEventsName = "com.noor.app/prayer_gate_overlay_events"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isIgnoringBatteryOptimizations" -> {
-                        result.success(isIgnoringBatteryOptimizations())
-                    }
-                    "openBatteryOptimizationSettings" -> {
-                        result.success(openBatteryOptimizationSettings())
-                    }
-                    else -> result.notImplemented()
-                }
-            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/adhan")
             .setMethodCallHandler { call, result ->
@@ -70,6 +55,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/keep_alive")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
+                    "isNeeded" -> result.success(KeepAliveService.isNeeded())
                     "isOn" -> result.success(KeepAliveService.isOn(this))
                     "set" -> result.success(KeepAliveService.set(this, call.arguments == true))
                     else -> result.notImplemented()
@@ -305,32 +291,4 @@ class MainActivity : FlutterActivity() {
     }
 
 
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-        return powerManager.isIgnoringBatteryOptimizations(packageName)
-    }
-
-    private fun openBatteryOptimizationSettings(): Boolean {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            } else {
-                val intent = Intent(Settings.ACTION_SETTINGS)
-                startActivity(intent)
-            }
-            true
-        } catch (_: Exception) {
-            try {
-                val intent = Intent(Settings.ACTION_SETTINGS)
-                startActivity(intent)
-                true
-            } catch (_: Exception) {
-                false
-            }
-        }
-    }
 }

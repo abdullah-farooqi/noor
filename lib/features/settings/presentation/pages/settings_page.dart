@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:noor/features/calendar/presentation/widgets/calendar_settings_card.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
-import 'package:noor/core/platform/battery_optimization_helper.dart';
+import 'package:noor/features/notifications/presentation/widgets/reminder_setup_card.dart';
 import 'package:noor/features/notifications/presentation/widgets/keep_awake_tile.dart';
 import 'dart:io';
 
@@ -139,14 +139,6 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    final calcMethods = {
-      1: 'University of Islamic Sciences, Karachi',
-      2: 'Islamic Society of North America (ISNA)',
-      3: 'Muslim World League (MWL)',
-      4: 'Umm Al-Qura University, Makkah',
-      5: 'Egyptian General Authority of Survey',
-    };
-
     return Scaffold(
       backgroundColor: AppColors.surface,
       appBar: AppBar(
@@ -313,7 +305,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             isExpanded: true,
                             value: settings.madhab,
                             decoration: const InputDecoration(
-                              labelText: 'Madhab (Asr School)',
+                              labelText: 'Madhab',
                             ),
                             dropdownColor: AppColors.surface,
                             items: const [
@@ -325,22 +317,39 @@ class _SettingsPageState extends State<SettingsPage> {
                                 value: 'SHAFI',
                                 child: Text('Shafi / Maliki / Hanbali'),
                               ),
+                              DropdownMenuItem(
+                                value: kJafariMadhab,
+                                child: Text('Shia (Ja\'fari)'),
+                              ),
                             ],
                             onChanged: (val) {
                               if (val != null) {
-                                _autoSave(settings.copyWith(madhab: val));
+                                _autoSave(
+                                  settings.copyWith(
+                                    madhab: val,
+                                    calculationMethod: calculationMethodFor(
+                                      val,
+                                      settings.calculationMethod,
+                                    ),
+                                  ),
+                                );
                               }
                             },
                           ),
                           const SizedBox(height: AppSpacing.tight),
                           DropdownButtonFormField<int>(
-                            value: settings.calculationMethod,
+                            key: ValueKey(settings.madhab),
+                            value: calculationMethodFor(
+                              settings.madhab,
+                              settings.calculationMethod,
+                            ),
                             decoration: const InputDecoration(
                               labelText: 'Calculation Method',
                             ),
                             dropdownColor: AppColors.surface,
                             isExpanded: true,
-                            items: calcMethods.entries
+                            items: calculationMethodsFor(settings.madhab)
+                                .entries
                                 .map(
                                   (e) => DropdownMenuItem(
                                     value: e.key,
@@ -464,21 +473,10 @@ class _SettingsPageState extends State<SettingsPage> {
                               );
                             },
                           ),
-                          if (Platform.isAndroid) const KeepAwakeTile(),
-                          if (Platform.isAndroid)
-                            ListTile(
-                              title: const Text(
-                                'Battery settings',
-                                style: TextStyle(fontWeight: FontWeight.bold),
-                              ),
-                              subtitle: const Text(
-                                'Let Nūr run in the background.',
-                              ),
-                              trailing: const Icon(Icons.chevron_right),
-                              contentPadding: EdgeInsets.zero,
-                              onTap: BatteryOptimizationHelper
-                                  .openBatteryOptimizationSettings,
-                            ),
+                          if (Platform.isAndroid) ...[
+                            const ReminderSetupCard(showWhenDone: true),
+                            const KeepAwakeTile(),
+                          ],
                           SwitchListTile(
                             title: const Text(
                               'Qaza Reminders',

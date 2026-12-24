@@ -86,6 +86,12 @@ class KeepAliveService : Service() {
         private fun prefs(context: Context) =
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
+        /** Transsion phones, the only ones the freezing has been seen and fixed on. */
+        fun isNeeded(): Boolean {
+            val maker = Build.MANUFACTURER.lowercase()
+            return listOf("infinix", "tecno", "itel").any { it in maker }
+        }
+
         fun isOn(context: Context): Boolean = prefs(context).getBoolean(KEY, false)
 
         /** Returns whether it is now on; it cannot be without the overlay permission. */

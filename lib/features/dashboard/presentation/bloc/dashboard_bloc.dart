@@ -4,7 +4,6 @@ import 'dart:async' show StreamSubscription, Timer, unawaited;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
-import 'package:noor/core/platform/battery_optimization_helper.dart';
 // qamar_controller is retained here because LastPrayerAction enum is defined there.
 import 'package:noor/core/widgets/qamar/qamar_controller.dart';
 import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
@@ -31,8 +30,6 @@ class DashboardState {
   final bool showResetBanner;
   final bool showCorrectionBanner;
   final PrayerEntry? correctionPrayer;
-  final bool showBatteryBanner;
-  final bool showExactAlarmBanner;
   final SettingsEntity? settings;
   final String? errorMessage;
   final LastPrayerAction lastAction;
@@ -54,8 +51,6 @@ class DashboardState {
     this.showResetBanner = false,
     this.showCorrectionBanner = false,
     this.correctionPrayer,
-    this.showBatteryBanner = false,
-    this.showExactAlarmBanner = false,
     this.settings,
     this.errorMessage,
     this.lastAction = LastPrayerAction.none,
@@ -77,8 +72,6 @@ class DashboardState {
     bool? showResetBanner,
     bool? showCorrectionBanner,
     PrayerEntry? correctionPrayer,
-    bool? showBatteryBanner,
-    bool? showExactAlarmBanner,
     SettingsEntity? settings,
     String? errorMessage,
     LastPrayerAction? lastAction,
@@ -100,8 +93,6 @@ class DashboardState {
       showResetBanner: showResetBanner ?? this.showResetBanner,
       showCorrectionBanner: showCorrectionBanner ?? this.showCorrectionBanner,
       correctionPrayer: correctionPrayer ?? this.correctionPrayer,
-      showBatteryBanner: showBatteryBanner ?? this.showBatteryBanner,
-      showExactAlarmBanner: showExactAlarmBanner ?? this.showExactAlarmBanner,
       settings: settings ?? this.settings,
       errorMessage: errorMessage ?? this.errorMessage,
       lastAction: lastAction ?? this.lastAction,
@@ -135,13 +126,7 @@ class ConfirmCorrectionEvent extends DashboardEvent {}
 
 class RejectCorrectionEvent extends DashboardEvent {}
 
-class DismissBatteryBannerEvent extends DashboardEvent {}
-
-class OpenBatteryOptimizationEvent extends DashboardEvent {}
-
 class ResetWeeklyStatsEvent extends DashboardEvent {}
-
-class RequestExactAlarmPermissionEvent extends DashboardEvent {}
 
 class CompleteAssignedQazaEvent extends DashboardEvent {
   final int qazaItemId;
@@ -188,10 +173,7 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
     on<LogPrayerEvent>(_onLogPrayer);
     on<ConfirmCorrectionEvent>(_onConfirmCorrection);
     on<RejectCorrectionEvent>(_onRejectCorrection);
-    on<DismissBatteryBannerEvent>(_onDismissBatteryBanner);
-    on<OpenBatteryOptimizationEvent>(_onOpenBatteryOptimization);
     on<ResetWeeklyStatsEvent>(_onResetWeeklyStats);
-    on<RequestExactAlarmPermissionEvent>(_onRequestExactAlarmPermission);
     on<CompleteAssignedQazaEvent>(_onCompleteAssignedQaza);
     on<DashboardMaintenanceComplete>(_onMaintenanceComplete);
     on<RefreshDashboard>(_onRefresh);
@@ -363,8 +345,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
 
             final dailyPlanFuture = _prayerRepository.getDailyPlan(now);
             final weeklyFuture = _prayerRepository.getWeeklySummary();
-            final batteryFuture =
-                BatteryOptimizationHelper.isIgnoringBatteryOptimizations();
 
             _prayersSubscription = _prayerRepository
                 .watchTodaysPrayers(_shownDay)
@@ -399,10 +379,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
                 (settings.lastGraceModeResetDate == null ||
                     settings.lastGraceModeResetDate != (localEpochDay(now)));
 
-            final ignoringBattery = await batteryFuture;
-            final showBatteryBanner =
-                !settings.batteryWhitelistConfirmed && !ignoringBattery;
-
             emit(
               state.copyWith(
                 status: DashboardStatus.success,
@@ -411,10 +387,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
                 showResetBanner: showReset,
                 showCorrectionBanner: correctionTarget != null,
                 correctionPrayer: correctionTarget,
-                showBatteryBanner: showBatteryBanner,
-                showExactAlarmBanner:
-                    settings.notificationsEnabled &&
-                    !settings.exactAlarmPermitted,
                 dailyPlan: dailyPlan,
                 isLongAbsence: isLongAbsence,
               ),
@@ -537,63 +509,6 @@ class DashboardBloc extends Bloc<DashboardEvent, DashboardState> {
       (_) async {
         emit(state.copyWith(showCorrectionBanner: false));
         await _refreshDailyPlan(emit);
-      },
-    );
-  }
-
-  Future<void> _onOpenBatteryOptimization(
-    OpenBatteryOptimizationEvent event,
-    Emitter<DashboardState> emit,
-  ) async {
-    await BatteryOptimizationHelper.openBatteryOptimizationSettings();
-  }
-
-  Future<void> _onDismissBatteryBanner(
-    DismissBatteryBannerEvent event,
-    Emitter<DashboardState> emit,
-  ) async {
-    if (state.settings == null) return;
-    final updatedSettings = state.settings!.copyWith(
-      batteryWhitelistConfirmed: true,
-    );
-    final result = await _settingsRepository.saveSettings(updatedSettings);
-    result.fold(
-      (failure) => emit(state.copyWith(errorMessage: failure.toString())),
-      (_) => emit(
-        state.copyWith(showBatteryBanner: false, settings: updatedSettings),
-      ),
-    );
-  }
-
-  Future<void> _onRequestExactAlarmPermission(
-    RequestExactAlarmPermissionEvent event,
-    Emitter<DashboardState> emit,
-  ) async {
-    if (state.settings == null) return;
-
-    final notificationResult = await _notificationScheduler
-        .configureNotifications(
-          state.settings!.copyWith(notificationsEnabled: true),
-          requestPermission: true,
-        );
-
-    await notificationResult.fold(
-      (failure) async => emit(state.copyWith(errorMessage: failure.toString())),
-      (updatedSettings) async {
-        final saveResult = await _settingsRepository.saveSettings(
-          updatedSettings,
-        );
-        saveResult.fold(
-          (failure) => emit(state.copyWith(errorMessage: failure.toString())),
-          (_) => emit(
-            state.copyWith(
-              settings: updatedSettings,
-              showExactAlarmBanner:
-                  updatedSettings.notificationsEnabled &&
-                  !updatedSettings.exactAlarmPermitted,
-            ),
-          ),
-        );
       },
     );
   }

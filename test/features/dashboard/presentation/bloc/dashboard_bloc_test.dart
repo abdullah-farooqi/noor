@@ -141,25 +141,6 @@ void main() {
     },
   );
 
-  blocTest<DashboardBloc, DashboardState>(
-    'DismissBatteryBannerEvent persists confirmation',
-    build: () {
-      when(
-        () => settingsRepository.saveSettings(any()),
-      ).thenAnswer((_) async => const Right(null));
-      return bloc;
-    },
-    seed: () => DashboardState(
-      status: DashboardStatus.success,
-      settings: settings,
-      showBatteryBanner: true,
-    ),
-    act: (b) => b.add(DismissBatteryBannerEvent()),
-    expect: () => [
-      predicate<DashboardState>((s) => s.showBatteryBanner == false),
-    ],
-  );
-
   test('before Fajr, last night is shown and logged as yesterday', () async {
     final now = DateTime.now();
     final yesterday = DateTime(now.year, now.month, now.day - 1);

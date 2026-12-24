@@ -8,9 +8,15 @@ Set<PrayerName> endedPrayers(
   DateTime nextFajr,
   DateTime now, {
   DateTime? since,
+  String madhab = '',
 }) {
   // shortcut: Fajr runs to Dhuhr. It ends at sunrise, which is not stored.
-  final ends = [times.dhuhr, times.asr, times.maghrib, times.isha, nextFajr];
+  // shortcut: Ja'fari Dhuhr and Asr run to sunset and Maghrib and Isha to
+  // midnight. Neither is stored, so they close at Maghrib and next Fajr, later
+  // rather than too early.
+  final ends = madhab == kJafariMadhab
+      ? [times.dhuhr, times.maghrib, times.maghrib, nextFajr, nextFajr]
+      : [times.dhuhr, times.asr, times.maghrib, times.isha, nextFajr];
   return {
     for (final (i, prayer) in kDailyPrayers.indexed)
       if (!ends[i].isAfter(now) && (since == null || ends[i].isAfter(since)))
