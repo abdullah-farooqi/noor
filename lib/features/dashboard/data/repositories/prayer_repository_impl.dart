@@ -3,6 +3,7 @@ import 'dart:async';
 
 import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/database/app_database.dart';
 import 'package:noor/core/errors/failures.dart';
@@ -71,6 +72,26 @@ class PrayerRepositoryImpl implements PrayerRepository {
     }
   }
 
+  /// Why [prayer] of [day] cannot be logged yet, or null if it can. A day with
+  /// no cached times cannot be judged and is let through.
+  Future<String?> _notYetTime(PrayerName prayer, int day, DateTime now) async {
+    if (day > localEpochDay(now)) return 'That day has not come yet.';
+    final row = await (_db.select(
+      _db.prayerTimes,
+    )..where((t) => t.date.equals(day))).getSingleOrNull();
+    if (row == null) return null;
+    final start = DateTime.fromMillisecondsSinceEpoch(switch (prayer) {
+      PrayerName.fajr => row.fajr,
+      PrayerName.dhuhr => row.dhuhr,
+      PrayerName.asr => row.asr,
+      PrayerName.maghrib => row.maghrib,
+      PrayerName.isha => row.isha,
+    });
+    if (!start.isAfter(now)) return null;
+    final name = prayer.nameOn(start, attends: false);
+    return '$name starts at ${DateFormat.jm().format(start)}.';
+  }
+
   // ---------------------------------------------------------------------------
   // PrayerRepository implementation
   // ---------------------------------------------------------------------------
@@ -98,6 +119,11 @@ class PrayerRepositoryImpl implements PrayerRepository {
         isMutable: const Value(true),
         correctionDeadline: Value(deadline.millisecondsSinceEpoch),
       );
+
+      if (status != PrayerStatus.notLogged) {
+        final tooEarly = await _notYetTime(prayerName, today, now);
+        if (tooEarly != null) return Left(ValidationFailure(tooEarly));
+      }
 
       final previous =
           await (_db.select(_db.prayers)..where(
@@ -154,10 +180,12 @@ class PrayerRepositoryImpl implements PrayerRepository {
   }
 
   @override
-  Future<Either<Failure, void>> ensureTodaysPrayersExist() async {
+  Future<Either<Failure, void>> ensureTodaysPrayersExist([
+    DateTime? day,
+  ]) async {
     try {
       final now = DateTime.now();
-      final today = localEpochDay(now);
+      final today = localEpochDay(day ?? now);
       final deadline = now.add(const Duration(days: 7));
 
       await _db.batch((batch) {
@@ -365,14 +393,14 @@ class PrayerRepositoryImpl implements PrayerRepository {
   }
 
   @override
-  Stream<List<PrayerEntry>> watchTodaysPrayers() {
+  Stream<List<PrayerEntry>> watchTodaysPrayers([DateTime? day]) {
     late final StreamController<List<PrayerEntry>> controller;
     StreamSubscription<List<PrayerEntry>>? dbSubscription;
     Timer? dayTimer;
     int? boundDay;
 
     Future<void> bindToCurrentDay() async {
-      final currentDay = localEpochDay(DateTime.now());
+      final currentDay = localEpochDay(day ?? DateTime.now());
       if (boundDay == currentDay) return;
 
       boundDay = currentDay;
@@ -403,7 +431,13 @@ class PrayerRepositoryImpl implements PrayerRepository {
   }
 
   @override
-  Future<Either<Failure, void>> autoMarkMissed(DateTime date) async {
+  void refresh() => _db.markTablesUpdated([_db.prayers, _db.qazaQueue]);
+
+  @override
+  Future<Either<Failure, void>> autoMarkMissed(
+    DateTime date, {
+    Iterable<PrayerName> prayers = kDailyPrayers,
+  }) async {
     try {
       final epochDay = localEpochDay(date);
       final now = DateTime.now();
@@ -419,7 +453,7 @@ class PrayerRepositoryImpl implements PrayerRepository {
       }
 
       await _db.transaction(() async {
-        for (final prayerName in kDailyPrayers) {
+        for (final prayerName in prayers) {
           final existingPrayer =
               await (_db.select(_db.prayers)..where(
                     (p) =>

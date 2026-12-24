@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:noor/core/errors/failures.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
@@ -46,6 +47,9 @@ void main() {
     );
 
     when(
+      () => adhanReminderScheduler.checkTimes(),
+    ).thenAnswer((_) async => const Right(null));
+    when(
       () => adhanReminderScheduler.schedulePrayerReminders(
         settings,
         cancelExisting: any(named: 'cancelExisting'),
@@ -62,7 +66,7 @@ void main() {
     ).thenAnswer((_) async => const Right(null));
 
     when(
-      () => notificationRepository.cancelAllReminders(),
+      () => notificationRepository.cancelAllReminders(keepSnoozes: true),
     ).thenAnswer((_) async => const Right(null));
     when(
       () => notificationRepository.checkPermission(),
@@ -81,7 +85,9 @@ void main() {
       final result = await service.scheduleAllReminders(settings);
 
       expect(result.isRight(), true);
-      verify(() => notificationRepository.cancelAllReminders()).called(1);
+      verify(
+        () => notificationRepository.cancelAllReminders(keepSnoozes: true),
+      ).called(1);
       verify(
         () => adhanReminderScheduler.schedulePrayerReminders(
           settings,
@@ -116,5 +122,37 @@ void main() {
     expect(result.isRight(), true);
     final updated = result.getOrElse((_) => throw Exception());
     expect(updated.notificationsEnabled, false);
+  });
+
+  test('a background check never switches notifications off', () async {
+    when(
+      () => notificationRepository.checkPermission(),
+    ).thenAnswer((_) async => const Right(false));
+
+    final result = await service.configureNotifications(
+      settings,
+      requestPermission: false,
+    );
+
+    expect(
+      result.getOrElse((_) => throw Exception()).notificationsEnabled,
+      true,
+    );
+    verifyNever(
+      () => notificationRepository.cancelAllReminders(keepSnoozes: true),
+    );
+  });
+
+  test('nothing is cancelled when today has no prayer times', () async {
+    when(
+      () => adhanReminderScheduler.checkTimes(),
+    ).thenAnswer((_) async => const Left(CacheFailure('offline')));
+
+    final result = await service.scheduleAllReminders(settings);
+
+    expect(result.isLeft(), true);
+    verifyNever(
+      () => notificationRepository.cancelAllReminders(keepSnoozes: true),
+    );
   });
 }

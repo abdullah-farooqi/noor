@@ -27,19 +27,21 @@ PrayerTimesEntity computePrayerTimes({
   required String madhab,
 }) {
   final params = switch (method) {
-    2 => CalculationMethod.north_america,
-    3 => CalculationMethod.muslim_world_league,
-    4 => CalculationMethod.umm_al_qura,
-    5 => CalculationMethod.egyptian,
-    7 => CalculationMethod.tehran,
-    8 || 16 => CalculationMethod.dubai,
-    9 => CalculationMethod.kuwait,
-    10 => CalculationMethod.qatar,
-    11 => CalculationMethod.singapore,
-    13 => CalculationMethod.turkey,
-    1 => CalculationMethod.karachi,
-    _ => CalculationMethod.muslim_world_league,
-  }.getParameters()..madhab = madhab == 'HANAFI' ? Madhab.hanafi : Madhab.shafi;
+    // Shia Ithna-Ashari, Leva Institute, Qum. The package has no preset.
+    0 => CalculationParameters(fajrAngle: 16, maghribAngle: 4, ishaAngle: 14),
+    2 => CalculationMethod.north_america.getParameters(),
+    3 => CalculationMethod.muslim_world_league.getParameters(),
+    4 => CalculationMethod.umm_al_qura.getParameters(),
+    5 => CalculationMethod.egyptian.getParameters(),
+    7 => CalculationMethod.tehran.getParameters(),
+    8 || 16 => CalculationMethod.dubai.getParameters(),
+    9 => CalculationMethod.kuwait.getParameters(),
+    10 => CalculationMethod.qatar.getParameters(),
+    11 => CalculationMethod.singapore.getParameters(),
+    13 => CalculationMethod.turkey.getParameters(),
+    1 => CalculationMethod.karachi.getParameters(),
+    _ => CalculationMethod.muslim_world_league.getParameters(),
+  }..madhab = madhab == 'HANAFI' ? Madhab.hanafi : Madhab.shafi;
   final times = PrayerTimes(
     Coordinates(at.latitude, at.longitude),
     DateComponents.from(date),

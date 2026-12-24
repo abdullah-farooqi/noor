@@ -4,6 +4,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/utils/epoch_day.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
+import 'package:noor/features/dashboard/domain/repositories/prayer_repository.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
@@ -13,6 +14,37 @@ class _Notifications extends Mock implements NotificationRepository {}
 
 class _Times extends Mock implements PrayerTimesRepository {}
 
+class _Prayers extends Mock implements PrayerRepository {}
+
+/// Nothing logged yet, and check-ins accepted.
+_Prayers _nothingLogged(_Notifications repo) {
+  final prayers = _Prayers();
+  when(
+    () => prayers.getWeeklySummary(),
+  ).thenAnswer((_) async => const Right([]));
+  when(
+    () => repo.scheduleCheckIn(
+      id: any(named: 'id'),
+      title: any(named: 'title'),
+      scheduledTime: any(named: 'scheduledTime'),
+      payload: any(named: 'payload'),
+      exact: any(named: 'exact'),
+    ),
+  ).thenAnswer((_) async => const Right(null));
+  // Whether today has an Islamic event notice depends on the date the test runs.
+  when(
+    () => repo.scheduleCalendarNotice(
+      id: any(named: 'id'),
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      scheduledTime: any(named: 'scheduledTime'),
+      exact: any(named: 'exact'),
+      payload: any(named: 'payload'),
+    ),
+  ).thenAnswer((_) async => const Right(null));
+  return prayers;
+}
+
 void main() {
   setUpAll(() {
     registerFallbackValue(DateTime(2026));
@@ -21,6 +53,7 @@ void main() {
 
   test('a switched-off prayer keeps its reminder but never rings', () async {
     final repo = _Notifications();
+    when(() => repo.cancel(any())).thenAnswer((_) async => const Right(null));
     final times = _Times();
     final tomorrow = DateTime.now().add(const Duration(days: 1));
     DateTime at(int hour) =>
@@ -38,7 +71,7 @@ void main() {
       ),
     );
     when(
-      () => repo.cancelAllReminders(),
+      () => repo.cancelAllReminders(keepSnoozes: true),
     ).thenAnswer((_) async => const Right(null));
     when(
       () => repo.schedulePrayerReminder(
@@ -61,7 +94,11 @@ void main() {
       ),
     ).thenAnswer((_) async => const Right(null));
 
-    await AdhanReminderScheduler(repo, times).schedulePrayerReminders(
+    await AdhanReminderScheduler(
+      repo,
+      times,
+      _nothingLogged(repo),
+    ).schedulePrayerReminders(
       SettingsEntity.empty().withAdhan(PrayerName.fajr, false),
     );
 
@@ -86,12 +123,23 @@ void main() {
         payload: any(named: 'payload'),
       ),
     ).called(AdhanReminderScheduler.scheduleAheadDays);
+    // Asked 30 minutes after each prayer, whether or not its adhan is on.
+    verify(
+      () => repo.scheduleCheckIn(
+        id: any(named: 'id'),
+        title: 'Did you pray Fajr?',
+        scheduledTime: at(5).add(AdhanReminderScheduler.checkInDelay),
+        payload: any(named: 'payload'),
+        exact: any(named: 'exact'),
+      ),
+    ).called(AdhanReminderScheduler.scheduleAheadDays);
   });
 
   test(
     'Friday rings as Jumuah at Dhuhr and warns before the mosque time',
     () async {
       final repo = _Notifications();
+      when(() => repo.cancel(any())).thenAnswer((_) async => const Right(null));
       final times = _Times();
       // The Friday after this week's, so every time is still ahead.
       final now = DateTime.now();
@@ -118,7 +166,7 @@ void main() {
         ),
       );
       when(
-        () => repo.cancelAllReminders(),
+        () => repo.cancelAllReminders(keepSnoozes: true),
       ).thenAnswer((_) async => const Right(null));
       when(
         () => repo.schedulePrayerReminder(
@@ -151,8 +199,12 @@ void main() {
         ),
       ).thenAnswer((_) async => const Right(null));
 
-      final result = await AdhanReminderScheduler(repo, times)
-          .schedulePrayerReminders(
+      final result =
+          await AdhanReminderScheduler(
+            repo,
+            times,
+            _nothingLogged(repo),
+          ).schedulePrayerReminders(
             SettingsEntity.empty().copyWith(
               jumuahTime: '13:15',
               kahfReminder: true,
@@ -182,9 +234,11 @@ void main() {
           payload: any(named: 'payload'),
         ),
       ).called(greaterThan(0));
-      // One per Friday inside the scheduling window.
+      // One per Friday inside the scheduling window: on a Saturday there is none.
       final kahf = DateTime(friday.year, friday.month, friday.day, 9);
-      if (kahf.isAfter(now)) {
+      final daysAway = (DateTime.friday - now.weekday) % 7;
+      if (daysAway < AdhanReminderScheduler.scheduleAheadDays &&
+          kahf.isAfter(now)) {
         verify(
           () => repo.scheduleCalendarNotice(
             id: any(named: 'id'),
@@ -198,4 +252,40 @@ void main() {
       }
     },
   );
+
+  test('a long-passed adhan released late is cleared', () async {
+    final repo = _Notifications();
+    final times = _Times();
+    final now = DateTime.now();
+    final past = now.subtract(const Duration(hours: 1));
+    final today = localEpochDay(now);
+    when(() => repo.cancel(any())).thenAnswer((_) async => const Right(null));
+    when(
+      () => repo.cancelAllReminders(keepSnoozes: true),
+    ).thenAnswer((_) async => const Right(null));
+    when(() => times.getPrayerTimesForDay(any())).thenAnswer(
+      (_) async => Right(
+        PrayerTimesEntity(
+          date: today,
+          fajr: past,
+          dhuhr: past,
+          asr: past,
+          maghrib: past,
+          isha: past,
+        ),
+      ),
+    );
+
+    // Adhans, reminders and check-ins are all in the past, so nothing is set.
+    await AdhanReminderScheduler(
+      repo,
+      times,
+      _nothingLogged(repo),
+    ).schedulePrayerReminders(
+      SettingsEntity.empty().copyWith(jumuahEnabled: false),
+    );
+
+    final fajrAdhan = today * 10 + PrayerName.fajr.notificationIdOffset + 5;
+    verify(() => repo.cancel(fajrAdhan)).called(greaterThan(0));
+  });
 }

@@ -10,7 +10,6 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
-import android.os.PowerManager
 import android.provider.Settings
 import android.media.AudioManager
 import android.media.RingtoneManager
@@ -29,25 +28,11 @@ class MainActivity : FlutterActivity() {
         const val PICK_SOUND = 4201
     }
 
-    private val channelName = "noor/battery"
     private val prayerGateChannelName = "com.noor.app/prayer_gate_overlay"
     private val prayerGateEventsName = "com.noor.app/prayer_gate_overlay_events"
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
-            .setMethodCallHandler { call, result ->
-                when (call.method) {
-                    "isIgnoringBatteryOptimizations" -> {
-                        result.success(isIgnoringBatteryOptimizations())
-                    }
-                    "openBatteryOptimizationSettings" -> {
-                        result.success(openBatteryOptimizationSettings())
-                    }
-                    else -> result.notImplemented()
-                }
-            }
 
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/adhan")
             .setMethodCallHandler { call, result ->
@@ -61,6 +46,18 @@ class MainActivity : FlutterActivity() {
                         )
                         result.success(null)
                     }
+                    else -> result.notImplemented()
+                }
+            }
+
+        // In case the system stopped it since the app was last open.
+        KeepAliveService.ensureRunning(this)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "noor/keep_alive")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isNeeded" -> result.success(KeepAliveService.isNeeded())
+                    "isOn" -> result.success(KeepAliveService.isOn(this))
+                    "set" -> result.success(KeepAliveService.set(this, call.arguments == true))
                     else -> result.notImplemented()
                 }
             }
@@ -184,10 +181,6 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
-
-        // Deliver any pending gate action that was stored in the launch Intent
-        // (set by PrayerGateMonitorService.sendAndHide when engine was not running).
-        deliverPendingGateAction(intent)
     }
 
     private var soundResult: MethodChannel.Result? = null
@@ -235,30 +228,6 @@ class MainActivity : FlutterActivity() {
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         PrayerGateEventBridge.eventSink = null
         super.cleanUpFlutterEngine(flutterEngine)
-    }
-
-    /**
-     * Called when MainActivity is already running (singleTop) and receives a
-     * new Intent — e.g. user taps Prayed on the native overlay while Noor is
-     * in the background.
-     */
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        deliverPendingGateAction(intent)
-    }
-
-    /** Forwards an overlay button press that arrived through the launch Intent. */
-    private fun deliverPendingGateAction(intent: Intent?) {
-        val action = intent?.getStringExtra(
-            PrayerGateMonitorService.EXTRA_PENDING_GATE_ACTION,
-        ) ?: return
-        val prayerName = intent.getStringExtra(
-            PrayerGateMonitorService.EXTRA_PENDING_PRAYER_NAME,
-        ).orEmpty()
-        // Clear the extra so it isn't re-delivered on configuration changes.
-        intent.removeExtra(PrayerGateMonitorService.EXTRA_PENDING_GATE_ACTION)
-        PrayerGateEventBridge.sendAction(action, prayerName)
     }
 
     private fun getLaunchableApps(): List<Map<String, Any?>> {
@@ -322,32 +291,4 @@ class MainActivity : FlutterActivity() {
     }
 
 
-    private fun isIgnoringBatteryOptimizations(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
-        val powerManager = getSystemService(POWER_SERVICE) as PowerManager
-        return powerManager.isIgnoringBatteryOptimizations(packageName)
-    }
-
-    private fun openBatteryOptimizationSettings(): Boolean {
-        return try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-                    data = Uri.parse("package:$packageName")
-                }
-                startActivity(intent)
-            } else {
-                val intent = Intent(Settings.ACTION_SETTINGS)
-                startActivity(intent)
-            }
-            true
-        } catch (_: Exception) {
-            try {
-                val intent = Intent(Settings.ACTION_SETTINGS)
-                startActivity(intent)
-                true
-            } catch (_: Exception) {
-                false
-            }
-        }
-    }
 }

@@ -70,6 +70,14 @@
             </intent-filter>
         </receiver>
         <service
+            android:name=".KeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps prayer-time alarms on phones that freeze closed apps" />
+        </service>
+        <service
             android:name=".PrayerGateMonitorService"
             android:exported="false"
             android:foregroundServiceType="specialUse">

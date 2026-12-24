@@ -15,6 +15,10 @@ import 'package:noor/features/settings/domain/repositories/settings_repository.d
 /// and one START + one STOP PendingIntent is registered per prayer per day.
 @lazySingleton
 class PrayerGateAlarmScheduler {
+  /// Keep both in step with PrayerGateAlarms.cancelAll.
+  static const int _daysArmed = 7;
+  static const int _yesterdayIndex = _daysArmed;
+
   final SettingsRepository _settingsRepository;
   final PrayerTimesRepository _prayerTimesRepository;
   final PrayerGatePlatform _platform;
@@ -71,7 +75,7 @@ class PrayerGateAlarmScheduler {
         (_) async {},
         (times) async => _scheduleWindowsForDay(
           times: times,
-          dayIndex: 2,
+          dayIndex: _yesterdayIndex,
           blockedPackages: blocked,
           graceModeEnabled: settings.graceModeEnabled,
           now: now,
@@ -89,21 +93,22 @@ class PrayerGateAlarmScheduler {
       ),
     );
 
-    // 5. Also schedule tomorrow's windows so the gate is ready for the next day.
-    final tomorrow = now.add(const Duration(days: 1));
-    final tomorrowResult = await _prayerTimesRepository.getPrayerTimesForDay(
-      tomorrow,
-    );
-    await tomorrowResult.fold(
-      (_) async {},
-      (times) async => _scheduleWindowsForDay(
+    // 5. The days ahead: a closed app cannot arm more (the native channel
+    // lives in MainActivity).
+    for (var ahead = 1; ahead < _daysArmed; ahead++) {
+      final result = await _prayerTimesRepository.getPrayerTimesForDay(
+        DateTime(now.year, now.month, now.day + ahead),
+      );
+      final times = result.toNullable();
+      if (times == null) break;
+      await _scheduleWindowsForDay(
         times: times,
-        dayIndex: 1, // Bug 1: tomorrow
+        dayIndex: ahead,
         blockedPackages: blocked,
         graceModeEnabled: settings.graceModeEnabled,
         now: now,
-      ),
-    );
+      );
+    }
   }
 
   /// Cancels all gate window alarms and the scheduled sticky notification.
@@ -117,7 +122,7 @@ class PrayerGateAlarmScheduler {
 
   Future<void> _scheduleWindowsForDay({
     required PrayerTimesEntity times,
-    required int dayIndex, // Bug 1: 0=today, 1=tomorrow
+    required int dayIndex, // days from today; _yesterdayIndex for last night
     required List<String> blockedPackages,
     required bool graceModeEnabled,
     required DateTime now,

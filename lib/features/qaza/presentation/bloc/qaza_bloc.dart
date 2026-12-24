@@ -15,6 +15,9 @@ class QazaState {
   final QazaViewMode viewMode;
   final List<QazaItem> assignedToday;
   final List<QazaItem> completedHistory;
+
+  /// Oldest first, capped at [QazaBloc.waitingShown].
+  final List<QazaItem> waiting;
   final DateTime visibleMonth;
   final Map<int, QazaCalendarDaySummary> calendarSummaries;
   final int? selectedEpochDay;
@@ -26,6 +29,7 @@ class QazaState {
     this.viewMode = QazaViewMode.list,
     this.assignedToday = const [],
     this.completedHistory = const [],
+    this.waiting = const [],
     required this.visibleMonth,
     this.calendarSummaries = const {},
     this.selectedEpochDay,
@@ -43,6 +47,7 @@ class QazaState {
     QazaViewMode? viewMode,
     List<QazaItem>? assignedToday,
     List<QazaItem>? completedHistory,
+    List<QazaItem>? waiting,
     DateTime? visibleMonth,
     Map<int, QazaCalendarDaySummary>? calendarSummaries,
     int? selectedEpochDay,
@@ -56,6 +61,7 @@ class QazaState {
       viewMode: viewMode ?? this.viewMode,
       assignedToday: assignedToday ?? this.assignedToday,
       completedHistory: completedHistory ?? this.completedHistory,
+      waiting: waiting ?? this.waiting,
       visibleMonth: visibleMonth ?? this.visibleMonth,
       calendarSummaries: calendarSummaries ?? this.calendarSummaries,
       selectedEpochDay: clearSelectedDay
@@ -100,6 +106,8 @@ class SelectQazaCalendarDay extends QazaEvent {
 
 @injectable
 class QazaBloc extends Bloc<QazaEvent, QazaState> {
+  static const int waitingShown = 30;
+
   final QazaRepository _qazaRepository;
 
   QazaBloc(this._qazaRepository) : super(QazaState.initial()) {
@@ -141,6 +149,9 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
 
     final assignedResult = await _qazaRepository.getTodaysQaza();
     final historyResult = await _qazaRepository.getRecentCompletedHistory();
+    final waiting = (await _qazaRepository.getPendingQaza(
+      waitingShown,
+    )).getOrElse((_) => state.waiting);
     final calendarSummaries = await _loadCalendarSummaries(state.visibleMonth);
     // Keep the open calendar day in step after a completion.
     final selectedDay = state.selectedEpochDay;
@@ -172,6 +183,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
                 status: QazaBlocStatus.success,
                 assignedToday: assigned,
                 completedHistory: history,
+                waiting: waiting,
                 calendarSummaries: calendarSummaries,
                 selectedDayItems: selectedItems,
               ),
@@ -198,11 +210,7 @@ class QazaBloc extends Bloc<QazaEvent, QazaState> {
     AddManualQazaItemEvent event,
     Emitter<QazaState> emit,
   ) async {
-    final todayEpoch = localEpochDay(DateTime.now());
-    final result = await _qazaRepository.addQazaItem(
-      event.prayerName,
-      todayEpoch,
-    );
+    final result = await _qazaRepository.addManualQazaItem(event.prayerName);
     result.fold(
       (failure) => emit(state.copyWith(errorMessage: failure.toString())),
       (_) => add(LoadQazaQueue()),

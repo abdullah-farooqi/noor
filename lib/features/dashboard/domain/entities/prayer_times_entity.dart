@@ -1,3 +1,5 @@
+import 'package:noor/core/constants/prayer_constants.dart';
+
 class PrayerTimesEntity {
   final int date; // Epoch day
   final DateTime fajr;
@@ -14,6 +16,14 @@ class PrayerTimesEntity {
     required this.maghrib,
     required this.isha,
   });
+
+  DateTime startOf(PrayerName prayer) => switch (prayer) {
+    PrayerName.fajr => fajr,
+    PrayerName.dhuhr => dhuhr,
+    PrayerName.asr => asr,
+    PrayerName.maghrib => maghrib,
+    PrayerName.isha => isha,
+  };
 
   @override
   String toString() =>

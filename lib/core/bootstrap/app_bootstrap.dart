@@ -1,3 +1,5 @@
+import 'package:noor/core/platform/keep_awake.dart';
+import 'package:noor/features/background/domain/services/app_maintenance_service.dart';
 import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 import 'package:noor/features/prayer_gate/domain/services/prayer_gate_alarm_scheduler.dart';
 import 'package:noor/features/notifications/domain/services/notification_scheduler_service.dart';
@@ -83,6 +85,7 @@ Future<AppBootstrapResult> bootstrapApp() async {
   // Signed out or data cleared: no reminders or app blocking may carry on.
   authBloc.stream.where((s) => s is AuthUnauthenticated).listen((_) {
     unawaited(getIt<PrayerGateAlarmScheduler>().cancelAll());
+    unawaited(KeepAwake.set(false));
     unawaited(
       getIt<NotificationSchedulerService>().configureNotifications(
         SettingsEntity.empty().copyWith(notificationsEnabled: false),
@@ -92,6 +95,14 @@ Future<AppBootstrapResult> bootstrapApp() async {
   });
 
   unawaited(getIt<BackgroundTaskService>().initializeAndRegister());
+
+  // Reminders are rebuilt whenever the app comes up, on any screen: the phone
+  // may have dropped them while it was closed.
+  Future<void> rearm() =>
+      getIt<AppMaintenanceService>().runAppOpenMaintenance();
+
+  unawaited(rearm());
+  AppLifecycleListener(onResume: () => unawaited(rearm()));
 
   return AppBootstrapResult(
     router: router,

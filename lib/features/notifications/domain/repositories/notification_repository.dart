@@ -3,6 +3,23 @@ import 'package:fpdart/fpdart.dart';
 import '../../../../core/errors/failures.dart';
 
 abstract class NotificationRepository {
+  /// Snoozed adhans use ids from here up and survive rescheduling.
+  static const int snoozeIdBase = 2000000;
+
+  /// An adhan stops ringing on its own after this long.
+  static const Duration adhanTimeout = Duration(minutes: 3);
+
+  /// "Did you pray?" with a button that logs the prayer.
+  Future<Either<Failure, void>> scheduleCheckIn({
+    required int id,
+    required String title,
+    required DateTime scheduledTime,
+    required String payload,
+    bool exact = true,
+  });
+
+  Future<Either<Failure, void>> cancel(int id);
+
   Future<Either<Failure, bool>> checkPermission();
 
   Future<Either<Failure, bool>> requestPermission();
@@ -68,9 +85,7 @@ abstract class NotificationRepository {
     String? payload,
   });
 
-  Future<Either<Failure, DateTime?>> getNextScheduledNotificationTime();
-
-  Future<Either<Failure, void>> cancelAllReminders();
+  Future<Either<Failure, void>> cancelAllReminders({bool keepSnoozes = false});
 
   Future<Either<Failure, void>> showPrayerGateStickyReminder({
     required String prayerName,

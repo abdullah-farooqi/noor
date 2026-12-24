@@ -1,3 +1,4 @@
+import 'package:noor/features/dashboard/domain/entities/prayer_entry.dart';
 import 'dart:ffi';
 import 'package:sqlite3/open.dart';
 import 'package:drift/drift.dart' show Value;
@@ -28,6 +29,30 @@ void main() {
   });
 
   group('QazaRepositoryImpl Tests', () {
+    test('hand-added debts take days before the app, one each', () async {
+      await db
+          .into(db.prayers)
+          .insert(
+            PrayersCompanion(
+              prayerName: Value(PrayerName.asr.dbValue),
+              date: const Value(19450),
+              status: Value(PrayerStatus.notLogged.dbValue),
+              loggedAt: const Value(0),
+              method: Value(LogMethod.manual.dbValue),
+              isMutable: const Value(true),
+              correctionDeadline: const Value(0),
+            ),
+          );
+
+      await repository.addManualQazaItem(PrayerName.asr);
+      await repository.addManualQazaItem(PrayerName.asr);
+
+      final dates = (await db.select(db.qazaQueue).get()).map(
+        (q) => q.missedDate,
+      );
+      expect(dates, [19449, 19448]);
+    });
+
     test('addQazaItem inserts a new item as PENDING', () async {
       final result = await repository.addQazaItem(PrayerName.fajr, 19450);
 

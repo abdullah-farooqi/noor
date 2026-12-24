@@ -1,6 +1,9 @@
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/notifications/domain/services/check_in.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
 import 'package:noor/features/notifications/domain/services/adhan_reminder_scheduler.dart';
 import 'package:noor/features/notifications/domain/services/qaza_reminder_scheduler.dart';
@@ -38,6 +41,9 @@ class NotificationSchedulerService {
       notificationsAllowed,
     ) async {
       if (!notificationsAllowed) {
+        // A background check must not flip the user's switch: once Android
+        // allows notifications again, the next run brings them back.
+        if (!requestPermission) return Right(settings);
         await _notificationRepository.cancelAllReminders();
         return Right(settings.copyWith(notificationsEnabled: false));
       }
@@ -66,7 +72,13 @@ class NotificationSchedulerService {
       return _notificationRepository.cancelAllReminders();
     }
 
-    final cancelResult = await _notificationRepository.cancelAllReminders();
+    // Keep what is scheduled if today's times cannot be worked out again.
+    final ready = await _adhanReminderScheduler.checkTimes();
+    if (ready.isLeft()) return ready;
+
+    final cancelResult = await _notificationRepository.cancelAllReminders(
+      keepSnoozes: true,
+    );
     if (cancelResult.isLeft()) return cancelResult;
 
     final prayerResult = await schedulePrayerReminders(
@@ -94,6 +106,12 @@ class NotificationSchedulerService {
     );
   }
 
+  /// Removes the "Did you pray?" of [day] (today) once the prayer is logged.
+  Future<void> cancelCheckIn(PrayerName prayer, [DateTime? day]) =>
+      _notificationRepository.cancel(
+        checkInId(localEpochDay(day ?? DateTime.now()), prayer),
+      );
+
   Future<Either<Failure, void>> scheduleQazaReminders(SettingsEntity settings) {
     return _qazaReminderScheduler.scheduleQazaReminders(settings);
   }
@@ -106,14 +124,5 @@ class NotificationSchedulerService {
 
   Future<Either<Failure, void>> scheduleWeeklyReset(SettingsEntity settings) {
     return _systemReminderScheduler.scheduleWeeklyReset(settings);
-  }
-
-  Future<bool> hasUpcomingNotificationsWithin(Duration window) async {
-    final result = await _notificationRepository
-        .getNextScheduledNotificationTime();
-    return result.fold((_) => false, (next) {
-      if (next == null) return false;
-      return next.isBefore(DateTime.now().add(window));
-    });
   }
 }

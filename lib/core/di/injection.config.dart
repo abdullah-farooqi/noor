@@ -204,6 +204,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i674.SettingsRepository>(),
       ),
     );
+    gh.lazySingleton<_i939.AdhanReminderScheduler>(
+      () => _i939.AdhanReminderScheduler(
+        gh<_i367.NotificationRepository>(),
+        gh<_i164.PrayerTimesRepository>(),
+        gh<_i695.PrayerRepository>(),
+      ),
+    );
     gh.lazySingleton<_i73.PrayerGateAlarmScheduler>(
       () => _i73.PrayerGateAlarmScheduler(
         gh<_i674.SettingsRepository>(),
@@ -216,12 +223,6 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i800.PrayerGateService(
         gh<_i674.SettingsRepository>(),
         gh<_i695.PrayerRepository>(),
-        gh<_i164.PrayerTimesRepository>(),
-      ),
-    );
-    gh.lazySingleton<_i939.AdhanReminderScheduler>(
-      () => _i939.AdhanReminderScheduler(
-        gh<_i367.NotificationRepository>(),
         gh<_i164.PrayerTimesRepository>(),
       ),
     );

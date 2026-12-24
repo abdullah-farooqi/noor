@@ -242,10 +242,14 @@ class AppDatabase extends _$AppDatabase {
   );
 }
 
+/// The notification's "Yes" writes from a second connection; wait, not fail.
+void _waitForLock(dynamic database) =>
+    database.execute('PRAGMA busy_timeout = 5000;');
+
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'nur_database.sqlite'));
-    return NativeDatabase.createInBackground(file);
+    return NativeDatabase.createInBackground(file, setup: _waitForLock);
   });
 }

@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
 import 'package:noor/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:noor/features/notifications/domain/services/check_in.dart';
 import 'package:noor/features/notifications/domain/services/notification_action_handler.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:fpdart/fpdart.dart';
@@ -33,7 +34,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
   final NotificationActionHandler _actionHandler;
 
   bool _isInitialized = false;
-  final Map<int, DateTime> _scheduledFireTimes = {};
 
   NotificationRepositoryImpl(this._notificationsPlugin, this._actionHandler);
 
@@ -59,6 +59,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
       onDidReceiveNotificationResponse: (response) {
         _actionHandler.handlePayload(response.payload);
       },
+      onDidReceiveBackgroundNotificationResponse:
+          onBackgroundNotificationResponse,
     );
     _isInitialized = true;
   }
@@ -143,8 +145,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
     }
   }
 
-  /// Longest an unanswered adhan keeps ringing.
-  static const Duration adhanTimeout = Duration(minutes: 3);
   static const String adhanStopAction = 'adhan_stop';
 
   static const String _defaultSound = 'content://settings/system/alarm_alert';
@@ -170,7 +170,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
         audioAttributesUsage: AudioAttributesUsage.alarm,
         // FLAG_INSISTENT: loop the sound until stopped, swiped or timed out.
         additionalFlags: Int32List.fromList(<int>[4]),
-        timeoutAfter: adhanTimeout.inMilliseconds,
+        timeoutAfter: NotificationRepository.adhanTimeout.inMilliseconds,
         fullScreenIntent: true,
         actions: const [
           AndroidNotificationAction(
@@ -289,6 +289,48 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
+  Future<Either<Failure, void>> scheduleCheckIn({
+    required int id,
+    required String title,
+    required DateTime scheduledTime,
+    required String payload,
+    bool exact = true,
+  }) async {
+    return _schedule(
+      id: id,
+      title: title,
+      body: 'Tap Yes to log it without opening the app.',
+      scheduledTime: scheduledTime,
+      // Its own channel, so it can be muted in Android settings.
+      channelId: 'prayer_check_in',
+      channelName: 'Did you pray?',
+      channelDescription: 'Log a prayer from the notification',
+      importance: Importance.defaultImportance,
+      priority: Priority.defaultPriority,
+      exact: exact,
+      payload: payload,
+      actions: const [
+        AndroidNotificationAction(
+          prayedActionId,
+          'Yes, I prayed',
+          cancelNotification: true,
+        ),
+      ],
+    );
+  }
+
+  @override
+  Future<Either<Failure, void>> cancel(int id) async {
+    try {
+      await _ensureInitialized();
+      await _notificationsPlugin.cancel(id);
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to cancel notification: $e'));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> scheduleQazaReminder({
     required int id,
     required String prayerName,
@@ -370,6 +412,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
     required Priority priority,
     required bool exact,
     String? payload,
+    List<AndroidNotificationAction>? actions,
   }) async {
     try {
       await _ensureInitialized();
@@ -386,6 +429,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
         importance: importance,
         priority: priority,
         playSound: importance != Importance.low,
+        actions: actions,
       );
 
       const iosDetails = DarwinNotificationDetails(
@@ -413,9 +457,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
         payload: payload,
       );
 
-      _scheduledFireTimes[id] = scheduledTime;
-      _prunePastScheduledTimes();
-
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to schedule notification: $e'));
@@ -423,48 +464,22 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
-  Future<Either<Failure, DateTime?>> getNextScheduledNotificationTime() async {
-    try {
-      await _ensureInitialized();
-      final pending = await _notificationsPlugin.pendingNotificationRequests();
-      final scheduledTimes = <DateTime>[];
-
-      for (final request in pending) {
-        final fromPayload = _scheduledTimeFromPendingRequest(request);
-        if (fromPayload != null) {
-          scheduledTimes.add(fromPayload);
-          continue;
-        }
-
-        final fromIndex = _scheduledFireTimes[request.id];
-        if (fromIndex != null) {
-          scheduledTimes.add(fromIndex);
-        }
-      }
-
-      final upcoming =
-          scheduledTimes.where((time) => time.isAfter(DateTime.now())).toList()
-            ..sort();
-
-      if (upcoming.isEmpty) return const Right(null);
-      return Right(upcoming.first);
-    } catch (e) {
-      return Left(CacheFailure('Failed to read pending notifications: $e'));
-    }
-  }
-
-  @override
-  Future<Either<Failure, void>> cancelAllReminders() async {
+  Future<Either<Failure, void>> cancelAllReminders({
+    bool keepSnoozes = false,
+  }) async {
     try {
       await _ensureInitialized();
       // Only what has not fired yet: cancelAll() would cut off a ringing adhan
       // when a background job reschedules.
       for (final r
           in await _notificationsPlugin.pendingNotificationRequests()) {
+        // A snooze was asked for by the user; rescheduling must not drop it.
+        if (keepSnoozes && r.id >= NotificationRepository.snoozeIdBase) {
+          continue;
+        }
         await _notificationsPlugin.cancel(r.id);
       }
       await cancelPrayerGateStickyReminder();
-      _scheduledFireTimes.clear();
       return const Right(null);
     } catch (e) {
       return Left(CacheFailure('Failed to cancel reminders: $e'));
@@ -577,8 +592,6 @@ class NotificationRepositoryImpl implements NotificationRepository {
           scheduledFor: windowStart,
         ),
       );
-
-      _scheduledFireTimes[notifId] = windowStart;
       return const Right(null);
     } catch (e) {
       return Left(
@@ -615,37 +628,5 @@ class NotificationRepositoryImpl implements NotificationRepository {
       if (scheduledFor != null)
         'scheduledAt': scheduledFor.toUtc().millisecondsSinceEpoch,
     });
-  }
-
-  DateTime? _scheduledTimeFromPendingRequest(
-    PendingNotificationRequest request,
-  ) {
-    if (request.payload == null || request.payload!.isEmpty) return null;
-
-    try {
-      final decoded = jsonDecode(request.payload!) as Map<String, dynamic>;
-      final scheduledAt = decoded['scheduledAt'];
-      if (scheduledAt is int) {
-        return DateTime.fromMillisecondsSinceEpoch(
-          scheduledAt,
-          isUtc: true,
-        ).toLocal();
-      }
-      if (scheduledAt is String) {
-        return DateTime.fromMillisecondsSinceEpoch(
-          int.parse(scheduledAt),
-          isUtc: true,
-        ).toLocal();
-      }
-    } catch (_) {
-      return null;
-    }
-
-    return null;
-  }
-
-  void _prunePastScheduledTimes() {
-    final now = DateTime.now();
-    _scheduledFireTimes.removeWhere((_, time) => !time.isAfter(now));
   }
 }

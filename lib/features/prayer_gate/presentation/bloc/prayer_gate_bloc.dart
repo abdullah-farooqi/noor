@@ -259,6 +259,7 @@ class PrayerGateBloc extends Bloc<PrayerGateEvent, PrayerGateState> {
       (_) async {
         await _platform.stopMonitoring();
         await _stickyNotifications.cancel();
+        await _stickyNotifications.dismissCheckIn(forDay, prayer);
         emit(
           state.copyWith(
             status: PrayerGateStatus.logged,

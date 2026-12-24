@@ -124,6 +124,43 @@ class QazaRepositoryImpl implements QazaRepository {
   }
 
   @override
+  Future<Either<Failure, void>> addManualQazaItem(PrayerName prayerName) async {
+    try {
+      await _db.transaction(() async {
+        // Dated before the first logged day, one day further back per item, so
+        // it never collides with a prayer the app tracks.
+        final first =
+            await (_db.select(_db.prayers)
+                  ..orderBy([(p) => OrderingTerm.asc(p.date)])
+                  ..limit(1))
+                .getSingleOrNull();
+        final taken =
+            (await (_db.select(
+                  _db.qazaQueue,
+                )..where((q) => q.prayerName.equals(prayerName.dbValue))).get())
+                .map((q) => q.missedDate)
+                .toSet();
+        var day = (first?.date ?? localEpochDay(DateTime.now())) - 1;
+        while (taken.contains(day)) {
+          day--;
+        }
+        await _db
+            .into(_db.qazaQueue)
+            .insert(
+              QazaQueueCompanion(
+                prayerName: Value(prayerName.dbValue),
+                missedDate: Value(day),
+                status: Value(QazaStatus.pending.dbValue),
+              ),
+            );
+      });
+      return const Right(null);
+    } catch (e) {
+      return Left(CacheFailure('Failed to add Qaza item: $e'));
+    }
+  }
+
+  @override
   Future<Either<Failure, void>> addQazaItem(
     PrayerName prayerName,
     int missedDate,

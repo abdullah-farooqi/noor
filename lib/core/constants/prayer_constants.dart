@@ -64,3 +64,26 @@ const List<PrayerName> kDailyPrayers = [
   PrayerName.maghrib,
   PrayerName.isha,
 ];
+
+/// The madhab value for Shia (Ja'fari) timings.
+const String kJafariMadhab = 'JAFARI';
+
+/// Calculation methods offered for [madhab], by their AlAdhan number.
+Map<int, String> calculationMethodsFor(String madhab) => madhab == kJafariMadhab
+    ? const {
+        0: 'Shia Ithna-Ashari, Leva Institute, Qum',
+        7: 'Institute of Geophysics, University of Tehran',
+      }
+    : const {
+        1: 'University of Islamic Sciences, Karachi',
+        2: 'Islamic Society of North America (ISNA)',
+        3: 'Muslim World League (MWL)',
+        4: 'Umm Al-Qura University, Makkah',
+        5: 'Egyptian General Authority of Survey',
+      };
+
+/// [method] if [madhab] offers it, otherwise the first one it does.
+int calculationMethodFor(String madhab, int method) {
+  final methods = calculationMethodsFor(madhab);
+  return methods.containsKey(method) ? method : methods.keys.first;
+}
