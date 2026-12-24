@@ -25,6 +25,16 @@ enum PrayerName {
     PrayerName.isha => 'العشاء',
   };
 
+  /// Friday's Dhuhr is Jumu'ah for someone who attends it.
+  bool isJumuahOn(DateTime date, {required bool attends}) =>
+      attends && this == PrayerName.dhuhr && date.weekday == DateTime.friday;
+
+  String nameOn(DateTime date, {required bool attends}) =>
+      isJumuahOn(date, attends: attends) ? "Jumu'ah" : displayName;
+
+  String arabicNameOn(DateTime date, {required bool attends}) =>
+      isJumuahOn(date, attends: attends) ? 'الجمعة' : arabicName;
+
   /// Serialised string stored in SQLite (stable across renames).
   String get dbValue => name.toUpperCase(); // FAJR, DHUHR, ASR, MAGHRIB, ISHA
 

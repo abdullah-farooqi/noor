@@ -2,8 +2,13 @@ import 'dart:io';
 
 import 'package:fpdart/fpdart.dart';
 import 'package:injectable/injectable.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:noor/core/constants/prayer_constants.dart';
 import 'package:noor/core/errors/failures.dart';
+import 'package:noor/core/utils/epoch_day.dart';
+import 'package:noor/features/calendar/domain/hijri_date.dart';
+import 'package:noor/features/calendar/domain/islamic_events.dart';
+import 'package:noor/features/calendar/domain/jumuah.dart';
 import 'package:noor/features/dashboard/domain/entities/prayer_times_entity.dart';
 import 'package:noor/features/dashboard/domain/repositories/prayer_times_repository.dart';
 import 'package:noor/features/notifications/data/repositories/notification_repository_impl.dart';
@@ -14,6 +19,7 @@ import 'package:noor/features/settings/domain/entities/settings_entity.dart';
 class AdhanReminderScheduler {
   static const int scheduleAheadDays = 6;
   static const Duration prayerReminderLead = Duration(minutes: 10);
+  static const Duration jumuahReminderLead = Duration(hours: 1);
 
   final NotificationRepository _notificationRepository;
   final PrayerTimesRepository _prayerTimesRepository;
@@ -53,7 +59,16 @@ class AdhanReminderScheduler {
             scheduledAdhanPrayers: scheduledAdhanPrayers,
             dayOffset: dayOffset,
           );
-          return scheduleResult.fold((failure) => failure, (_) => null);
+          if (scheduleResult.isLeft()) {
+            return scheduleResult.getLeft().toNullable();
+          }
+          final calendarResult = await _scheduleCalendarDay(
+            date,
+            times,
+            settings,
+            now: now,
+          );
+          return calendarResult.getLeft().toNullable();
         },
       );
       if (failure != null) return Left(failure);
@@ -98,6 +113,10 @@ class AdhanReminderScheduler {
     ];
 
     for (final reminder in reminders) {
+      final jumuah = reminder.prayer.isJumuahOn(
+        reminder.time,
+        attends: settings.jumuahEnabled,
+      );
       // iOS keeps only 64 pending notifications.
       if (settings.adhanOn(reminder.prayer) &&
           reminder.time.isAfter(now) &&
@@ -106,10 +125,35 @@ class AdhanReminderScheduler {
           id: _notificationId(times.date, reminder.prayer) + 5,
           prayer: reminder.prayer,
           scheduledTime: reminder.time,
+          jumuah: jumuah,
           exact: settings.exactAlarmPermitted,
           sound: settings.adhanSound,
         );
         if (adhan.isLeft()) return adhan;
+      }
+
+      if (jumuah && settings.jumuahReminder) {
+        // Replaces the usual reminder, early enough to get ready.
+        final start = jumuahTimeOn(
+          reminder.time,
+          settings.jumuahTime,
+          reminder.time,
+        )!;
+        final at = start.subtract(jumuahReminderLead);
+        if (at.isBefore(now)) continue;
+        final result = await _notificationRepository.scheduleCalendarNotice(
+          id: _notificationId(times.date, reminder.prayer),
+          title: "Jumu'ah at ${DateFormat.jm().format(start)}",
+          body: 'Ghusl, clean clothes, and set out early for the khutbah.',
+          scheduledTime: at,
+          exact: settings.exactAlarmPermitted,
+          payload: NotificationRepositoryImpl.buildPayload(
+            route: '/calendar',
+            scheduledFor: at,
+          ),
+        );
+        if (result.isLeft()) return result;
+        continue;
       }
 
       final scheduledTime = reminder.time.subtract(prayerReminderLead);
@@ -117,9 +161,12 @@ class AdhanReminderScheduler {
 
       final result = await _notificationRepository.schedulePrayerReminder(
         id: _notificationId(times.date, reminder.prayer),
-        prayerName: reminder.prayer.displayName,
+        prayerName: reminder.prayer.nameOn(
+          reminder.time,
+          attends: settings.jumuahEnabled,
+        ),
         scheduledTime: scheduledTime,
-        body: reminder.body,
+        body: jumuah ? 'Step away for a moment. Breathe. Pray.' : reminder.body,
         exact: settings.exactAlarmPermitted,
         payload: NotificationRepositoryImpl.buildPayload(
           prayer: reminder.prayer.dbValue,
@@ -129,6 +176,67 @@ class AdhanReminderScheduler {
       if (result.isLeft()) return result;
     }
 
+    return const Right(null);
+  }
+
+  /// Surah al-Kahf on Friday morning, and notice of tomorrow's Islamic event.
+  Future<Either<Failure, void>> _scheduleCalendarDay(
+    DateTime date,
+    PrayerTimesEntity times,
+    SettingsEntity settings, {
+    required DateTime now,
+  }) async {
+    final day = DateTime(date.year, date.month, date.day);
+    Future<Either<Failure, void>> send(
+      int id,
+      DateTime at,
+      String title,
+      String body,
+    ) async {
+      if (!at.isAfter(now)) return const Right(null);
+      return _notificationRepository.scheduleCalendarNotice(
+        id: id,
+        title: title,
+        scheduledTime: at,
+        body: body,
+        exact: settings.exactAlarmPermitted,
+        payload: NotificationRepositoryImpl.buildPayload(
+          route: '/calendar',
+          scheduledFor: at,
+        ),
+      );
+    }
+
+    if (settings.kahfReminder && day.weekday == DateTime.friday) {
+      final result = await send(
+        900000 + localEpochDay(day),
+        day.add(const Duration(hours: 9)),
+        'Surah al-Kahf',
+        'It is Friday. Read it any time before Maghrib.',
+      );
+      if (result.isLeft()) return result;
+    }
+
+    if (settings.eventReminders) {
+      final tomorrow = DateTime(day.year, day.month, day.day + 1);
+      final event = eventsOn(
+        hijriOf(tomorrow, adjust: settings.hijriAdjustment),
+      ).firstOrNull;
+      // A run of days with one name (Tashriq) is announced once.
+      final continuing = eventsOn(
+        hijriOf(day, adjust: settings.hijriAdjustment),
+      ).any((e) => e.name == event?.name);
+      if (event != null && !continuing) {
+        // Maghrib: the Islamic day of the event begins now.
+        final result = await send(
+          930000 + localEpochDay(day),
+          times.maghrib.add(const Duration(minutes: 30)),
+          'Tomorrow: ${event.name}',
+          event.note,
+        );
+        if (result.isLeft()) return result;
+      }
+    }
     return const Right(null);
   }
 

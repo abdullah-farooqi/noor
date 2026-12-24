@@ -10,11 +10,14 @@ class NavigationScaffold extends StatelessWidget {
 
   int _calculateSelectedIndex(BuildContext context) {
     final String location = GoRouterState.of(context).uri.path;
-    if (location.startsWith('/qaza')) {
+    if (location.startsWith('/calendar')) {
       return 1;
     }
-    if (location.startsWith('/settings')) {
+    if (location.startsWith('/qaza')) {
       return 2;
+    }
+    if (location.startsWith('/settings')) {
+      return 3;
     }
     return 0; // default dashboard
   }
@@ -26,9 +29,12 @@ class NavigationScaffold extends StatelessWidget {
         context.go('/dashboard');
         break;
       case 1:
-        context.go('/qaza');
+        context.go('/calendar');
         break;
       case 2:
+        context.go('/qaza');
+        break;
+      case 3:
         context.go('/settings');
         break;
     }
@@ -50,6 +56,11 @@ class NavigationScaffold extends StatelessWidget {
             icon: Icon(Icons.dashboard_outlined),
             selectedIcon: Icon(Icons.dashboard, color: AppColors.primary),
             label: 'Dashboard',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month, color: AppColors.primary),
+            label: 'Calendar',
           ),
           NavigationDestination(
             icon: Icon(Icons.history_outlined),

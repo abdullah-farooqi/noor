@@ -18,6 +18,7 @@ abstract class NotificationRepository {
     required DateTime scheduledTime,
     bool exact = true,
     String sound = '',
+    bool jumuah = false,
   });
 
   /// Stops a ringing adhan.
@@ -28,6 +29,16 @@ abstract class NotificationRepository {
     required String prayerName,
     required DateTime scheduledTime,
     required String body,
+    bool exact = true,
+    String? payload,
+  });
+
+  /// Friday and Islamic event notices.
+  Future<Either<Failure, void>> scheduleCalendarNotice({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledTime,
     bool exact = true,
     String? payload,
   });

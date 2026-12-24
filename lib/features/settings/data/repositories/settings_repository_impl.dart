@@ -43,6 +43,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
       blockedAppPackagesJson: row.blockedAppPackages,
       adhanPrayers: row.adhanPrayers,
       adhanSound: row.adhanSound ?? '',
+      hijriAdjustment: row.hijriAdjustment,
+      jumuahEnabled: row.jumuahEnabled,
+      jumuahTime: row.jumuahTime,
+      jumuahReminder: row.jumuahReminder,
+      kahfReminder: row.kahfReminder,
+      eventReminders: row.eventReminders,
+      jumuahDone: row.jumuahDone,
     );
   }
 
@@ -105,6 +112,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
         blockedAppPackages: Value(settings.blockedAppPackagesJson),
         adhanPrayers: Value(settings.adhanPrayers),
         adhanSound: Value(settings.adhanSound),
+        hijriAdjustment: Value(settings.hijriAdjustment),
+        jumuahEnabled: Value(settings.jumuahEnabled),
+        jumuahTime: Value(settings.jumuahTime),
+        jumuahReminder: Value(settings.jumuahReminder),
+        kahfReminder: Value(settings.kahfReminder),
+        eventReminders: Value(settings.eventReminders),
+        jumuahDone: Value(settings.jumuahDone),
       );
 
       // Cached prayer times are invalidated by the location signature, not here.
@@ -158,6 +172,13 @@ class SettingsRepositoryImpl implements SettingsRepository {
           blockedAppPackages: Value(settings.blockedAppPackagesJson),
           adhanPrayers: Value(settings.adhanPrayers),
           adhanSound: Value(settings.adhanSound),
+          hijriAdjustment: Value(settings.hijriAdjustment),
+          jumuahEnabled: Value(settings.jumuahEnabled),
+          jumuahTime: Value(settings.jumuahTime),
+          jumuahReminder: Value(settings.jumuahReminder),
+          kahfReminder: Value(settings.kahfReminder),
+          eventReminders: Value(settings.eventReminders),
+          jumuahDone: Value(settings.jumuahDone),
           // Note: prayerTimesCacheSignature is NOT reset here — no cache exists
           // yet during onboarding. Preserving the default null is correct.
         );

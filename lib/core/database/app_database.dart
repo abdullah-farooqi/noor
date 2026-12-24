@@ -120,6 +120,18 @@ class Settings extends Table {
   /// content:// URI picked by the user; null means the phone's alarm sound.
   TextColumn get adhanSound => text().nullable()();
 
+  // --- Calendar and Jumu'ah ---
+  IntColumn get hijriAdjustment => integer().withDefault(const Constant(0))();
+  BoolColumn get jumuahEnabled => boolean().withDefault(const Constant(true))();
+  TextColumn get jumuahTime => text().nullable()(); // HH:mm, mosque time
+  BoolColumn get jumuahReminder =>
+      boolean().withDefault(const Constant(true))();
+  BoolColumn get kahfReminder => boolean().withDefault(const Constant(false))();
+  BoolColumn get eventReminders =>
+      boolean().withDefault(const Constant(false))();
+  TextColumn get jumuahDone =>
+      text().withDefault(const Constant(''))(); // epochDay:0,2
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -146,7 +158,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.executor(super.executor);
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -213,6 +225,16 @@ class AppDatabase extends _$AppDatabase {
         await m.addColumn(settings, settings.adhanPrayers);
         await m.addColumn(settings, settings.adhanSound);
       }
+      if (from < 12) {
+        await m.addColumn(settings, settings.hijriAdjustment);
+        await m.addColumn(settings, settings.jumuahEnabled);
+        await m.addColumn(settings, settings.jumuahTime);
+        await m.addColumn(settings, settings.jumuahReminder);
+        await m.addColumn(settings, settings.kahfReminder);
+        await m.addColumn(settings, settings.eventReminders);
+        await m.addColumn(settings, settings.jumuahDone);
+      }
+      // Last: this rebuild needs every current column to exist.
       if (from < 6) {
         await m.alterTable(TableMigration(settings));
       }

@@ -13,6 +13,7 @@ import 'package:noor/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:noor/features/auth/presentation/pages/sign_in_page.dart';
 import 'package:noor/features/auth/presentation/pages/sign_up_page.dart';
 import 'package:noor/features/auth/presentation/pages/welcome_page.dart';
+import 'package:noor/features/calendar/presentation/pages/calendar_page.dart';
 import 'package:noor/features/dashboard/presentation/bloc/dashboard_bloc.dart';
 import 'package:noor/features/dashboard/presentation/pages/dashboard_page.dart';
 import 'package:noor/features/onboarding/presentation/bloc/onboarding_bloc.dart';
@@ -101,6 +102,7 @@ GoRouter createAppRouter({
             prayer: PrayerName.fromDb(q['prayer'] ?? 'FAJR'),
             notificationId: int.tryParse(q['id'] ?? '') ?? 0,
             sound: q['sound'] ?? '',
+            jumuah: q['jumuah'] == '1',
           );
         },
       ),
@@ -146,6 +148,26 @@ GoRouter createAppRouter({
                 create: (context) =>
                     getIt<DashboardBloc>()..add(LoadDashboard()),
                 child: const DashboardPage(),
+              ),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    return FadeTransition(
+                      opacity: CurveTween(
+                        curve: Curves.easeInOut,
+                      ).animate(animation),
+                      child: child,
+                    );
+                  },
+              transitionDuration: const Duration(milliseconds: 300),
+            ),
+          ),
+          GoRoute(
+            path: '/calendar',
+            pageBuilder: (context, state) => CustomTransitionPage<void>(
+              key: state.pageKey,
+              child: BlocProvider(
+                create: (context) => getIt<SettingsBloc>()..add(LoadSettings()),
+                child: const CalendarPage(),
               ),
               transitionsBuilder:
                   (context, animation, secondaryAnimation, child) {
