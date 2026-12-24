@@ -31,6 +31,17 @@ _Prayers _nothingLogged(_Notifications repo) {
       exact: any(named: 'exact'),
     ),
   ).thenAnswer((_) async => const Right(null));
+  // Whether today has an Islamic event notice depends on the date the test runs.
+  when(
+    () => repo.scheduleCalendarNotice(
+      id: any(named: 'id'),
+      title: any(named: 'title'),
+      body: any(named: 'body'),
+      scheduledTime: any(named: 'scheduledTime'),
+      exact: any(named: 'exact'),
+      payload: any(named: 'payload'),
+    ),
+  ).thenAnswer((_) async => const Right(null));
   return prayers;
 }
 
